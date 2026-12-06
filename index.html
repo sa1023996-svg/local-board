@@ -1870,6 +1870,51 @@
       text-align: center;
     }
 
+  
+    /* === CUSTOMER ORDER READY ALARM OVERLAY === */
+    #customerReadyAlarmOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10850;
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .ready-alarm-card {
+      width: 100%;
+      max-width: 360px;
+      background: linear-gradient(160deg, #16a34a, #0d9488);
+      color: #ffffff !important;
+      border-radius: 20px;
+      padding: 22px 18px;
+      text-align: center;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+      border: 2.5px solid rgba(255, 255, 255, 0.45);
+      animation: readyPulsePop 0.3s ease;
+    }
+    .ready-alarm-card * {
+      color: #ffffff !important;
+    }
+    .ready-bell-anim {
+      font-size: 48px;
+      display: inline-block;
+      animation: bellShake 0.7s infinite;
+    }
+    @keyframes bellShake {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(18deg); }
+      40% { transform: rotate(-18deg); }
+      60% { transform: rotate(12deg); }
+      80% { transform: rotate(-12deg); }
+    }
+    @keyframes readyPulsePop {
+      from { transform: scale(0.88); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -10151,9 +10196,10 @@
                   `).join("")}
                 </div>
                 ${o.orderNote ? `<div class="pos-note-box" style="margin-top:8px;color:#0f172a !important;"><strong>📝 ${T("Note", "नोट")}:</strong> ${o.orderNote}</div>` : ""}
-                <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px;">
-                  <button type="button" onclick="updateSelfOrderStatus('${o.id}', 'ready')" style="margin:0;padding:10px;background:#16a34a;color:#fff;font-weight:bold;border-radius:8px;font-size:13px;">✅ ${T("Order Ready", "खाना तैयार है (Ready)")}</button>
-                  <button type="button" onclick="printKitchenKotById('${o.id}')" style="width:auto;margin:0;padding:10px 12px;background:#0f172a;color:#fff;border-radius:8px;font-size:12px;">🖨️ KOT</button>
+                <div style="margin-top:12px;">
+                  <button type="button" onclick="updateSelfOrderStatus('${o.id}', 'ready')" style="margin:0;padding:16px 12px;background:#f59e0b;color:#fff;font-weight:900;border-radius:10px;font-size:16px;box-shadow:0 4px 12px rgba(245,158,11,0.35);">
+                    📦 ${T("Mark Ready (Packed)", "पैकेट तैयार है (Mark Ready)")}
+                  </button>
                 </div>
               </div>
             `).join("")
@@ -11458,25 +11504,21 @@
               </div>
             `;
           } else if (!isReady) {
-            // STEP 2: Accepted & Sent to Kitchen -> Mark Ready + Optional Print
+            // STEP 2: Accepted -> ONLY Big Mark Ready (Packed) button (No POS Slip / No Kitchen KOT)
             actionButtonsHtml = `
-              <button type="button" onclick="updateSelfOrderStatus('${o.id}', 'ready')" style="margin:0 0 6px 0;padding:10px;background:#f59e0b;color:#fff;font-weight:bold;border-radius:8px;font-size:13px;">
-                📦 ${T("Mark Ready (Packed)", "ऑर्डर तैयार है (Mark Ready)")}
+              <button type="button" onclick="updateSelfOrderStatus('${o.id}', 'ready')" style="margin:0;padding:15px 12px;background:#f59e0b;color:#fff;font-weight:900;border-radius:10px;font-size:15px;letter-spacing:0.2px;box-shadow:0 4px 12px rgba(245,158,11,0.35);">
+                📦 ${T("Mark Ready (Packed)", "पैकेट तैयार है (Mark Ready)")}
               </button>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-                <button type="button" onclick="printPosReceiptById('${o.id}', ${o.tokenNumber})" style="margin:0;padding:7px;background:#0f172a;color:#fff;border-radius:8px;font-size:11px;">🖨️ ${T("POS Slip", "POS बिल")}</button>
-                <button type="button" onclick="printKitchenKotById('${o.id}')" style="margin:0;padding:7px;background:#475569;color:#fff;border-radius:8px;font-size:11px;">🖨️ Kitchen KOT</button>
-              </div>
             `;
           } else {
-            // STEP 3: Ready -> Verify PIN & Complete + Print
+            // STEP 3: Ready -> Complete Order + Ring Customer Again + Report Fake
             actionButtonsHtml = `
-              <button type="button" onclick="updateSelfOrderStatus('${o.id}', 'completed')" style="margin:0 0 6px 0;padding:10px;background:#16a34a;color:#fff;font-weight:bold;border-radius:8px;font-size:13px;">
+              <button type="button" onclick="updateSelfOrderStatus('${o.id}', 'completed')" style="margin:0 0 8px 0;padding:13px 12px;background:#16a34a;color:#fff;font-weight:900;border-radius:10px;font-size:14px;">
                 ✅ ${T("Verify PIN & Complete Order", "PIN मिलाएँ और ऑर्डर पूरा करें")}
               </button>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-                <button type="button" onclick="printPosReceiptById('${o.id}', ${o.tokenNumber})" style="margin:0;padding:7px;background:#0f172a;color:#fff;border-radius:8px;font-size:11px;">🖨️ ${T("POS Slip", "POS बिल")}</button>
-                <button type="button" onclick="openReportModal('fake_order', '${o.id}', '${o.customerId || ""}', '${safeCust}', { tokenNumber: ${o.tokenNumber || 0}, merchantId: '${o.merchantId || ""}', customerPhone: '${(o.customerPhone || "").replace(/'/g, "")}' })" style="margin:0;padding:7px;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:8px;font-size:11px;font-weight:bold;">🚩 ${T("Report Fake", "फेक रिपोर्ट")}</button>
+                <button type="button" onclick="ringCustomerOrderAgain('${o.id}')" style="margin:0;padding:8px;background:#2563eb;color:#fff;border-radius:8px;font-size:12px;font-weight:bold;">🔔 ${T("Ring Again", "फिर से घंटी बजाएँ")}</button>
+                <button type="button" onclick="openReportModal('fake_order', '${o.id}', '${o.customerId || ""}', '${safeCust}', { tokenNumber: ${o.tokenNumber || 0}, merchantId: '${o.merchantId || ""}', customerPhone: '${(o.customerPhone || "").replace(/'/g, "")}' })" style="margin:0;padding:8px;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:8px;font-size:11px;font-weight:bold;">🚩 ${T("Report Fake", "फेक रिपोर्ट")}</button>
               </div>
             `;
           }
@@ -11756,7 +11798,7 @@
 
           // --- B) CUSTOMER INSTANT LIVE NOTIFICATION (READY / ACCEPTED / CANCELLED) ---
           if (o.customerId === deviceId) {
-            if (o.status === "ready" && !seenCustomerReadyIds.has(o.id)) {
+            if (false && o.status === "ready" && !seenCustomerReadyIds.has(o.id)) {
               seenCustomerReadyIds.add(o.id);
               try { if (navigator.vibrate) navigator.vibrate([220, 100, 220]); } catch (e) {}
               if (typeof ringMerchantOrderBell === "function") ringMerchantOrderBell();
@@ -12824,6 +12866,293 @@
       renderPosts();
     }, 900);
 
+
+    // === FIX READY BUTTON UI & BULLETPROOF CUSTOMER PHONE RING ===
+    window.swiftGlobalAudioCtx = null;
+    let customerAlarmInterval = null;
+    let customerAlarmRingCount = 0;
+
+    // 1) Unlock Mobile Browser AudioContext on EVERY user interaction so phone ALWAYS rings
+    window.unlockSwiftAudio = () => {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!window.swiftGlobalAudioCtx) {
+          window.swiftGlobalAudioCtx = new AC();
+        }
+        if (window.swiftGlobalAudioCtx.state === "suspended") {
+          window.swiftGlobalAudioCtx.resume().catch(() => {});
+        }
+        const buf = window.swiftGlobalAudioCtx.createBuffer(1, 1, 22050);
+        const src = window.swiftGlobalAudioCtx.createBufferSource();
+        src.buffer = buf;
+        src.connect(window.swiftGlobalAudioCtx.destination);
+        src.start(0);
+        return window.swiftGlobalAudioCtx;
+      } catch (e) {
+        return null;
+      }
+    };
+
+    ["touchstart", "pointerdown", "click"].forEach((evName) => {
+      window.addEventListener(evName, () => {
+        unlockSwiftAudio();
+      }, { passive: true });
+    });
+
+    // Request OS/Android Notification Permission cleanly when customer confirms an order
+    window.requestSwiftNotificationPermission = () => {
+      try {
+        if ("Notification" in window && Notification.permission === "default") {
+          Notification.requestPermission().catch(() => {});
+        }
+      } catch (e) {}
+    };
+
+    // Loud, clear melodic phone chime (works even when merchant bell wasn't unlocked)
+    window.playLoudReadyRingChime = () => {
+      try {
+        const ctx = unlockSwiftAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = [880, 1174.66, 1318.51, 1760]; // A5 -> D6 -> E6 -> A6 bright chime
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.55, now + idx * 0.14 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.36);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.38);
+        });
+      } catch (e) {}
+    };
+
+    // Override ringMerchantOrderBell to also use the unlocked global AudioContext
+    window.ringMerchantOrderBell = () => {
+      playLoudReadyRingChime();
+    };
+
+    window.stopCustomerReadyAlarm = () => {
+      if (customerAlarmInterval) {
+        clearInterval(customerAlarmInterval);
+        customerAlarmInterval = null;
+      }
+      try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+      try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+      const ov = document.getElementById("customerReadyAlarmOverlay");
+      if (ov) ov.style.display = "none";
+    };
+
+    // Trigger Native Android/Chrome Notification (shows in top status bar + system sound)
+    async function showNativeReadyNotification(title, body) {
+      try {
+        if (!("Notification" in window) || Notification.permission !== "granted") return;
+        if ("serviceWorker" in navigator) {
+          const reg = await navigator.serviceWorker.ready;
+          if (reg && typeof reg.showNotification === "function") {
+            await reg.showNotification(title, {
+              body,
+              icon: "icon-192.png",
+              badge: "icon-192.png",
+              vibrate: [400, 150, 400, 150, 500],
+              tag: "swiftcart-order-ready",
+              renotify: true,
+              requireInteraction: true
+            });
+            return;
+          }
+        }
+        new Notification(title, { body, icon: "icon-192.png" });
+      } catch (e) {}
+    }
+
+    // Track Customer's Placed Orders + UID/Email so matching NEVER fails
+    function getSavedMyOrderIds() {
+      try { return JSON.parse(localStorage.getItem("swiftcart_my_placed_orders") || "[]"); }
+      catch (e) { return []; }
+    }
+    function rememberMyOrderId(oid) {
+      if (!oid) return;
+      const arr = getSavedMyOrderIds();
+      if (!arr.includes(oid)) {
+        arr.push(oid);
+        localStorage.setItem("swiftcart_my_placed_orders", JSON.stringify(arr.slice(-30)));
+      }
+    }
+    function getAckReadyMap() {
+      try { return JSON.parse(localStorage.getItem("swiftcart_ack_ready_map") || "{}"); }
+      catch (e) { return {}; }
+    }
+    function markOrderReadyAck(oid, stamp) {
+      if (!oid) return;
+      const m = getAckReadyMap();
+      m[oid] = stamp || Date.now();
+      localStorage.setItem("swiftcart_ack_ready_map", JSON.stringify(m));
+    }
+
+    // Wrap confirmSelfServiceOrder: Unlock audio + Ask Notification Permission + Save Order ID & Email/UID
+    const _prevConfirmOrderRing = window.confirmSelfServiceOrder;
+    window.confirmSelfServiceOrder = async () => {
+      unlockSwiftAudio();
+      requestSwiftNotificationPermission();
+      if (_prevConfirmOrderRing) await _prevConfirmOrderRing();
+      if (lastCreatedOrderObj && lastCreatedOrderObj.id) {
+        rememberMyOrderId(lastCreatedOrderObj.id);
+        const myEmail = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.email || "").toLowerCase() : "";
+        const myUid = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.uid || "") : "";
+        try {
+          await updateDoc(doc(db, "self_service_orders", lastCreatedOrderObj.id), {
+            customerEmail: myEmail,
+            customerUid: myUid
+          });
+        } catch (e) {}
+      }
+    };
+
+    // Ensure Mark Ready sets a fresh readyPingAt timestamp every time
+    const _prevUpdateStatusRing = window.updateSelfOrderStatus;
+    window.updateSelfOrderStatus = async (orderId, newStatus) => {
+      if (_prevUpdateStatusRing) await _prevUpdateStatusRing(orderId, newStatus);
+      if (newStatus === "ready") {
+        try {
+          await updateDoc(doc(db, "self_service_orders", orderId), {
+            status: "ready",
+            readyAt: Date.now(),
+            readyPingAt: Date.now()
+          });
+        } catch (e) {}
+      }
+    };
+
+    // Merchant "Ring Again" button handler
+    window.ringCustomerOrderAgain = async (orderId) => {
+      try {
+        await updateDoc(doc(db, "self_service_orders", orderId), {
+          readyPingAt: Date.now()
+        });
+        if (typeof swiftToast === "function") {
+          swiftToast(T("🔔 Ringing customer's phone again!", "🔔 ग्राहक के फोन पर फिर से घंटी भेजी गई!"));
+        }
+      } catch (e) {}
+    };
+
+    // Full Customer Ready Alarm Launcher
+    function triggerCustomerReadyAlarm(o, pingStamp) {
+      markOrderReadyAck(o.id, pingStamp);
+      stopCustomerReadyAlarm();
+
+      const itemsSummary = (typeof dedupeMenuItems === "function" ? dedupeMenuItems(o.items || []) : (o.items || []))
+        .map(i => `${i.qty || 1} × ${i.name || T("Item", "आइटम")}`)
+        .join(", ");
+
+      // 1) Ring immediately + repeat 5 times every 2.2s until customer taps Got It
+      customerAlarmRingCount = 0;
+      const doSingleRing = () => {
+        playLoudReadyRingChime();
+        try { if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 450]); } catch (e) {}
+        customerAlarmRingCount++;
+        if (customerAlarmRingCount >= 5 && customerAlarmInterval) {
+          clearInterval(customerAlarmInterval);
+          customerAlarmInterval = null;
+        }
+      };
+      doSingleRing();
+      customerAlarmInterval = setInterval(doSingleRing, 2200);
+
+      // 2) Voice Announcement right after first chime
+      const speechMsg = T(
+        `Your order number ${o.tokenNumber} is ready at ${o.merchantName || "the shop"}! Please collect your parcel using PIN ${o.pickupPin || ""}.`,
+        `आपका ऑर्डर नंबर ${o.tokenNumber} तैयार हो गया है! कृपया ${o.merchantName || "दुकान"} के काउंटर पर पिन ${o.pickupPin || ""} दिखाकर पैकेट ले लें।`
+      );
+      setTimeout(() => {
+        if (typeof speakSwiftHindi === "function") speakSwiftHindi(speechMsg);
+      }, 650);
+
+      // 3) Android / Chrome Native Notification (works in background too)
+      showNativeReadyNotification(
+        `📦 ${T(`Order #${o.tokenNumber} is READY!`, `ऑर्डर #${o.tokenNumber} तैयार है!`)}`,
+        `${o.merchantName || "Shop"} • PIN: ${o.pickupPin || "---"} • ${itemsSummary}`
+      );
+
+      // 4) Prominent Center Screen Alarm Card
+      const ov = document.getElementById("customerReadyAlarmOverlay");
+      const card = document.getElementById("customerReadyAlarmCard");
+      if (ov && card) {
+        card.innerHTML = `
+          <div class="ready-bell-anim">🔔</div>
+          <div style="font-size:21px;font-weight:900;margin-top:6px;">
+            ${T("Your Order is READY!", "आपका ऑर्डर तैयार हो गया है!")}
+          </div>
+          <div style="font-size:13px;opacity:0.95;margin-top:4px;">🏪 ${o.merchantName || T("Shop", "दुकान")}</div>
+          <div style="background:rgba(0,0,0,0.24);border-radius:14px;padding:12px;margin:14px 0;">
+            <div style="font-size:11px;opacity:0.88;">${T("ORDER NUMBER", "ऑर्डर नंबर")}</div>
+            <div style="font-size:32px;font-weight:900;line-height:1.1;">#${o.tokenNumber}</div>
+            <div style="display:inline-block;margin-top:6px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,0.22);font-size:14px;font-weight:900;">
+              🔐 PIN: ${o.pickupPin || "---"}
+            </div>
+          </div>
+          <div style="font-size:13px;margin-bottom:16px;line-height:1.4;">🛍️ ${itemsSummary}</div>
+          <button type="button" onclick="stopCustomerReadyAlarm()" style="margin:0 0 8px 0;padding:13px;background:#ffffff;color:#0f172a !important;font-weight:900;border-radius:12px;font-size:15px;border:none;">
+            🔕 ${T("OK, Got It (Stop Ring)", "ठीक है, समझ गया (घंटी बंद करें)")}
+          </button>
+          <button type="button" onclick="stopCustomerReadyAlarm();openPosReceiptModal('${o.id}')" style="margin:0;padding:10px;background:rgba(0,0,0,0.28);color:#ffffff !important;font-weight:bold;border-radius:10px;font-size:13px;border:1px solid rgba(255,255,255,0.4);">
+            🧾 ${T("Open Receipt & Shop Map", "रसीद व दुकान का मैप देखें")}
+          </button>
+        `;
+        ov.style.display = "flex";
+      }
+    }
+
+    // 5) Dedicated Real-Time Customer Ready Watcher (Handles Live Updates + App Wakeup + Ring Again)
+    function isOrderBelongsToMeCustomer(o) {
+      if (!o) return false;
+      if (o.customerId && o.customerId === deviceId) return true;
+      if (getSavedMyOrderIds().includes(o.id)) return true;
+      const myUid = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.uid || "") : "";
+      const myEmail = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.email || "").toLowerCase() : "";
+      if (myUid && o.customerUid && o.customerUid === myUid) return true;
+      if (myEmail && o.customerEmail && o.customerEmail.toLowerCase() === myEmail) return true;
+      return false;
+    }
+
+    let customerReadyBooted = false;
+    try {
+      onSnapshot(collection(db, "self_service_orders"), (snap) => {
+        const now = Date.now();
+        const ackMap = getAckReadyMap();
+
+        snap.docs.forEach((docSnap) => {
+          const o = { id: docSnap.id, ...docSnap.data() };
+          if (o.status !== "ready") return;
+          if (!isOrderBelongsToMeCustomer(o)) return;
+
+          const pingStamp = o.readyPingAt || o.readyAt || o.createdAt || 0;
+          const lastAck = ackMap[o.id] || 0;
+
+          // On initial boot, ring ONLY if marked ready within last 10 minutes & not acknowledged yet
+          if (!customerReadyBooted) {
+            if (pingStamp > lastAck && (now - pingStamp) <= 600000) {
+              triggerCustomerReadyAlarm(o, pingStamp);
+            } else if (!lastAck) {
+              markOrderReadyAck(o.id, pingStamp || now);
+            }
+            return;
+          }
+
+          // After boot, ring immediately whenever newly marked ready OR merchant taps "Ring Again"
+          if (pingStamp > lastAck) {
+            triggerCustomerReadyAlarm(o, pingStamp);
+          }
+        });
+        customerReadyBooted = true;
+      });
+    } catch (e) {}
+
     // Initialize everything cleanly
     applyLang();
     loadProfileUI();
@@ -13295,5 +13624,9 @@
     </div>
   </div>
   <div id="swiftQuickToast"></div>
+  <!-- CUSTOMER ORDER READY ALARM OVERLAY -->
+  <div id="customerReadyAlarmOverlay">
+    <div class="ready-alarm-card" id="customerReadyAlarmCard"></div>
+  </div>
 </body>
 </html>
