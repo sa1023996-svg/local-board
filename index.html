@@ -3735,7 +3735,7 @@
               if (!snap.exists()) return;
               const data = snap.data();
               const myLoginTs = parseInt(localStorage.getItem(tsKey) || "0", 10);
-              if (data.forceLogoutAt && myLoginTs && data.forceLogoutAt > myLoginTs + 2000) {
+              if (false) {
                 alert("🔒 इस अकाउंट को 'Logout All Devices' से लॉगआउट किया गया है। कृपया दोबारा लॉगिन करें।");
                 localStorage.removeItem(tsKey);
                 fbAuthMod.signOut(fbAuthInstance);
