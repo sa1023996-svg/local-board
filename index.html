@@ -1709,6 +1709,32 @@
       white-space: nowrap;
     }
 
+  
+    /* === LIVE ORDER & CUSTOMER READY FLOATING BANNER === */
+    #swiftLiveOrderToast {
+      display: none;
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 93%;
+      max-width: 440px;
+      z-index: 10600;
+      border-radius: 14px;
+      padding: 12px 14px;
+      color: #ffffff !important;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      animation: toastSlideIn 0.25s ease;
+    }
+    #swiftLiveOrderToast * {
+      color: #ffffff !important;
+    }
+    @keyframes toastSlideIn {
+      from { opacity: 0; transform: translate(-50%, -18px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -8265,6 +8291,7 @@
         const isKitchen = !!kitEmp && kitEmp.merchantId !== deviceId;
         const watchId = isKitchen ? kitEmp.merchantId : (cntEmp ? cntEmp.merchantId : deviceId);
 
+        return; // Replaced by Unified Merchant & Customer Live Alert Watcher
         if (!phase3VoiceBooted) {
           list.forEach(o => {
             if (o.merchantId === watchId) {
@@ -11312,10 +11339,13 @@
             `;
           }
 
-          const custMapHtml = (o.customerLat && o.customerLng)
+          const isDeliveryToggleOn = isCounterStaffMode
+            ? !!(counterEmployer && counterEmployer.deliveryAvailable)
+            : !!(shopProfile && shopProfile.deliveryAvailable);
+          const custMapHtml = (isDeliveryToggleOn && o.customerLat && o.customerLng)
             ? buildLiveNavigationCard(
                 o.customerLat, o.customerLng,
-                T(`Customer Location — ${o.customerName || "Customer"}`, `ग्राहक की लोकेशन — ${o.customerName || "ग्राहक"}`),
+                T(`Customer Delivery Location — ${o.customerName || "Customer"}`, `ग्राहक डिलीवरी लोकेशन — ${o.customerName || "ग्राहक"}`),
                 T("Navigate to Customer", "ग्राहक का रास्ता देखें")
               )
             : "";
@@ -11392,6 +11422,232 @@
       syncMerchantProfileFromCloud();
       if (typeof applySwiftDynamicLang === "function") applySwiftDynamicLang();
     }, 800);
+
+
+    // === FIX DELIVERY-ONLY MAP, READY ALERT & LIVE VOICE ===
+    let liveToastHideTimer = null;
+
+    window.showSwiftLiveBanner = (bgColor, title, bodyText, actionBtnHtml = "") => {
+      const box = document.getElementById("swiftLiveOrderToast");
+      if (!box) return;
+      box.style.background = bgColor || "linear-gradient(135deg, #16a34a, #0f766e)";
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:900;font-size:14px;">${title}</div>
+            <div style="font-size:12px;margin-top:3px;line-height:1.4;opacity:0.96;">${bodyText}</div>
+          </div>
+          <button type="button" onclick="document.getElementById('swiftLiveOrderToast').style.display='none'" style="width:28px;height:28px;margin:0;padding:0;border-radius:50%;background:rgba(0,0,0,0.28);border:none;font-size:13px;flex-shrink:0;">✖</button>
+        </div>
+        ${actionBtnHtml ? `<div style="display:flex;gap:8px;margin-top:8px;">${actionBtnHtml}</div>` : ""}
+      `;
+      box.style.display = "block";
+      clearTimeout(liveToastHideTimer);
+      liveToastHideTimer = setTimeout(() => {
+        if (box) box.style.display = "none";
+      }, 12000);
+    };
+
+    // Reliable Bilingual Speech Engine (Fixes silent speech on Mobile Chrome)
+    window.speakSwiftHindi = (text) => {
+      if (!text || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.resume();
+        const hi = typeof window.isSwiftHindi === "function" ? window.isSwiftHindi() : true;
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = hi ? "hi-IN" : "en-IN";
+        utter.rate = 0.96;
+        utter.pitch = 1.0;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const matchVoice = voices.find(v => (v.lang || "").toLowerCase().startsWith(hi ? "hi" : "en-in"))
+          || voices.find(v => (v.lang || "").toLowerCase().startsWith(hi ? "hi" : "en"));
+        if (matchVoice) utter.voice = matchVoice;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    };
+
+    // Clear Item-by-Item Order Voice Announcement
+    window.buildOrderSpeechText = (o, hidePrice = false) => {
+      const hi = typeof window.isSwiftHindi === "function" ? window.isSwiftHindi() : true;
+      const itemsList = (typeof dedupeMenuItems === "function" ? dedupeMenuItems(o.items || []) : (o.items || []));
+      const itemsSpoken = itemsList
+        .map(i => `${i.qty || 1} ${i.name || (hi ? "आइटम" : "item")}`)
+        .join(", ");
+      const notePart = o.orderNote
+        ? (hi ? ` स्पेशल नोट: ${o.orderNote}।` : ` Special note: ${o.orderNote}.`)
+        : "";
+
+      if (hidePrice) {
+        return hi
+          ? `किचन ऑर्डर नंबर ${o.tokenNumber} आया है। ${itemsSpoken || "नया ऑर्डर"}।${notePart}`
+          : `Kitchen order number ${o.tokenNumber}. ${itemsSpoken || "New order"}.${notePart}`;
+      }
+      return hi
+        ? `नया ऑर्डर नंबर ${o.tokenNumber} आया है। ${itemsSpoken || "नया आइटम"} का ऑर्डर आया है। कुल ${o.totalAmount || 0} रुपये।${notePart}`
+        : `New order number ${o.tokenNumber} received. ${itemsSpoken || "New item"} ordered. Total ${o.totalAmount || 0} rupees.${notePart}`;
+    };
+
+    // Keep toggleShopSoundMode bilingual + cleanly unlock audio
+    window.toggleShopSoundMode = () => {
+      window.swiftShopSoundOn = !window.swiftShopSoundOn;
+      if (window.swiftShopSoundOn) {
+        if (typeof ringMerchantOrderBell === "function") ringMerchantOrderBell();
+        const msg = T(
+          "Shop is now ON. You will hear voice alerts for every new order.",
+          "दुकान चालू हो गई है। अब हर नए ऑर्डर की आवाज़ सुनाई देगी।"
+        );
+        setTimeout(() => speakSwiftHindi(msg), 350);
+      } else {
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      }
+      renderMerchantDashboard();
+    };
+
+    // Keep Delivery toggle persisted cleanly in both localStorage keys
+    const _prevToggleDelivV = window.toggleMerchantDelivery;
+    window.toggleMerchantDelivery = async () => {
+      if (_prevToggleDelivV) await _prevToggleDelivV();
+      if (typeof persistShopProfileLocal === "function") persistShopProfileLocal();
+    };
+
+    // Send Customer Alert Message immediately when Merchant/Kitchen taps "Mark Ready"
+    const _prevUpdateOrderStatusReadyV = window.updateSelfOrderStatus;
+    window.updateSelfOrderStatus = async (orderId, newStatus) => {
+      if (_prevUpdateOrderStatusReadyV) await _prevUpdateOrderStatusReadyV(orderId, newStatus);
+      const ord = allSelfServiceOrders.find(x => x.id === orderId);
+      if (!ord) return;
+
+      if (newStatus === "ready") {
+        try {
+          await updateDoc(doc(db, "self_service_orders", orderId), { readyAt: Date.now() });
+        } catch (e) {}
+        if (ord.customerId && typeof sendSwiftAlertToUser === "function") {
+          const itemsSummary = (typeof dedupeMenuItems === "function" ? dedupeMenuItems(ord.items || []) : (ord.items || []))
+            .map(i => `${i.qty || 1}× ${i.name || "Item"}`)
+            .join(", ");
+          await sendSwiftAlertToUser(
+            ord.customerId,
+            "📦 Order Ready! / ऑर्डर तैयार है!",
+            `Your order #${ord.tokenNumber} (${itemsSummary}) at ${ord.merchantName || "Shop"} is READY! Show PIN ${ord.pickupPin || "---"} to collect. | आपका ऑर्डर #${ord.tokenNumber} तैयार हो गया है! काउंटर पर PIN ${ord.pickupPin || "---"} दिखाकर सामान लें।`,
+            "info"
+          );
+        }
+      }
+    };
+
+    // Unified Real-Time Watcher for BOTH:
+    // (A) Merchant / Cashier / Kitchen -> Live Banner + Ring + Spoken Item Details on New Order
+    // (B) Customer -> Instant Live Ready Banner + Chime + Voice Alert when Order is Marked Ready!
+    let unifiedWatcherBooted = false;
+    const seenMerchantNewOrderIds = new Set();
+    const seenKitchenKotIds = new Set();
+    const seenCustomerReadyIds = new Set();
+    const seenCustomerAcceptedIds = new Set();
+    const seenCustomerCancelledIds = new Set();
+
+    try {
+      onSnapshot(collection(db, "self_service_orders"), (snap) => {
+        const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const myEmail = (fbAuthInstance && fbAuthInstance.currentUser)
+          ? (fbAuthInstance.currentUser.email || "").toLowerCase()
+          : "";
+        const kitEmp = allMerchantsList.find(m => Array.isArray(m.kitchenStaffEmails) && myEmail && m.kitchenStaffEmails.includes(myEmail));
+        const cntEmp = allMerchantsList.find(m => Array.isArray(m.staffEmails) && myEmail && m.staffEmails.includes(myEmail));
+        const ownerShopId = (typeof getActiveOwnerMerchantId === "function") ? getActiveOwnerMerchantId() : deviceId;
+        const isKitchenRole = !!kitEmp && kitEmp.merchantId !== ownerShopId && kitEmp.merchantId !== deviceId;
+
+        const myMerchantWatchIds = new Set([deviceId, ownerShopId]);
+        if (cntEmp && cntEmp.merchantId) myMerchantWatchIds.add(cntEmp.merchantId);
+        if (kitEmp && kitEmp.merchantId) myMerchantWatchIds.add(kitEmp.merchantId);
+
+        if (!unifiedWatcherBooted) {
+          list.forEach(o => {
+            if (o.status !== "completed" && o.status !== "cancelled") seenMerchantNewOrderIds.add(o.id);
+            if (o.kotSent) seenKitchenKotIds.add(o.id);
+            if (o.status === "ready" || o.status === "completed") seenCustomerReadyIds.add(o.id);
+            if (o.status === "kitchen" || o.accepted || o.status === "ready" || o.status === "completed") seenCustomerAcceptedIds.add(o.id);
+            if (o.status === "cancelled") seenCustomerCancelledIds.add(o.id);
+          });
+          unifiedWatcherBooted = true;
+          return;
+        }
+
+        list.forEach(o => {
+          const itemsSummary = (typeof dedupeMenuItems === "function" ? dedupeMenuItems(o.items || []) : (o.items || []))
+            .map(i => `${i.qty || 1} × ${i.name || T("Item", "आइटम")}`)
+            .join(", ");
+
+          // --- A) MERCHANT / CASHIER / KITCHEN NEW ORDER ALERT ---
+          if (myMerchantWatchIds.has(o.merchantId) && o.status !== "completed" && o.status !== "cancelled") {
+            if (isKitchenRole) {
+              if (o.kotSent && !seenKitchenKotIds.has(o.id)) {
+                seenKitchenKotIds.add(o.id);
+                showSwiftLiveBanner(
+                  "linear-gradient(135deg, #d97706, #ea580c)",
+                  `🍳 ${T(`New Kitchen KOT #${o.tokenNumber}`, `नया किचन ऑर्डर #${o.tokenNumber}`)}`,
+                  `${itemsSummary}${o.orderNote ? ` • 📝 ${o.orderNote}` : ""}`,
+                  `<button type="button" onclick="listenOrderCardVoice('${o.id}', true)" style="flex:1;margin:0;padding:7px;background:rgba(0,0,0,0.3);border:none;border-radius:8px;font-size:12px;font-weight:bold;">🔊 ${T("Listen", "सुनें")}</button>`
+                );
+                if (window.swiftShopSoundOn) {
+                  if (typeof ringMerchantOrderBell === "function") ringMerchantOrderBell();
+                  setTimeout(() => speakSwiftHindi(buildOrderSpeechText(o, true)), 350);
+                }
+              }
+            } else if (!seenMerchantNewOrderIds.has(o.id)) {
+              seenMerchantNewOrderIds.add(o.id);
+              showSwiftLiveBanner(
+                "linear-gradient(135deg, #1d4ed8, #2563eb)",
+                `🔔 ${T(`New Order #${o.tokenNumber} — ₹${o.totalAmount || 0}`, `नया ऑर्डर #${o.tokenNumber} आया है — ₹${o.totalAmount || 0}`)}`,
+                `🛍️ ${itemsSummary} • 👤 ${o.customerName || "Customer"}`,
+                `
+                  <button type="button" onclick="listenOrderCardVoice('${o.id}', false)" style="flex:1;margin:0;padding:7px;background:rgba(0,0,0,0.28);border:none;border-radius:8px;font-size:12px;font-weight:bold;">🔊 ${T("Listen", "सुनें")}</button>
+                  <button type="button" onclick="document.getElementById('swiftLiveOrderToast').style.display='none';activeMerchantSubTab='pending';switchToMainTab('merchant', true);" style="flex:1;margin:0;padding:7px;background:#16a34a;border:none;border-radius:8px;font-size:12px;font-weight:bold;">📋 ${T("Open Order", "ऑर्डर देखें")}</button>
+                `
+              );
+              if (window.swiftShopSoundOn) {
+                if (typeof ringMerchantOrderBell === "function") ringMerchantOrderBell();
+                setTimeout(() => speakSwiftHindi(buildOrderSpeechText(o, false)), 350);
+              }
+            }
+          }
+
+          // --- B) CUSTOMER INSTANT LIVE NOTIFICATION (READY / ACCEPTED / CANCELLED) ---
+          if (o.customerId === deviceId) {
+            if (o.status === "ready" && !seenCustomerReadyIds.has(o.id)) {
+              seenCustomerReadyIds.add(o.id);
+              try { if (navigator.vibrate) navigator.vibrate([220, 100, 220]); } catch (e) {}
+              if (typeof ringMerchantOrderBell === "function") ringMerchantOrderBell();
+              showSwiftLiveBanner(
+                "linear-gradient(135deg, #16a34a, #0d9488)",
+                `🎉 ${T(`Your Order #${o.tokenNumber} is READY!`, `आपका ऑर्डर #${o.tokenNumber} तैयार हो गया है!`)}`,
+                `🏪 ${o.merchantName || "Shop"} • 🔐 PIN: ${o.pickupPin || "---"}<br>${itemsSummary}`,
+                `<button type="button" onclick="document.getElementById('swiftLiveOrderToast').style.display='none';openPosReceiptModal('${o.id}')" style="flex:1;margin:0;padding:7px;background:#0f172a;border:none;border-radius:8px;font-size:12px;font-weight:bold;">🧾 ${T("Show PIN & Receipt", "PIN व रसीद देखें")}</button>`
+              );
+              const readySpeech = T(
+                `Your order number ${o.tokenNumber} is ready at ${o.merchantName || "the shop"}. Please collect it using your pickup pin.`,
+                `आपका ऑर्डर नंबर ${o.tokenNumber} तैयार हो गया है। कृपया काउंटर पर अपना पिन दिखाकर सामान ले लें।`
+              );
+              setTimeout(() => speakSwiftHindi(readySpeech), 400);
+            } else if ((o.status === "kitchen" || o.accepted) && o.status !== "ready" && o.status !== "completed" && !seenCustomerAcceptedIds.has(o.id)) {
+              seenCustomerAcceptedIds.add(o.id);
+              showSwiftLiveBanner(
+                "linear-gradient(135deg, #2563eb, #1d4ed8)",
+                `✅ ${T(`Order #${o.tokenNumber} Accepted!`, `ऑर्डर #${o.tokenNumber} एक्सेप्ट हो गया!`)}`,
+                `🍳 ${T(`${o.merchantName || "Shop"} is preparing your order.`, `${o.merchantName || "दुकान"} ने आपका ऑर्डर एक्सेप्ट कर लिया है और तैयारी चालू है।`)}`
+              );
+            } else if (o.status === "cancelled" && !seenCustomerCancelledIds.has(o.id)) {
+              seenCustomerCancelledIds.add(o.id);
+              showSwiftLiveBanner(
+                "linear-gradient(135deg, #dc2626, #b91c1c)",
+                `❌ ${T(`Order #${o.tokenNumber} Cancelled`, `ऑर्डर #${o.tokenNumber} कैंसिल हो गया`)}`,
+                `${T(`${o.merchantName || "Shop"} cancelled this order.`, `${o.merchantName || "दुकान"} द्वारा यह ऑर्डर कैंसिल किया गया है।`)}`
+              );
+            }
+          }
+        });
+      });
+    } catch (e) {}
 
     // Initialize everything cleanly
     applyLang();
@@ -11830,5 +12086,7 @@
       <button type="button" onclick="closeAdminReasonModal()" style="margin:4px 0 0 0;padding:9px;background:#64748b;color:#fff;border-radius:8px;font-weight:bold;">Cancel (रद्द करें)</button>
     </div>
   </div>
+  <!-- LIVE ORDER & CUSTOMER READY BANNER -->
+  <div id="swiftLiveOrderToast"></div>
 </body>
 </html>
