@@ -10104,6 +10104,410 @@
 
     setTimeout(applySwiftDynamicLang, 700);
 
+
+    // === FIX ADMIN PANEL BILINGUAL (EN / HI) ===
+    window.handleSwiftBrandTap = () => {
+      brandTapCount++;
+      clearTimeout(brandTapTimer);
+      brandTapTimer = setTimeout(() => { brandTapCount = 0; }, 2500);
+      if (brandTapCount >= 5) {
+        brandTapCount = 0;
+        const pass = prompt(T("🔐 Enter Admin Panel Password (Default: 123456):", "🔐 Admin Panel Password डालें (Default: 123456):"));
+        if (pass === ADMIN_DEFAULT_PIN) openSwiftAdminPanel();
+        else if (pass !== null) alert(T("❌ Wrong password.", "❌ गलत पासवर्ड।"));
+      }
+    };
+
+    window.openSwiftAdminPanel = async () => {
+      const modal = document.getElementById("swiftAdminModal");
+      if (!modal) return;
+      modal.style.display = "block";
+      setBottomBarVisible(false);
+      pushSubScreenState("admin");
+      modal.innerHTML = `<div class="box" style="text-align:center;margin-top:30px;">⏳ ${T("Loading Admin Dashboard...", "एडमिन डैशबोर्ड लोड हो रहा है...")}</div>`;
+      await refreshAdminFreshData();
+      renderSwiftAdminPanel();
+    };
+
+    window.openAdminReasonModal = (actionType, refId, targetDeviceId, targetName, reportId = "") => {
+      adminPendingAction = { actionType, refId, targetDeviceId, targetName, reportId };
+      const modal = document.getElementById("adminDeleteReasonModal");
+      if (!modal) return;
+      const card = modal.querySelector(".report-modal-card");
+      if (card) {
+        let heading = T(`⚠️ Send Warning (${targetName || "User"})`, `⚠️ वार्निंग भेजें (${targetName || "User"})`);
+        if (actionType === "delete_post") heading = T(`🗑️ Delete Post + Alert (${targetName || "User"})`, `🗑️ पोस्ट डिलीट करें + अलर्ट (${targetName || "User"})`);
+        else if (actionType === "delete_story") heading = T(`🗑️ Delete Story + Alert (${targetName || "User"})`, `🗑️ स्टोरी डिलीट करें + अलर्ट (${targetName || "User"})`);
+
+        const r1 = T("Inappropriate / vulgar video or photo", "गलत / अश्लील वीडियो या फोटो");
+        const r2 = T("Spam / Fake promotion", "फर्जी प्रचार (Spam / Fake)");
+        const r3 = T("Harassment / Abusive language", "छेड़छाड़ / अभद्र भाषा या व्यवहार");
+        const r4 = T("Misinformation / Rule violation", "गलत जानकारी / नियम उल्लंघन");
+
+        card.innerHTML = `
+          <div id="adminReasonTitle" style="font-weight:bold;font-size:15px;margin-bottom:4px;">${heading}</div>
+          <div id="adminReasonSub" style="font-size:11px;opacity:0.82;margin-bottom:10px;">
+            ${T("One tap removes content, sends a SwiftCart Alert, and logs a strike automatically.", "एक टच करते ही कंटेंट हटेगा, यूज़र को SwiftCart Alert जाएगा और स्ट्राइक अपने आप दर्ज होगा।")}
+          </div>
+          <button type="button" class="reason-pick-btn" onclick="executeAdminActionWithReason('${r1}')">🚫 ${r1}</button>
+          <button type="button" class="reason-pick-btn" onclick="executeAdminActionWithReason('${r2}')">📢 ${r2}</button>
+          <button type="button" class="reason-pick-btn" onclick="executeAdminActionWithReason('${r3}')">⚠️ ${r3}</button>
+          <button type="button" class="reason-pick-btn" onclick="executeAdminActionWithReason('${r4}')">❗ ${r4}</button>
+          <button type="button" onclick="closeAdminReasonModal()" style="margin:4px 0 0 0;padding:9px;background:#64748b;color:#fff;border-radius:8px;font-weight:bold;">${T("Cancel", "रद्द करें (Cancel)")}</button>
+        `;
+      }
+      modal.style.display = "flex";
+    };
+
+    window.openAdminUserCard = (targetDeviceId) => {
+      if (!targetDeviceId) return;
+      const modal = document.getElementById("adminUserCardModal");
+      if (modal) {
+        const topTitle = modal.querySelector(".admin-top-bar strong");
+        const topClose = modal.querySelector(".admin-top-bar button");
+        if (topTitle) topTitle.innerText = T("👤 User / Merchant Record", "👤 यूज़र / दुकानदार रिकॉर्ड");
+        if (topClose) topClose.innerText = T("✖ Close", "✖ बंद करें");
+      }
+
+      const allU = getAllMergedUsersList();
+      const u = allU.find(x => x.deviceId === targetDeviceId) || { deviceId: targetDeviceId, name: "User" };
+      const uPosts = allPosts.filter(p => p.deviceId === targetDeviceId);
+      const uReports = adminReportsList.filter(r => r.targetDeviceId === targetDeviceId);
+      const uOrders = allSelfServiceOrders.filter(o => o.customerId === targetDeviceId);
+      const lastOrderPhone = (uOrders.find(o => o.customerPhone) || {}).customerPhone || "";
+      const phone = u.phone || lastOrderPhone || T("Not added", "नहीं जुड़ा");
+      const shop = u.shop || allMerchantsList.find(m => m.merchantId === targetDeviceId);
+      const safeName = (u.name || "User").replace(/'/g, "");
+      const joinedStr = u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN") : T("N/A", "उपलब्ध नहीं");
+
+      const body = document.getElementById("adminUserCardBody");
+      if (!body) return;
+      body.innerHTML = `
+        <div class="box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:17px;">${u.name || "Local User"}</strong>
+            ${getUserStrikeBadgeHtml(u)}
+          </div>
+          <div class="fb-console-row"><span>Device ID:</span><strong>${u.deviceId}</strong></div>
+          <div class="fb-console-row"><span>Email:</span><strong>${u.email || T("Not linked", "नहीं जुड़ा")}</strong></div>
+          <div class="fb-console-row"><span>${T("Mobile", "मोबाइल नंबर")}:</span><strong>${phone}</strong></div>
+          <div class="fb-console-row"><span>${T("Area / Location", "एरिया / लोकेशन")}:</span><strong>${u.areaName || u.lives || T("GPS Area", "GPS क्षेत्र")}</strong></div>
+          <div class="fb-console-row"><span>${T("Joined Date", "जुड़ने की तारीख")}:</span><strong>${joinedStr}</strong></div>
+          <div class="fb-console-row"><span>${T("Shop / Role", "दुकान / रोल")}:</span><strong>${shop ? `${shop.name} (${shop.category || "Shop"})` : T("Regular User", "सामान्य यूज़र")}</strong></div>
+          <div class="fb-console-row"><span>${T("Strike Status", "स्ट्राइक स्टेटस")}:</span><strong>${T("Warnings", "वार्निंग")} ${u.warningsCount || 0}/3 • ${T("Step", "सीढ़ी")} ${u.strikeLevel || 0}/4</strong></div>
+          <div class="fb-console-row"><span>${T("Posts / Reports", "कुल पोस्ट / शिकायतें")}:</span><strong>${uPosts.length} ${T("Posts", "पोस्ट")} • ${uReports.length} ${T("Reports", "रिपोर्ट")}</strong></div>
+          ${u.trust && (u.trust.flaggedShops || []).length > 0 ? `<div class="fb-console-row"><span>${T("Fake Order Flags", "फेक ऑर्डर रिपोर्ट")}:</span><strong style="color:#dc2626;">${u.trust.flaggedShops.length} ${T("Shops", "दुकानें")} ${u.trust.screenshotRequired ? T("(Screenshot ON)", "(स्क्रीनशॉट ON)") : ""}</strong></div>` : ""}
+        </div>
+
+        <div class="box">
+          <div style="font-weight:bold;font-size:13px;margin-bottom:8px;">⚡ ${T("Admin Control Actions", "एडमिन कंट्रोल एक्शन")}</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <button type="button" onclick="openAdminReasonModal('warn_only', '', '${u.deviceId}', '${safeName}')" style="margin:0;padding:9px;background:#f59e0b;color:#fff;font-weight:bold;border-radius:8px;font-size:12px;">⚠️ ${T("Send Warning", "वार्निंग भेजें")}</button>
+            <button type="button" onclick="adminUnblockOrForgiveUser('${u.deviceId}')" style="margin:0;padding:9px;background:#16a34a;color:#fff;font-weight:bold;border-radius:8px;font-size:12px;">✅ ${T("Unblock / Forgive", "Unblock / माफ़ करें")}</button>
+          </div>
+          <button type="button" onclick="adminDirectSuspendUser('${u.deviceId}', ${!u.isSuspended})" style="margin:0 0 8px 0;padding:9px;background:${u.isSuspended ? "#2563eb" : "#ef4444"};color:#fff;font-weight:bold;border-radius:8px;font-size:12px;">
+            ${u.isSuspended ? T("🔓 Remove Suspension (Activate)", "🔓 सस्पेंशन हटाएँ (Activate)") : T("🚫 Suspend Immediately (Block Social)", "🚫 तुरंत सस्पेंड करें (Block Social)")}
+          </button>
+          ${shop && shop.reachMode === "all_india_wholesaler" ? `
+            <button type="button" onclick="adminToggleWholesaler('${shop.merchantId}', ${!shop.wholesalerBlocked})" style="margin:0;padding:9px;background:${shop.wholesalerBlocked ? "#16a34a" : "#dc2626"};color:#fff;font-weight:bold;border-radius:8px;font-size:12px;">
+              ${shop.wholesalerBlocked ? T("✅ Approve Wholesaler", "✅ होलसेलर Approve करें") : T("🚫 Block Wholesaler", "🚫 होलसेलर Block करें")}
+            </button>
+          ` : ""}
+        </div>
+
+        <div style="font-weight:bold;font-size:13px;margin:8px 0 6px 0;">📝 ${T("Recent Posts by User", "इस यूज़र के ताज़ा पोस्ट")} (${uPosts.length})</div>
+        ${uPosts.slice(0, 10).map(p => `
+          <div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="font-size:12px;flex:1;">
+              ${p.videoUrl ? "🎬 " : (p.imageUrl ? "📷 " : "")}${(p.text || T("Media Post", "मीडिया पोस्ट")).slice(0, 60)}
+              <div style="font-size:10px;opacity:0.7;">${new Date(p.createdAt || 0).toLocaleString("en-IN")}</div>
+            </div>
+            <button type="button" onclick="openAdminReasonModal('delete_post', '${p.id}', '${u.deviceId}', '${safeName}')" style="width:auto;margin:0;padding:5px 8px;background:#ef4444;color:#fff;border-radius:6px;font-size:11px;">🗑️ Delete</button>
+          </div>
+        `).join("") || `<div class="box" style="font-size:12px;">${T("No posts yet.", "कोई पोस्ट नहीं है।")}</div>`}
+      `;
+
+      modal.style.display = "block";
+      pushSubScreenState("adminuser");
+    };
+
+    window.renderSwiftAdminPanel = () => {
+      const modal = document.getElementById("swiftAdminModal");
+      if (!modal) return;
+
+      const todayStart = new Date().setHours(0, 0, 0, 0);
+      const usersList = getAllMergedUsersList();
+      const todayUsers = usersList.filter(u => (u.createdAt || 0) >= todayStart).length;
+
+      const hotelCount = allMerchantsList.filter(m => m.bizMode === "hotel_selfservice").length;
+      const localShopCount = allMerchantsList.filter(m => m.bizMode !== "hotel_selfservice" && m.reachMode !== "all_india_wholesaler").length;
+      const wholesaleList = allMerchantsList.filter(m => m.reachMode === "all_india_wholesaler");
+
+      const todayOrders = allSelfServiceOrders.filter(o => (o.createdAt || 0) >= todayStart).length;
+      const videoPostCount = allPosts.filter(p => !!p.videoUrl).length;
+      const videoStoryCount = allStories.filter(st => !!st.videoUrl).length;
+      const totalVideos = videoPostCount + videoStoryCount;
+      const openReports = adminReportsList.filter(r => r.status === "open");
+
+      let bodyHtml = "";
+
+      if (adminActiveTab === "dashboard") {
+        const areaStats = {};
+        const fallbackArea = T("Other / GPS Area", "अन्य / GPS क्षेत्र");
+        const touchArea = (name) => {
+          const k = (name || fallbackArea).trim() || fallbackArea;
+          if (!areaStats[k]) areaStats[k] = { users: 0, shops: 0, posts: 0 };
+          return areaStats[k];
+        };
+        usersList.forEach(u => { touchArea(u.areaName || u.lives).users++; });
+        allMerchantsList.forEach(m => {
+          const owner = allUsersMap[m.merchantId] || {};
+          touchArea(owner.areaName || owner.lives).shops++;
+        });
+        allPosts.forEach(p => {
+          const owner = allUsersMap[p.deviceId] || {};
+          touchArea(p.areaName || owner.areaName || owner.lives).posts++;
+        });
+        const areaRows = Object.entries(areaStats)
+          .sort((a, b) => (b[1].users + b[1].posts) - (a[1].users + a[1].posts))
+          .slice(0, 12);
+
+        bodyHtml = `
+          <div class="admin-stat-grid">
+            <div class="admin-stat-card" onclick="adminDirFilter='users';switchAdminTab('directory')">
+              <div class="admin-stat-num">${usersList.length}</div>
+              <div style="font-size:12px;font-weight:bold;">👥 ${T("Total Users", "कुल यूज़र")}</div>
+              <div style="font-size:11px;color:#16a34a;">${T("New Today", "आज नए")}: +${todayUsers}</div>
+            </div>
+            <div class="admin-stat-card" onclick="adminDirFilter='shops';switchAdminTab('directory')">
+              <div class="admin-stat-num">${allMerchantsList.length}</div>
+              <div style="font-size:12px;font-weight:bold;">🏪 ${T("Total Merchants", "कुल दुकानदार")}</div>
+              <div style="font-size:10px;opacity:0.82;">${T("Hotel", "होटल")} ${hotelCount} • ${T("Local", "लोकल")} ${localShopCount} • ${T("Wholesale", "थोक")} ${wholesaleList.length}</div>
+            </div>
+            <div class="admin-stat-card">
+              <div class="admin-stat-num">${allSelfServiceOrders.length}</div>
+              <div style="font-size:12px;font-weight:bold;">🧾 ${T("Total Orders", "कुल ऑर्डर")}</div>
+              <div style="font-size:11px;color:#16a34a;">${T("Today", "आज")}: +${todayOrders}</div>
+            </div>
+            <div class="admin-stat-card" onclick="adminFeedFilter='videos';switchAdminTab('feed')">
+              <div class="admin-stat-num" style="color:#d97706;">${totalVideos}</div>
+              <div style="font-size:12px;font-weight:bold;">🎬 ${T("Total Videos (Quota)", "कुल वीडियो (कोटा)")}</div>
+              <div style="font-size:10px;opacity:0.82;">${T("Posts", "पोस्ट")} ${videoPostCount} • ${T("Stories", "स्टोरी")} ${videoStoryCount}</div>
+            </div>
+          </div>
+
+          <div class="box" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;border-left:4px solid ${openReports.length > 0 ? "#ef4444" : "#16a34a"};" onclick="switchAdminTab('reports')">
+            <div>
+              <strong style="font-size:14px;">🚩 ${T("Pending Reports & Wholesalers", "पेंडिंग रिपोर्ट व होलसेलर")}</strong>
+              <div style="font-size:11px;opacity:0.8;">${openReports.length} ${T("Open Reports", "खुली रिपोर्ट")} • ${wholesaleList.length} ${T("All-India Wholesalers", "ऑल-इंडिया होलसेलर")}</div>
+            </div>
+            <span style="background:${openReports.length > 0 ? "#ef4444" : "#16a34a"};color:#fff;padding:5px 10px;border-radius:8px;font-size:11px;font-weight:bold;">${T("Open ➔", "खोलें ➔")}</span>
+          </div>
+
+          <div class="box">
+            <div style="font-weight:bold;font-size:14px;margin-bottom:8px;">📍 ${T("Area & Crowd Monitoring", "एरिया व क्राउड मॉनिटरिंग (जगह के हिसाब से)")}</div>
+            ${areaRows.map(([area, st]) => `
+              <div class="fb-console-row">
+                <strong>📍 ${area}</strong>
+                <span>👥 ${st.users} • 🏪 ${st.shops} • 📝 ${st.posts}</span>
+              </div>
+            `).join("") || `<div style="font-size:12px;">${T("Collecting location data...", "अभी लोकेशन डेटा जमा हो रहा है।")}</div>`}
+          </div>
+        `;
+      } else if (adminActiveTab === "feed") {
+        const reportedPostIds = new Set(adminReportsList.filter(r => r.kind === "post").map(r => r.refId));
+        let feedHtml = "";
+
+        if (adminFeedFilter === "stories") {
+          const validSt = allStories.slice(0, adminFeedLimit);
+          feedHtml = validSt.length === 0
+            ? `<div class="box">${T("No stories available.", "कोई स्टोरी उपलब्ध नहीं है।")}</div>`
+            : validSt.map(st => {
+              const safeN = (st.name || "User").replace(/'/g, "");
+              const vId = "admStVid_" + st.id;
+              return `
+                <div class="box">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                    <strong class="user-link" onclick="openAdminUserCard('${st.deviceId || ""}')">👤 ${st.name || "User"}</strong>
+                    <span style="font-size:10px;opacity:0.75;">${new Date(st.createdAt || 0).toLocaleString("en-IN")}</span>
+                  </div>
+                  ${st.caption ? `<div style="font-size:13px;margin-bottom:6px;">${st.caption}</div>` : ""}
+                  ${st.videoUrl ? `
+                    <div class="tap-video-box" id="${vId}" onclick="playTapVideo('${vId}', '${st.videoUrl}')">
+                      ${st.thumbUrl ? `<img src="${st.thumbUrl}" class="tap-video-poster">` : `<div style="height:170px;"></div>`}
+                      <div class="tap-play-overlay"><div class="tap-play-circle">▶</div><div style="font-size:11px;margin-top:4px;">Tap to Play Story Video</div></div>
+                    </div>
+                  ` : (st.imageUrl ? `<img src="${st.imageUrl}" class="post-img" loading="lazy">` : "")}
+                  <div style="display:flex;gap:6px;margin-top:8px;">
+                    <button type="button" onclick="openAdminUserCard('${st.deviceId || ""}')" style="flex:1;margin:0;padding:7px;background:#334155;color:#fff;border-radius:8px;font-size:12px;">👤 ${T("User Card", "यूज़र कार्ड")}</button>
+                    <button type="button" onclick="openAdminReasonModal('delete_story', '${st.id}', '${st.deviceId || ""}', '${safeN}')" style="flex:1;margin:0;padding:7px;background:#ef4444;color:#fff;border-radius:8px;font-size:12px;">🗑️ Delete + Alert</button>
+                  </div>
+                </div>
+              `;
+            }).join("");
+        } else {
+          let list = allPosts.slice();
+          if (adminFeedFilter === "videos") list = list.filter(p => !!p.videoUrl);
+          else if (adminFeedFilter === "reported") list = list.filter(p => reportedPostIds.has(p.id));
+
+          const sliced = list.slice(0, adminFeedLimit);
+          feedHtml = sliced.length === 0
+            ? `<div class="box">${T("No posts found for this filter.", "इस फिल्टर में कोई पोस्ट नहीं मिला।")}</div>`
+            : sliced.map(p => {
+              const safeN = (p.name || "User").replace(/'/g, "");
+              const uInfo = allUsersMap[p.deviceId] || {};
+              const area = p.areaName || uInfo.areaName || T("GPS Area", "GPS क्षेत्र");
+              const vId = "admPostVid_" + p.id;
+              return `
+                <div class="box" style="${reportedPostIds.has(p.id) ? "border:2px solid #ef4444;" : ""}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                    <strong class="user-link" onclick="openAdminUserCard('${p.deviceId || ""}')">👤 ${p.name || "User"} <span class="badge">${p.type || "Post"}</span></strong>
+                    <span style="font-size:10px;opacity:0.75;">📍 ${area}</span>
+                  </div>
+                  <div style="font-size:10px;opacity:0.7;margin-bottom:6px;">🕒 ${new Date(p.createdAt || 0).toLocaleString("en-IN")} ${reportedPostIds.has(p.id) ? "• 🚩 REPORTED" : ""}</div>
+                  <div style="font-size:13px;">${p.text || ""}</div>
+                  ${p.imageUrl ? `<img src="${p.imageUrl}" class="post-img" loading="lazy">` : ""}
+                  ${p.videoUrl ? `
+                    <div class="tap-video-box" id="${vId}" onclick="playTapVideo('${vId}', '${p.videoUrl}')">
+                      ${(p.videoThumb || toVideoPosterUrl(p.videoUrl)) ? `<img src="${p.videoThumb || toVideoPosterUrl(p.videoUrl)}" class="tap-video-poster" loading="lazy">` : `<div style="height:170px;"></div>`}
+                      <div class="tap-play-overlay"><div class="tap-play-circle">▶</div><div style="font-size:11px;margin-top:4px;">Tap to Play Video</div></div>
+                    </div>
+                  ` : ""}
+                  ${p.audioUrl ? `<audio controls src="${p.audioUrl}" class="post-audio"></audio>` : ""}
+                  <div style="display:flex;gap:6px;margin-top:8px;">
+                    <button type="button" onclick="openAdminUserCard('${p.deviceId || ""}')" style="flex:1;margin:0;padding:7px;background:#334155;color:#fff;border-radius:8px;font-size:12px;">👤 ${T("User Card", "यूज़र कार्ड")}</button>
+                    <button type="button" onclick="openAdminReasonModal('delete_post', '${p.id}', '${p.deviceId || ""}', '${safeN}')" style="flex:1;margin:0;padding:7px;background:#ef4444;color:#fff;border-radius:8px;font-size:12px;">🗑️ Delete + Alert</button>
+                  </div>
+                </div>
+              `;
+            }).join("");
+
+          if (list.length > sliced.length) {
+            feedHtml += `<button type="button" class="see-more-btn" onclick="loadMoreAdminFeed()">⬇️ ${T("Load More", "और देखें")} (${list.length - sliced.length} ${T("left", "बाकी")})</button>`;
+          }
+        }
+
+        bodyHtml = `
+          <div class="admin-filter-row">
+            <button type="button" class="admin-pill ${adminFeedFilter === "all" ? "active" : ""}" onclick="setAdminFeedFilter('all')">🌍 ${T("All Posts", "सभी पोस्ट")} (${allPosts.length})</button>
+            <button type="button" class="admin-pill ${adminFeedFilter === "videos" ? "active" : ""}" onclick="setAdminFeedFilter('videos')">🎬 ${T("Videos Only", "सिर्फ वीडियो")} (${videoPostCount})</button>
+            <button type="button" class="admin-pill ${adminFeedFilter === "stories" ? "active" : ""}" onclick="setAdminFeedFilter('stories')">📸 ${T("Stories", "स्टोरी")} (${allStories.length})</button>
+            <button type="button" class="admin-pill ${adminFeedFilter === "reported" ? "active" : ""}" onclick="setAdminFeedFilter('reported')">🚩 ${T("Reported", "रिपोर्टेड")}</button>
+          </div>
+          ${feedHtml}
+        `;
+      } else if (adminActiveTab === "directory") {
+        bodyHtml = `
+          <div class="admin-filter-row">
+            <button type="button" class="admin-pill ${adminDirFilter === "users" ? "active" : ""}" onclick="setAdminDirFilter('users')">👥 ${T("All Users", "सभी यूज़र")} (${usersList.length})</button>
+            <button type="button" class="admin-pill ${adminDirFilter === "shops" ? "active" : ""}" onclick="setAdminDirFilter('shops')">🏪 ${T("All Merchants", "सभी दुकानदार")} (${allMerchantsList.length})</button>
+          </div>
+          ${adminDirFilter === "users"
+            ? usersList.map(u => `
+              <div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;" onclick="openAdminUserCard('${u.deviceId}')">
+                <div style="min-width:0;">
+                  <div style="font-weight:bold;font-size:14px;">👤 ${u.name || "Local User"} ${getUserStrikeBadgeHtml(u)}</div>
+                  <div style="font-size:11px;opacity:0.78;">${u.email || u.deviceId}</div>
+                  <div style="font-size:10px;opacity:0.7;">📍 ${u.areaName || T("GPS Area", "GPS क्षेत्र")} • ${u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN") : "-"}</div>
+                </div>
+                <span style="font-size:12px;color:#2563eb;font-weight:bold;">${T("Details ➔", "डिटेल ➔")}</span>
+              </div>
+            `).join("")
+            : allMerchantsList.map(m => {
+              const roleTxt = m.reachMode === "all_india_wholesaler" ? "🇮🇳 Wholesaler" : (m.bizMode === "hotel_selfservice" ? "🍽️ Self-Service" : "🏪 Local 3 KM");
+              return `
+                <div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;" onclick="openAdminUserCard('${m.merchantId}')">
+                  <div>
+                    <div style="font-weight:bold;font-size:14px;">🏪 ${m.name}</div>
+                    <div style="font-size:11px;opacity:0.8;">${m.category || "Shop"} • ${roleTxt} • ${(m.menuItems || []).length} ${T("items", "आइटम")}</div>
+                    <div style="font-size:10px;opacity:0.7;">${T("Updated", "अपडेट")}: ${m.updatedAt ? new Date(m.updatedAt).toLocaleDateString("en-IN") : "-"}</div>
+                  </div>
+                  <span style="font-size:12px;color:#2563eb;font-weight:bold;">${T("Open ➔", "खोलें ➔")}</span>
+                </div>
+              `;
+            }).join("") || `<div class="box">${T("No merchants registered yet.", "अभी कोई दुकानदार रजिस्टर नहीं है।")}</div>`
+          }
+        `;
+      } else if (adminActiveTab === "reports") {
+        bodyHtml = `
+          <div style="font-weight:bold;margin-bottom:6px;">🚩 ${T("Open Reports / Complaints", "खुली शिकायतें / रिपोर्ट")} (${openReports.length})</div>
+          ${openReports.length === 0
+            ? `<div class="box" style="font-size:12px;">✅ ${T("No pending reports right now.", "अभी कोई पेंडिंग रिपोर्ट नहीं है।")}</div>`
+            : openReports.map(r => {
+              const safeN = (r.targetName || "User").replace(/'/g, "");
+              return `
+                <div class="box" style="border-left:4px solid #ef4444;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <strong style="font-size:13px;">${r.kind === "fake_order" ? T("💸 Fake Order Report", "💸 फेक ऑर्डर रिपोर्ट") : T("🚩 Post Report", "🚩 पोस्ट रिपोर्ट")}</strong>
+                    <span style="font-size:10px;opacity:0.7;">${new Date(r.createdAt || 0).toLocaleString("en-IN")}</span>
+                  </div>
+                  <div style="font-size:12px;margin:4px 0;">
+                    ${T("Reported User", "आरोपी")}: <strong class="user-link" onclick="openAdminUserCard('${r.targetDeviceId || ""}')">${r.targetName || "User"}</strong><br>
+                    ${T("Reason", "कारण")}: <strong style="color:#dc2626;">${r.reason}</strong>
+                    ${r.note ? `<br>${T("Note", "नोट")}: ${r.note}` : ""}
+                  </div>
+                  <div style="display:flex;gap:6px;margin-top:8px;">
+                    <button type="button" onclick="openAdminUserCard('${r.targetDeviceId || ""}')" style="flex:1;margin:0;padding:6px;background:#334155;color:#fff;border-radius:6px;font-size:11px;">👤 ${T("View Card", "कार्ड देखें")}</button>
+                    ${r.kind === "post" && r.refId
+                      ? `<button type="button" onclick="openAdminReasonModal('delete_post', '${r.refId}', '${r.targetDeviceId || ""}', '${safeN}', '${r.id}')" style="flex:1;margin:0;padding:6px;background:#ef4444;color:#fff;border-radius:6px;font-size:11px;">🗑️ Delete + Warn</button>`
+                      : `<button type="button" onclick="openAdminReasonModal('warn_only', '', '${r.targetDeviceId || ""}', '${safeN}', '${r.id}')" style="flex:1;margin:0;padding:6px;background:#f59e0b;color:#fff;border-radius:6px;font-size:11px;">⚠️ ${T("Warn", "वार्निंग दें")}</button>`
+                    }
+                    <button type="button" onclick="adminDismissReport('${r.id}')" style="width:auto;margin:0;padding:6px 10px;background:#64748b;color:#fff;border-radius:6px;font-size:11px;">✖</button>
+                  </div>
+                </div>
+              `;
+            }).join("")
+          }
+
+          <div style="font-weight:bold;margin:12px 0 6px 0;">🏭 ${T("All-India Wholesaler Approval", "ऑल-इंडिया होलसेलर अप्रूवल")} (${wholesaleList.length})</div>
+          ${wholesaleList.length === 0
+            ? `<div class="box" style="font-size:12px;">${T("No All-India wholesalers registered yet.", "अभी कोई ऑल-इंडिया होलसेलर नहीं जुड़ा है।")}</div>`
+            : wholesaleList.map(w => `
+              <div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div style="font-size:12px;cursor:pointer;" onclick="openAdminUserCard('${w.merchantId}')">
+                  <strong>🏭 ${w.name}</strong><br>
+                  <small>${w.wholesalerBlocked ? "🚫 Blocked" : "✅ Active All-India"}</small>
+                </div>
+                <button type="button" onclick="adminToggleWholesaler('${w.merchantId}', ${!w.wholesalerBlocked})" style="width:auto;margin:0;padding:6px 10px;background:${w.wholesalerBlocked ? "#16a34a" : "#ef4444"};color:#fff;border-radius:6px;font-size:11px;">
+                  ${w.wholesalerBlocked ? "Approve" : "Block"}
+                </button>
+              </div>
+            `).join("")
+          }
+        `;
+      }
+
+      modal.innerHTML = `
+        <div style="max-width:500px;margin:auto;">
+          <div class="admin-top-bar">
+            <div>
+              <strong style="font-size:17px;">🛡️ SwiftCart Admin Center</strong>
+              <div style="font-size:10px;opacity:0.75;">${T("All-Area Command • Without 3 KM Limit", "All-Area Command • बिना 3 KM सीमा के")}</div>
+            </div>
+            <button type="button" onclick="closeSwiftAdminPanel()" style="width:auto;margin:0;padding:6px 12px;background:#ef4444;color:#fff;border-radius:8px;font-size:12px;font-weight:bold;">✖ ${T("Close", "बंद करें")}</button>
+          </div>
+
+          <div class="admin-main-tabs">
+            <button type="button" class="admin-tab-btn ${adminActiveTab === "dashboard" ? "active" : ""}" onclick="switchAdminTab('dashboard')">📊 ${T("Dashboard", "डैशबोर्ड")}</button>
+            <button type="button" class="admin-tab-btn ${adminActiveTab === "feed" ? "active" : ""}" onclick="switchAdminTab('feed')">🌍 ${T("Live Feed", "लाइव फीड")}</button>
+            <button type="button" class="admin-tab-btn ${adminActiveTab === "directory" ? "active" : ""}" onclick="switchAdminTab('directory')">👥 ${T("List", "लिस्ट")}</button>
+            <button type="button" class="admin-tab-btn ${adminActiveTab === "reports" ? "active" : ""}" onclick="switchAdminTab('reports')">🚩 ${T("Reports", "रिपोर्ट")} (${openReports.length})</button>
+          </div>
+
+          ${bodyHtml}
+        </div>
+      `;
+    };
+
+    // Re-render Admin Panel immediately if user switches language while it is open
+    const _prevApplyLangAdmin = window.applySwiftDynamicLang;
+    window.applySwiftDynamicLang = () => {
+      if (_prevApplyLangAdmin) _prevApplyLangAdmin();
+      if (document.getElementById("swiftAdminModal")?.style.display === "block") {
+        renderSwiftAdminPanel();
+      }
+    };
+
     // Initialize everything cleanly
     applyLang();
     loadProfileUI();
