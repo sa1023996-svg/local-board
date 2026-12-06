@@ -1641,6 +1641,74 @@
       font-size: 9.5px !important;
     }
 
+  
+    /* === OLA/UBER STYLE LIVE MAP & NAVIGATION CARD === */
+    .swift-map-card {
+      margin-top: 10px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1.5px solid #3b82f6;
+      background: #f8fafc;
+      text-align: left;
+    }
+    body.dark-mode .swift-map-card {
+      background: #0f172a !important;
+      border-color: #3b82f6 !important;
+    }
+    .swift-map-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: linear-gradient(135deg, #1d4ed8, #2563eb);
+      color: #ffffff !important;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .swift-map-head * {
+      color: #ffffff !important;
+    }
+    .swift-map-frame {
+      width: 100%;
+      height: 155px;
+      border: 0;
+      display: block;
+      background: #e2e8f0;
+    }
+    .swift-map-footer {
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .swift-nav-go-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      background: #16a34a !important;
+      color: #ffffff !important;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: sans-serif;
+    }
+    .swift-eta-badge {
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -2584,7 +2652,7 @@
       if (count === 0) feed.innerHTML = `<div class='box'>${t.noPosts}</div>`;
     }
 
-    let shopProfile = JSON.parse(localStorage.getItem("localShopProfile") || "{}");
+    let shopProfile = Object.assign({}, JSON.parse(localStorage.getItem("localShopProfile") || "{}"), JSON.parse(localStorage.getItem("shopProfile") || "{}"));
 
     function loadMyShopUI() {
       const pic = shopProfile.photoUrl || userProfile.avatarUrl;
@@ -10686,6 +10754,645 @@
       }
     };
 
+
+    // === MASTER FIX: MERCHANT PERSISTENCE, OLA/UBER MAP NAV, AUTO-KOT & DEDUPE ===
+
+    // 1) Permanent Shop Profile Sync (Both localStorage keys + Firestore by deviceId/email/uid)
+    window.persistShopProfileLocal = () => {
+      if (typeof shopProfile !== "object" || !shopProfile) return;
+      if (shopProfile.name || shopProfile.category || shopProfile.menuItems?.length) {
+        shopProfile.rolePicked = true;
+      }
+      const raw = JSON.stringify(shopProfile);
+      localStorage.setItem("shopProfile", raw);
+      localStorage.setItem("localShopProfile", raw);
+    };
+
+    window.getActiveOwnerMerchantId = () => {
+      return (shopProfile && shopProfile.merchantId) ? shopProfile.merchantId : deviceId;
+    };
+
+    // Merge immediately on load
+    (function mergeSavedShopImmediately() {
+      const a = JSON.parse(localStorage.getItem("localShopProfile") || "{}");
+      const b = JSON.parse(localStorage.getItem("shopProfile") || "{}");
+      Object.assign(shopProfile, a, b);
+      if (shopProfile.name || shopProfile.category || (Array.isArray(shopProfile.menuItems) && shopProfile.menuItems.length > 0)) {
+        shopProfile.rolePicked = true;
+      }
+      persistShopProfileLocal();
+    })();
+
+    function dedupeMenuItems(rawList) {
+      const seen = new Set();
+      const out = [];
+      (rawList || []).forEach((it) => {
+        if (!it) return;
+        const key = `${(it.name || "").trim().toLowerCase()}|${String(it.price || "").trim()}|${(it.photoUrl || "").trim()}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push(it);
+      });
+      return out;
+    }
+
+    let cloudShopSyncedOnce = false;
+    function syncMerchantProfileFromCloud(list) {
+      const myEmail = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.email || "").toLowerCase() : "";
+      const myUid = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.uid || "") : "";
+      const mine = (list || allMerchantsList || []).find(m =>
+        m.merchantId === deviceId
+        || (shopProfile.merchantId && m.merchantId === shopProfile.merchantId)
+        || (myUid && m.ownerUid === myUid)
+        || (myEmail && m.ownerEmail && m.ownerEmail.toLowerCase() === myEmail)
+      );
+      if (!mine) return;
+
+      shopProfile.merchantId = mine.merchantId || deviceId;
+      shopProfile.rolePicked = true;
+      if (mine.name) shopProfile.name = mine.name;
+      if (mine.category) shopProfile.category = mine.category;
+      if (mine.bizMode) shopProfile.bizMode = mine.bizMode;
+      if (mine.reachMode) shopProfile.reachMode = mine.reachMode;
+      if (mine.photoUrl) shopProfile.photoUrl = mine.photoUrl;
+      if (mine.qrCodeUrl) shopProfile.qrCodeUrl = mine.qrCodeUrl;
+      if (typeof mine.deliveryAvailable === "boolean") shopProfile.deliveryAvailable = mine.deliveryAvailable;
+      if (Array.isArray(mine.menuItems)) shopProfile.menuItems = dedupeMenuItems(mine.menuItems);
+      if (Array.isArray(mine.staffEmails)) shopProfile.staffEmails = mine.staffEmails;
+      if (Array.isArray(mine.kitchenStaffEmails)) shopProfile.kitchenStaffEmails = mine.kitchenStaffEmails;
+      if (mine.lat && mine.lng) {
+        shopProfile.shopLat = mine.lat;
+        shopProfile.shopLng = mine.lng;
+      }
+      persistShopProfileLocal();
+      if (!cloudShopSyncedOnce) {
+        cloudShopSyncedOnce = true;
+        if (document.getElementById("merchantView")?.style.display !== "none") {
+          renderMerchantDashboard();
+        }
+      }
+    }
+
+    // Watch Firestore merchants collection to keep shop profile permanently restored
+    try {
+      onSnapshot(collection(db, "merchants"), (snap) => {
+        const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        syncMerchantProfileFromCloud(list);
+      });
+    } catch (e) {}
+
+    // Override selectMerchantCategoryRole so it saves immediately to Local + Cloud (Never asks again!)
+    window.selectMerchantCategoryRole = async (category) => {
+      shopProfile.merchantId = getActiveOwnerMerchantId();
+      shopProfile.category = category || "Grocery";
+      shopProfile.bizMode = (category === "Food") ? "hotel_selfservice" : "shopping_grocery";
+      shopProfile.reachMode = "local_3km";
+      shopProfile.rolePicked = true;
+      if (!shopProfile.name) shopProfile.name = (typeof userProfile !== "undefined" && userProfile.name) ? (userProfile.name + " Shop") : "My Shop";
+      if (myLat && myLng && !shopProfile.shopLat) {
+        shopProfile.shopLat = myLat;
+        shopProfile.shopLng = myLng;
+      }
+      persistShopProfileLocal();
+      activeMerchantSubTab = "setup";
+      await saveMerchantConfiguration(true);
+      renderMerchantDashboard();
+    };
+
+    // Upgrade saveMerchantConfiguration to persist ownerUid, ownerEmail, GPS & deduplicated items
+    window.saveMerchantConfiguration = async (silent = false) => {
+      const mId = getActiveOwnerMerchantId();
+      const nameInp = document.getElementById("mShopNameInp");
+      const name = (nameInp ? nameInp.value : (shopProfile.name || "")).trim();
+      if (!name && !silent) return alert(T("Please enter your Shop Name.", "कृपया अपनी दुकान का नाम लिखें।"));
+      if (name) shopProfile.name = name;
+
+      const catSel = document.getElementById("mShopCatSel");
+      if (catSel && catSel.value) shopProfile.category = catSel.value;
+
+      const modeSel = document.getElementById("mBizModeSel");
+      if (modeSel && modeSel.value) shopProfile.bizMode = modeSel.value;
+
+      shopProfile.merchantId = mId;
+      shopProfile.rolePicked = true;
+      if (Array.isArray(shopProfile.menuItems)) {
+        shopProfile.menuItems = dedupeMenuItems(shopProfile.menuItems);
+      }
+      if (!shopProfile.shopLat && myLat && myLng) {
+        shopProfile.shopLat = myLat;
+        shopProfile.shopLng = myLng;
+      }
+      persistShopProfileLocal();
+
+      const ownerEmail = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.email || "").toLowerCase() : (shopProfile.ownerEmail || "");
+      const ownerUid = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.uid || "") : (shopProfile.ownerUid || "");
+
+      await setDoc(doc(db, "merchants", mId), {
+        merchantId: mId,
+        ownerEmail,
+        ownerUid,
+        name: shopProfile.name || "My Shop",
+        bizMode: shopProfile.bizMode || "shopping_grocery",
+        category: shopProfile.category || "Grocery",
+        reachMode: shopProfile.reachMode || "local_3km",
+        deliveryAvailable: !!shopProfile.deliveryAvailable,
+        qrCodeUrl: shopProfile.qrCodeUrl || "",
+        photoUrl: shopProfile.photoUrl || "",
+        menuItems: shopProfile.menuItems || [],
+        staffEmails: shopProfile.staffEmails || [],
+        kitchenStaffEmails: shopProfile.kitchenStaffEmails || [],
+        lat: shopProfile.shopLat || myLat || 0,
+        lng: shopProfile.shopLng || myLng || 0,
+        updatedAt: Date.now()
+      }, { merge: true });
+
+      if (!silent) {
+        alert(T("✅ Shop Profile & Location Saved!", "✅ दुकान की प्रोफाइल और लोकेशन सेव हो गई!"));
+        activeMerchantSubTab = "pending";
+        renderMerchantDashboard();
+      }
+    };
+
+    window.pinShopCurrentGpsNow = async () => {
+      if (!myLat || !myLng) return alert(T("Please enable GPS location first.", "कृपया पहले GPS लोकेशन चालू करें।"));
+      shopProfile.shopLat = myLat;
+      shopProfile.shopLng = myLng;
+      persistShopProfileLocal();
+      await saveMerchantConfiguration(true);
+      alert(T("📍 Shop GPS Location Pinned! Customers can now navigate directly to your shop.", "📍 दुकान की GPS लोकेशन सेव हो गई! अब ग्राहक मैप से सीधे आपकी दुकान पर आ सकेंगे।"));
+      renderMerchantDashboard();
+    };
+
+    // 2) Ola / Uber Style Live Map & Navigation Card Helper
+    window.buildLiveNavigationCard = (destLat, destLng, headerTitle, btnLabel) => {
+      const latNum = parseFloat(destLat);
+      const lngNum = parseFloat(destLng);
+      if (!latNum || !lngNum) return "";
+
+      let distLabel = "";
+      let etaLabel = "";
+      if (myLat && myLng && typeof getDistanceKM === "function") {
+        const km = getDistanceKM(myLat, myLng, latNum, lngNum);
+        distLabel = km < 1 ? `${Math.max(20, Math.round(km * 1000))} m` : `${km.toFixed(1)} km`;
+        const mins = Math.max(2, Math.round((km / 18) * 60));
+        etaLabel = `${distLabel} • ~${mins} min`;
+      }
+
+      const originPart = (myLat && myLng) ? `&origin=${myLat},${myLng}` : "";
+      const navUrl = `https://www.google.com/maps/dir/?api=1${originPart}&destination=${latNum},${lngNum}&travelmode=driving`;
+      const embedUrl = `https://maps.google.com/maps?q=${latNum},${lngNum}&z=16&output=embed`;
+
+      return `
+        <div class="swift-map-card" onclick="event.stopPropagation()">
+          <div class="swift-map-head">
+            <span>📍 ${headerTitle}</span>
+            ${etaLabel ? `<span class="swift-eta-badge">🚗 ${etaLabel}</span>` : ""}
+          </div>
+          <iframe class="swift-map-frame" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="${embedUrl}"></iframe>
+          <div class="swift-map-footer">
+            <div style="font-size:11px;opacity:0.85;line-height:1.3;">
+              <strong>GPS:</strong> ${latNum.toFixed(4)}, ${lngNum.toFixed(4)}
+            </div>
+            <a href="${navUrl}" target="_blank" rel="noopener" class="swift-nav-go-btn">
+              🧭 ${btnLabel}
+            </a>
+          </div>
+        </div>
+      `;
+    };
+
+    // 3) Deduplicate Menu on Storefront & Self-Service + Show Shop Navigation on Storefront
+    const _prevOpenStorefrontNav = window.openShopStorefront;
+    window.openShopStorefront = (merchantId) => {
+      const m = allMerchantsList.find(x => x.merchantId === merchantId);
+      if (m && Array.isArray(m.menuItems)) {
+        m.menuItems = dedupeMenuItems(m.menuItems);
+      }
+      if (_prevOpenStorefrontNav) _prevOpenStorefrontNav(merchantId);
+
+      // Inject compact Navigate to Shop button inside Storefront header box
+      const body = document.getElementById("shopStorefrontBody");
+      if (body && m && m.lat && m.lng && !body.querySelector(".swift-map-card")) {
+        const firstBox = body.querySelector(".box");
+        if (firstBox) {
+          firstBox.insertAdjacentHTML("beforeend", buildLiveNavigationCard(
+            m.lat, m.lng,
+            T(`Shop Location — ${m.name}`, `दुकान की लोकेशन — ${m.name}`),
+            T("Navigate to Shop", "दुकान का रास्ता देखें")
+          ));
+        }
+      }
+    };
+
+    const _prevOpenSsNav = window.openCustomerSelfService;
+    window.openCustomerSelfService = (merchantId) => {
+      const m = allMerchantsList.find(x => x.merchantId === merchantId);
+      if (m && Array.isArray(m.menuItems)) {
+        m.menuItems = dedupeMenuItems(m.menuItems);
+      }
+      if (_prevOpenSsNav) _prevOpenSsNav(merchantId);
+    };
+
+    // 4) Clean EN/HI Localization for Pickup Time & Payment Method
+    const _prevApplyDynLangNav = window.applySwiftDynamicLang;
+    window.applySwiftDynamicLang = () => {
+      const hi = typeof window.isSwiftHindi === "function" ? window.isSwiftHindi() : false;
+      const pSel = document.getElementById("ssPickupTimeSel");
+      if (pSel) {
+        const curVal = pSel.value;
+        pSel.innerHTML = hi
+          ? `
+            <option value="अभी (5-10 मिनट में)">⚡ अभी (5-10 मिनट में)</option>
+            <option value="15 मिनट बाद">⏱️ 15 मिनट बाद</option>
+            <option value="30 मिनट बाद">⏱️ 30 मिनट बाद</option>
+            <option value="45 मिनट बाद">⏱️ 45 मिनट बाद</option>
+            <option value="1 घंटे बाद">⏱️ 1 घंटे बाद</option>
+          `
+          : `
+            <option value="ASAP (5-10 mins)">⚡ ASAP (5-10 mins)</option>
+            <option value="In 15 mins">⏱️ In 15 mins</option>
+            <option value="In 30 mins">⏱️ In 30 mins</option>
+            <option value="In 45 mins">⏱️ In 45 mins</option>
+            <option value="In 1 hour">⏱️ In 1 hour</option>
+          `;
+        if (curVal) pSel.value = curVal;
+      }
+      const pmLbl = document.getElementById("ssPayModeLbl");
+      if (pmLbl) pmLbl.innerText = T("💳 Payment Method", "💳 पेमेंट तरीका");
+      const pmSel = document.getElementById("ssPayModeSel");
+      if (pmSel) {
+        const curPm = pmSel.value;
+        pmSel.innerHTML = hi
+          ? `<option value="Online">📲 ऑनलाइन (Online UPI/QR)</option><option value="Cash">💵 कैश (Cash)</option>`
+          : `<option value="Online">📲 Online (UPI/QR)</option><option value="Cash">💵 Cash</option>`;
+        if (curPm) pmSel.value = curPm;
+      }
+      const payDoneBtn = document.querySelector("#ssQrPayBox button[onclick*='confirmSelfServiceOrder']");
+      if (payDoneBtn) {
+        payDoneBtn.innerText = T("✅ Confirm Order — Generate POS Slip & PIN", "✅ ऑर्डर पक्का करें — POS रसीद व PIN बनाएँ");
+      }
+      if (_prevApplyDynLangNav) _prevApplyDynLangNav();
+    };
+
+    // 5) Save BOTH Shop GPS & Customer GPS + Payment Mode on Order Booking
+    const _prevConfirmOrderNav = window.confirmSelfServiceOrder;
+    window.confirmSelfServiceOrder = async () => {
+      const payModeVal = document.getElementById("ssPayModeSel")?.value || "Online";
+      const sLat = (activeSelfServiceMerchant && activeSelfServiceMerchant.lat) ? activeSelfServiceMerchant.lat : 0;
+      const sLng = (activeSelfServiceMerchant && activeSelfServiceMerchant.lng) ? activeSelfServiceMerchant.lng : 0;
+      const cLat = myLat || 0;
+      const cLng = myLng || 0;
+
+      if (_prevConfirmOrderNav) await _prevConfirmOrderNav();
+
+      if (lastCreatedOrderObj && lastCreatedOrderObj.id) {
+        lastCreatedOrderObj.paymentMode = payModeVal;
+        lastCreatedOrderObj.shopLat = sLat;
+        lastCreatedOrderObj.shopLng = sLng;
+        lastCreatedOrderObj.customerLat = cLat;
+        lastCreatedOrderObj.customerLng = cLng;
+        try {
+          await updateDoc(doc(db, "self_service_orders", lastCreatedOrderObj.id), {
+            paymentMode: payModeVal,
+            shopLat: sLat,
+            shopLng: sLng,
+            customerLat: cLat,
+            customerLng: cLng
+          });
+        } catch (e) {}
+        const invBox = document.getElementById("ssGeneratedInvoiceBox");
+        if (invBox) {
+          invBox.innerHTML = buildPosReceiptHTML(lastCreatedOrderObj, true);
+        }
+      }
+    };
+
+    // 6) Bilingual POS Receipt + Live Ola/Uber Navigation Map to Shop (On-Screen Only, Clean on Print)
+    window.buildPosReceiptHTML = (o, showPrintBtn = true) => {
+      const hi = typeof window.isSwiftHindi === "function" ? window.isSwiftHindi() : false;
+      const dt = new Date(o.createdAt || Date.now()).toLocaleString(hi ? "hi-IN" : "en-IN", {
+        day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+      });
+      const itemsRows = dedupeMenuItems(o.items || []).map(i => `
+        <div class="pos-row">
+          <span style="flex:1;">${i.name || (hi ? "आइटम" : "Item")} × ${i.qty}</span>
+          <strong>₹${(i.price || 0) * (i.qty || 1)}</strong>
+        </div>
+      `).join("");
+
+      const pModeTxt = (o.paymentMode === "Cash")
+        ? (hi ? "कैश (Cash)" : "Cash")
+        : (hi ? "ऑनलाइन (Online)" : "Online");
+
+      const shopRef = allMerchantsList.find(m => m.merchantId === o.merchantId) || {};
+      const mapLat = o.shopLat || shopRef.lat || 0;
+      const mapLng = o.shopLng || shopRef.lng || 0;
+
+      const mapCardHtml = (showPrintBtn && mapLat && mapLng)
+        ? buildLiveNavigationCard(
+            mapLat, mapLng,
+            hi ? `दुकान का रास्ता — ${o.merchantName || "दुकान"}` : `Route to ${o.merchantName || "Shop"}`,
+            hi ? "मैप में रास्ता खोलें" : "Navigate to Shop"
+          )
+        : "";
+
+      return `
+        <div class="pos-receipt-paper">
+          <div style="text-align:center;">
+            <div style="font-size:11px;font-weight:bold;letter-spacing:1px;">★ SWIFTCART POS RECEIPT ★</div>
+            <div style="font-size:16px;font-weight:900;margin-top:2px;">${o.merchantName || (hi ? "दुकान" : "Local Shop")}</div>
+            <div style="font-size:11px;opacity:0.8;">${dt}</div>
+          </div>
+
+          <div class="pos-token-banner">
+            <div style="font-size:11px;font-weight:bold;">${hi ? "ऑर्डर नंबर" : "ORDER NUMBER"}</div>
+            <div style="font-size:26px;font-weight:900;line-height:1.15;">#${o.tokenNumber}</div>
+            <div class="pos-pin-box">🔐 ${hi ? "पिकअप PIN" : "PICKUP PIN"}: ${o.pickupPin || "---"}</div>
+          </div>
+
+          <div class="pos-row"><span>${hi ? "ग्राहक" : "Customer"}:</span><strong>${o.customerName || "Customer"}</strong></div>
+          ${o.customerPhone ? `<div class="pos-row"><span>${hi ? "मोबाइल" : "Phone"}:</span><strong>${o.customerPhone}</strong></div>` : ""}
+          <div class="pos-row"><span>${hi ? "पिकअप टाइम" : "Pickup Time"}:</span><strong>${o.pickupTime || (hi ? "अभी" : "ASAP")}</strong></div>
+          <div class="pos-row"><span>${hi ? "पेमेंट" : "Payment"}:</span><strong>${pModeTxt}</strong></div>
+          ${o.txnRef ? `<div class="pos-row"><span>UPI Ref:</span><strong>${o.txnRef}</strong></div>` : ""}
+
+          <div class="pos-dash"></div>
+          <div class="pos-row" style="font-weight:bold;font-size:11px;"><span>${hi ? "आइटम × मात्रा" : "ITEM × QTY"}</span><span>${hi ? "राशि" : "AMOUNT"}</span></div>
+          <div class="pos-dash"></div>
+          ${itemsRows}
+          <div class="pos-dash"></div>
+
+          <div class="pos-row" style="font-size:15px;font-weight:900;">
+            <span>${hi ? "कुल राशि" : "TOTAL AMOUNT"}</span>
+            <span>₹${o.totalAmount || 0}</span>
+          </div>
+
+          ${o.orderNote ? `<div class="pos-note-box"><strong>📝 ${hi ? "नोट" : "Note"}:</strong> ${o.orderNote}</div>` : ""}
+
+          <div style="text-align:center;font-size:10px;margin-top:10px;opacity:0.8;">
+            ${hi
+              ? `काउंटर पर ऑर्डर #${o.tokenNumber} और PIN ${o.pickupPin || "---"} दिखाकर सामान लें।`
+              : `Show Order #${o.tokenNumber} and PIN ${o.pickupPin || "---"} at counter to collect.`}
+          </div>
+          ${showPrintBtn ? `
+            <button type="button" onclick="printPosReceiptById('${o.id || ""}', ${o.tokenNumber || 0})" style="margin-top:10px;padding:10px;background:#0f172a;color:#fff !important;font-weight:bold;border-radius:8px;font-size:13px;font-family:sans-serif;">
+              🖨️ ${hi ? "रसीद प्रिंट करें" : "Print Slip"}
+            </button>
+          ` : ""}
+        </div>
+        ${mapCardHtml}
+      `;
+    };
+
+    // Upgrade Customer Active Orders Banner with direct Navigate button
+    window.renderCustomerActiveInvoices = () => {
+      const box = document.getElementById("customerOrdersBanner");
+      if (!box) return;
+      const myOrders = allSelfServiceOrders.filter(o => o.customerId === deviceId && o.status !== "cancelled").slice(0, 3);
+      if (myOrders.length === 0) { box.innerHTML = ""; return; }
+      box.innerHTML = myOrders.map(o => {
+        const shopRef = allMerchantsList.find(m => m.merchantId === o.merchantId) || {};
+        const sLat = o.shopLat || shopRef.lat || 0;
+        const sLng = o.shopLng || shopRef.lng || 0;
+        const originPart = (myLat && myLng) ? `&origin=${myLat},${myLng}` : "";
+        const navUrl = (sLat && sLng) ? `https://www.google.com/maps/dir/?api=1${originPart}&destination=${sLat},${sLng}&travelmode=driving` : "";
+
+        let stLabel = T("⏳ Waiting for Shop Accept...", "⏳ दुकान से एक्सेप्ट होने का इंतज़ार...");
+        let stColor = "#f59e0b";
+        if (o.status === "kitchen") { stLabel = T("🍳 Accepted • Preparing", "🍳 एक्सेप्ट हुआ • बन रहा है"); stColor = "#2563eb"; }
+        else if (o.status === "ready") { stLabel = T("📦 Ready for Pickup!", "📦 तैयार है! काउंटर से लें"); stColor = "#16a34a"; }
+        else if (o.status === "completed") { stLabel = T("✅ Order Completed", "✅ ऑर्डर पूरा हुआ"); stColor = "#16a34a"; }
+
+        return `
+          <div class="invoice-box" style="margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div>
+                <div style="font-size:10px;font-weight:bold;opacity:0.8;">${T("ORDER NUMBER", "ऑर्डर नंबर")}</div>
+                <span class="big-token-num">#${o.tokenNumber}</span><br>
+                <span class="pickup-pin-pill">🔐 PIN: ${o.pickupPin || "---"}</span>
+              </div>
+              <div style="text-align:right;font-size:12px;">
+                <strong>${o.merchantName}</strong><br>
+                ${T("Total", "कुल")}: <strong>₹${o.totalAmount}</strong> (${o.paymentMode === "Cash" ? T("Cash", "कैश") : T("Online", "ऑनलाइन")})<br>
+                <span style="color:${stColor};font-weight:bold;">${stLabel}</span>
+              </div>
+            </div>
+            <div style="margin-top:8px;display:flex;gap:6px;">
+              <button type="button" onclick="openPosReceiptModal('${o.id}')" style="flex:1;margin:0;padding:7px;background:#2563eb;color:#fff;border-radius:6px;font-size:12px;">🧾 ${T("Receipt & Map", "रसीद व मैप")}</button>
+              ${navUrl ? `<a href="${navUrl}" target="_blank" rel="noopener" class="swift-nav-go-btn" style="flex:1;padding:7px;">🧭 ${T("Navigate", "रास्ता देखें")}</a>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    };
+
+    // 7) Step-by-Step Merchant Order Actions (Full-Width Cash/Online Bar + Cancel / Accept -> Auto-KOT)
+    window.confirmPaymentModeBanner = async (orderId, currentMode) => {
+      const nextMode = (currentMode === "Cash") ? "Online" : "Cash";
+      await updateDoc(doc(db, "self_service_orders", orderId), {
+        paymentMode: nextMode,
+        paymentVerified: true
+      });
+    };
+
+    window.acceptOrderAndSendKitchen = async (orderId) => {
+      await updateDoc(doc(db, "self_service_orders", orderId), {
+        accepted: true,
+        paymentVerified: true,
+        kotSent: true,
+        kotSentAt: Date.now(),
+        status: "kitchen"
+      });
+    };
+
+    window.cancelSelfServiceOrder = async (orderId) => {
+      if (!confirm(T("Cancel this order?", "क्या इस ऑर्डर को कैंसिल करना चाहते हैं?"))) return;
+      await updateDoc(doc(db, "self_service_orders", orderId), {
+        status: "cancelled",
+        cancelledAt: Date.now()
+      });
+    };
+
+    // Wrap renderMerchantDashboard: Never show setup if saved + Step-by-step Pending Cards + Customer Map + Shop GPS Pin button
+    const _prevRenderMerchantNavMaster = window.renderMerchantDashboard;
+    window.renderMerchantDashboard = () => {
+      syncMerchantProfileFromCloud();
+      if (Array.isArray(shopProfile.menuItems)) {
+        shopProfile.menuItems = dedupeMenuItems(shopProfile.menuItems);
+      }
+      if (shopProfile.name || shopProfile.category || (shopProfile.menuItems && shopProfile.menuItems.length > 0)) {
+        shopProfile.rolePicked = true;
+      }
+
+      if (_prevRenderMerchantNavMaster) _prevRenderMerchantNavMaster();
+
+      const mv = document.getElementById("merchantView");
+      const slot = document.getElementById("merchantBodySlot");
+      if (!mv || !slot) return;
+
+      const myEmail = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.email || "").toLowerCase() : "";
+      const kitchenEmployer = allMerchantsList.find(m => Array.isArray(m.kitchenStaffEmails) && myEmail && m.kitchenStaffEmails.includes(myEmail));
+      if (kitchenEmployer && kitchenEmployer.merchantId !== getActiveOwnerMerchantId()) return;
+
+      const counterEmployer = allMerchantsList.find(m => Array.isArray(m.staffEmails) && myEmail && m.staffEmails.includes(myEmail));
+      const isCounterStaffMode = !!counterEmployer && counterEmployer.merchantId !== getActiveOwnerMerchantId();
+      const activeShopId = isCounterStaffMode ? counterEmployer.merchantId : getActiveOwnerMerchantId();
+
+      // Update Pending Red Badge (excluding cancelled orders)
+      const pendingBtn = mv.querySelector(".m-subtabs button[onclick*=\"'pending'\"]");
+      if (pendingBtn) {
+        const activeCount = allSelfServiceOrders.filter(o => o.merchantId === activeShopId && o.status !== "completed" && o.status !== "cancelled").length;
+        pendingBtn.innerHTML = `⏳ ${T("Pending", "पेंडिंग")} <span class="m-pending-red-badge">${activeCount}</span>`;
+      }
+
+      // A) PENDING TAB: Clean Step-by-Step Flow + Full-Width Cash/Online Button + Customer Live Map
+      if (activeMerchantSubTab === "pending") {
+        const seenOrdIds = new Set();
+        const activePending = allSelfServiceOrders.filter(o => {
+          if (o.merchantId !== activeShopId) return false;
+          if (o.status === "completed" || o.status === "cancelled") return false;
+          if (seenOrdIds.has(o.id)) return false;
+          seenOrdIds.add(o.id);
+          return true;
+        });
+
+        if (activePending.length === 0) {
+          slot.innerHTML = `<div class="box" style="text-align:center;padding:18px;">🔔 ${T("No pending orders right now.", "अभी कोई पेंडिंग ऑर्डर नहीं है।")}</div>`;
+          return;
+        }
+
+        slot.innerHTML = activePending.map(o => {
+          const isCash = o.paymentMode === "Cash";
+          const isAccepted = o.status === "kitchen" || o.status === "ready" || o.accepted === true || o.kotSent === true;
+          const isReady = o.status === "ready";
+          const safeCust = (o.customerName || "Customer").replace(/'/g, "");
+
+          const payBannerText = isCash
+            ? (o.paymentVerified ? T("💵 Cash Payment — Confirmed", "💵 कैश पेमेंट है — कन्फ़र्म") : T("💵 Cash Payment (Tap to switch Online)", "💵 कैश पेमेंट है (ऑनलाइन के लिए टच करें)"))
+            : (o.paymentVerified ? T("📲 Online Payment — Confirmed", "📲 ऑनलाइन पेमेंट है — कन्फ़र्म") : T("📲 Online Payment (Tap to switch Cash)", "📲 ऑनलाइन पेमेंट है (कैश के लिए टच करें)"));
+
+          const stText = isReady
+            ? T("📦 READY", "📦 तैयार है")
+            : (isAccepted ? T("🍳 IN KITCHEN", "🍳 किचन में गया") : T("⏳ NEW ORDER", "⏳ नया ऑर्डर"));
+
+          let actionButtonsHtml = "";
+          if (!isAccepted) {
+            // STEP 1: Only Cancel (Red) & Accept (Blue — Auto-sends to Kitchen!)
+            actionButtonsHtml = `
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <button type="button" onclick="cancelSelfServiceOrder('${o.id}')" style="margin:0;padding:10px;background:#ef4444;color:#fff;font-weight:bold;border-radius:8px;font-size:13px;">
+                  ✖ ${T("Cancel", "कैंसिल")}
+                </button>
+                <button type="button" onclick="acceptOrderAndSendKitchen('${o.id}')" style="margin:0;padding:10px;background:#2563eb;color:#fff;font-weight:bold;border-radius:8px;font-size:13px;">
+                  ✓ ${T("Accept", "एक्सेप्ट")}
+                </button>
+              </div>
+            `;
+          } else if (!isReady) {
+            // STEP 2: Accepted & Sent to Kitchen -> Mark Ready + Optional Print
+            actionButtonsHtml = `
+              <button type="button" onclick="updateSelfOrderStatus('${o.id}', 'ready')" style="margin:0 0 6px 0;padding:10px;background:#f59e0b;color:#fff;font-weight:bold;border-radius:8px;font-size:13px;">
+                📦 ${T("Mark Ready (Packed)", "ऑर्डर तैयार है (Mark Ready)")}
+              </button>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                <button type="button" onclick="printPosReceiptById('${o.id}', ${o.tokenNumber})" style="margin:0;padding:7px;background:#0f172a;color:#fff;border-radius:8px;font-size:11px;">🖨️ ${T("POS Slip", "POS बिल")}</button>
+                <button type="button" onclick="printKitchenKotById('${o.id}')" style="margin:0;padding:7px;background:#475569;color:#fff;border-radius:8px;font-size:11px;">🖨️ Kitchen KOT</button>
+              </div>
+            `;
+          } else {
+            // STEP 3: Ready -> Verify PIN & Complete + Print
+            actionButtonsHtml = `
+              <button type="button" onclick="updateSelfOrderStatus('${o.id}', 'completed')" style="margin:0 0 6px 0;padding:10px;background:#16a34a;color:#fff;font-weight:bold;border-radius:8px;font-size:13px;">
+                ✅ ${T("Verify PIN & Complete Order", "PIN मिलाएँ और ऑर्डर पूरा करें")}
+              </button>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                <button type="button" onclick="printPosReceiptById('${o.id}', ${o.tokenNumber})" style="margin:0;padding:7px;background:#0f172a;color:#fff;border-radius:8px;font-size:11px;">🖨️ ${T("POS Slip", "POS बिल")}</button>
+                <button type="button" onclick="openReportModal('fake_order', '${o.id}', '${o.customerId || ""}', '${safeCust}', { tokenNumber: ${o.tokenNumber || 0}, merchantId: '${o.merchantId || ""}', customerPhone: '${(o.customerPhone || "").replace(/'/g, "")}' })" style="margin:0;padding:7px;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:8px;font-size:11px;font-weight:bold;">🚩 ${T("Report Fake", "फेक रिपोर्ट")}</button>
+              </div>
+            `;
+          }
+
+          const custMapHtml = (o.customerLat && o.customerLng)
+            ? buildLiveNavigationCard(
+                o.customerLat, o.customerLng,
+                T(`Customer Location — ${o.customerName || "Customer"}`, `ग्राहक की लोकेशन — ${o.customerName || "ग्राहक"}`),
+                T("Navigate to Customer", "ग्राहक का रास्ता देखें")
+              )
+            : "";
+
+          return `
+            <div class="token-card" onclick="toggleOrderCardDetails('ord_det_${o.id}')">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+                <div>
+                  <span class="big-token-num">#${o.tokenNumber}</span>
+                  <strong style="font-size:15px;margin-left:6px;">${o.customerName || "Customer"}</strong>
+                  <div><span class="pickup-pin-pill">🔐 PIN: ${o.pickupPin || "---"}</span></div>
+                </div>
+                <div style="text-align:right;">
+                  <div style="font-weight:900;font-size:16px;color:#16a34a;">₹${o.totalAmount}</div>
+                  <div style="font-size:11px;font-weight:bold;margin:2px 0;">${stText}</div>
+                  <button type="button" class="listen-voice-btn" onclick="event.stopPropagation();listenOrderCardVoice('${o.id}', false)">🔊 ${T("Listen", "सुनें")}</button>
+                </div>
+              </div>
+
+              <div id="ord_det_${o.id}" style="display:none;margin-top:10px;padding-top:8px;border-top:1px dashed rgba(148,163,184,0.4);" onclick="event.stopPropagation()">
+                <div style="font-size:12px;margin-bottom:8px;padding:6px 8px;border-radius:6px;background:rgba(37,99,235,0.09);">
+                  ${o.customerPhone ? `<div>📞 <strong>${o.customerPhone}</strong></div>` : ""}
+                  <div>⏱️ ${T("Pickup Time", "पिकअप टाइम")}: <strong>${o.pickupTime || T("ASAP", "अभी")}</strong></div>
+                  ${o.txnRef ? `<div>💳 UPI Ref: <strong>${o.txnRef}</strong></div>` : ""}
+                  ${o.orderNote ? `<div style="color:#d97706;">📝 ${T("Note", "नोट")}: <strong>${o.orderNote}</strong></div>` : ""}
+                </div>
+
+                <div style="font-size:13px;margin-bottom:8px;">
+                  ${dedupeMenuItems(o.items || []).map(i => `• ${i.name || T("Item", "आइटम")} × ${i.qty} = <strong>₹${i.price * i.qty}</strong>`).join("<br>")}
+                </div>
+
+                ${o.paymentScreenshotUrl ? `
+                  <div style="margin-bottom:8px;text-align:center;">
+                    <img src="${o.paymentScreenshotUrl}" onclick="openFullImage('${o.paymentScreenshotUrl}')" style="max-height:135px;border-radius:8px;border:1.5px solid #16a34a;cursor:pointer;">
+                  </div>
+                ` : ""}
+
+                <!-- FULL-WIDTH FIXED PAYMENT BUTTON (SHOWS CASH OR ONLINE) -->
+                <button type="button" onclick="confirmPaymentModeBanner('${o.id}', '${isCash ? "Cash" : "Online"}')" style="margin:0 0 8px 0;padding:10px;background:${isCash ? "#0d9488" : "#16a34a"};color:#fff;font-weight:bold;border-radius:8px;font-size:13px;">
+                  ${payBannerText}
+                </button>
+
+                ${actionButtonsHtml}
+                ${custMapHtml}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // B) SETUP (QR & Staff) TAB: Add Shop GPS Pin Button for Ola/Uber Customer Navigation
+      if (activeMerchantSubTab === "setup" && !isCounterStaffMode && !slot.querySelector("#shopGpsPinBox")) {
+        const hasPin = !!(shopProfile.shopLat && shopProfile.shopLng);
+        const pinCard = document.createElement("div");
+        pinCard.id = "shopGpsPinBox";
+        pinCard.className = "box";
+        pinCard.style.borderLeft = "4px solid #16a34a";
+        pinCard.innerHTML = `
+          <div style="font-weight:bold;font-size:14px;margin-bottom:4px;">📍 ${T("Shop Live GPS Location (For Customer Map)", "दुकान की GPS लोकेशन (ग्राहक के मैप के लिए)")}</div>
+          <div style="font-size:11px;opacity:0.85;margin-bottom:8px;">
+            ${hasPin
+              ? T(`Pinned at: ${Number(shopProfile.shopLat).toFixed(4)}, ${Number(shopProfile.shopLng).toFixed(4)}`, `सेव लोकेशन: ${Number(shopProfile.shopLat).toFixed(4)}, ${Number(shopProfile.shopLng).toFixed(4)}`)
+              : T("Not pinned yet. Stand at your shop and tap below so customers can navigate like Ola/Uber.", "अभी पिन नहीं है। अपनी दुकान पर खड़े होकर नीचे बटन दबाएँ ताकि ग्राहक मैप से आ सकें।")}
+          </div>
+          <button type="button" onclick="pinShopCurrentGpsNow()" style="margin:0;padding:9px;background:#16a34a;color:#fff;font-weight:bold;border-radius:8px;font-size:12px;">
+            📍 ${T("Pin / Update My Shop GPS Location", "अपनी दुकान की GPS लोकेशन पिन करें")}
+          </button>
+        `;
+        slot.prepend(pinCard);
+      }
+    };
+
+    setTimeout(() => {
+      syncMerchantProfileFromCloud();
+      if (typeof applySwiftDynamicLang === "function") applySwiftDynamicLang();
+    }, 800);
+
     // Initialize everything cleanly
     applyLang();
     loadProfileUI();
@@ -11043,6 +11750,11 @@
         </div>
         <input type="file" id="ssPayProofFile" accept="image/*" style="margin:0;">
       </div>
+      <div style="text-align:left;font-size:11px;font-weight:bold;opacity:0.85;margin-bottom:3px;" id="ssPayModeLbl">💳 Payment Method</div>
+      <select id="ssPayModeSel" style="margin:0 0 6px 0;">
+        <option value="Online">📲 Online (UPI / QR)</option>
+        <option value="Cash">💵 Cash (Counter / Cash)</option>
+      </select>
       <input type="text" id="ssTxnRefInp" placeholder="UPI Ref / आखिरी 4 अंक (Optional)" style="margin:0 0 10px 0;">
       <button type="button" onclick="confirmSelfServiceOrder()" style="background:#16a34a;color:#fff;font-weight:bold;padding:11px;border-radius:8px;margin:0;">✅ Payment Done — POS रसीद व PIN बनाएँ</button>
     </div>
