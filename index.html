@@ -1542,6 +1542,105 @@
       border-color: #2563eb !important;
     }
 
+  
+    /* === MERCHANT 3-COL AUTO-GRID, TAB ORDER & TODAY EARNING === */
+    .m-meta-pills-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .m-earning-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 4px 9px;
+      border-radius: 20px;
+      font-size: 10.5px;
+      font-weight: 800;
+      background: rgba(22, 163, 74, 0.14);
+      color: #15803d;
+      border: 1px solid rgba(22, 163, 74, 0.35);
+      white-space: nowrap;
+    }
+    body.dark-mode .m-earning-pill {
+      background: rgba(34, 197, 94, 0.18) !important;
+      color: #4ade80 !important;
+      border-color: rgba(74, 222, 128, 0.35) !important;
+    }
+
+    /* Pending Red Badge inside Merchant Tab */
+    .m-pending-red-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      margin-left: 4px;
+      border-radius: 999px;
+      background: #ef4444 !important;
+      color: #ffffff !important;
+      font-size: 10px !important;
+      font-weight: 900 !important;
+      line-height: 1;
+      box-sizing: border-box;
+    }
+
+    /* 3-Column Auto-Adjusting Grid for Merchant Items (9-12+ cards on screen) */
+    .m-auto-grid {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 7px !important;
+      margin-top: 8px !important;
+    }
+    .m-auto-grid .noon-sq-card {
+      border-radius: 10px !important;
+      min-height: 0 !important;
+    }
+    .m-auto-grid .noon-add-plus-card {
+      min-height: 118px !important;
+      padding: 6px !important;
+    }
+    .m-auto-grid .noon-sq-info {
+      padding: 5px 6px !important;
+    }
+    .m-auto-grid .noon-sq-price {
+      font-size: 13px !important;
+    }
+    .m-auto-grid .noon-sq-name {
+      font-size: 10.5px !important;
+    }
+
+    /* Auto-compact when many items are added (5-11 items & 12+ items) */
+    .m-auto-grid.grid-dense-md .noon-add-plus-card {
+      min-height: 102px !important;
+    }
+    .m-auto-grid.grid-dense-md .noon-sq-info {
+      padding: 4px 5px !important;
+    }
+    .m-auto-grid.grid-dense-md .noon-sq-price {
+      font-size: 12px !important;
+    }
+
+    .m-auto-grid.grid-dense-lg {
+      gap: 5px !important;
+    }
+    .m-auto-grid.grid-dense-lg .noon-add-plus-card {
+      min-height: 88px !important;
+      padding: 4px !important;
+    }
+    .m-auto-grid.grid-dense-lg .noon-sq-info {
+      padding: 3px 4px !important;
+    }
+    .m-auto-grid.grid-dense-lg .noon-sq-price {
+      font-size: 11px !important;
+    }
+    .m-auto-grid.grid-dense-lg .noon-sq-name {
+      font-size: 9.5px !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -10505,6 +10604,85 @@
       if (_prevApplyLangAdmin) _prevApplyLangAdmin();
       if (document.getElementById("swiftAdminModal")?.style.display === "block") {
         renderSwiftAdminPanel();
+      }
+    };
+
+
+    // === MERCHANT 3-COL AUTO-GRID, TAB ORDER & TODAY EARNING ===
+    // Default opening sub-tab is Pending so merchant sees active orders first
+    if (typeof activeMerchantSubTab !== "undefined" && activeMerchantSubTab === "catalog") {
+      activeMerchantSubTab = "pending";
+    }
+
+    const _prevRenderMerchantGridFix = window.renderMerchantDashboard;
+    window.renderMerchantDashboard = () => {
+      if (_prevRenderMerchantGridFix) _prevRenderMerchantGridFix();
+      const mv = document.getElementById("merchantView");
+      if (!mv) return;
+
+      const sp = typeof shopProfile !== "undefined" ? shopProfile : {};
+      const myEmail = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.email || "").toLowerCase() : "";
+      const kitchenEmployer = allMerchantsList.find(m => Array.isArray(m.kitchenStaffEmails) && myEmail && m.kitchenStaffEmails.includes(myEmail));
+      const counterEmployer = allMerchantsList.find(m => Array.isArray(m.staffEmails) && myEmail && m.staffEmails.includes(myEmail));
+      const isKitchenStaffMode = !!kitchenEmployer && kitchenEmployer.merchantId !== deviceId;
+      if (isKitchenStaffMode) return;
+
+      const isCounterStaffMode = !isKitchenStaffMode && !!counterEmployer && counterEmployer.merchantId !== deviceId;
+      const activeShopId = isCounterStaffMode ? counterEmployer.merchantId : deviceId;
+
+      // 1) Calculate Today's Earning (completed orders today for this shop)
+      const todayStart = new Date().setHours(0, 0, 0, 0);
+      const todayEarning = allSelfServiceOrders
+        .filter(o => o.merchantId === activeShopId && o.status === "completed" && (o.completedAt || o.createdAt || 0) >= todayStart)
+        .reduce((sum, o) => sum + (parseFloat(o.totalAmount) || 0), 0);
+
+      // 2) Add compact Today's Earning pill right beside QR & Staff pill
+      const setupPill = mv.querySelector(".m-shop-settings-pill");
+      if (setupPill && setupPill.parentElement && !mv.querySelector(".m-earning-pill")) {
+        const earnSpan = document.createElement("span");
+        earnSpan.className = "m-earning-pill";
+        earnSpan.innerText = `${T("Today's Earning", "आज की कमाई")}: ₹${todayEarning}`;
+        setupPill.insertAdjacentElement("afterend", earnSpan);
+      }
+
+      // 3) Reorder Tabs: Pending -> Closed -> Items AND add Red Badge on Pending count
+      const subtabsWrap = mv.querySelector(".m-subtabs");
+      if (subtabsWrap) {
+        const btns = Array.from(subtabsWrap.querySelectorAll("button"));
+        const pendingBtn = btns.find(b => (b.getAttribute("onclick") || "").includes("'pending'"));
+        const closedBtn = btns.find(b => (b.getAttribute("onclick") || "").includes("'closed'"));
+        const catalogBtn = btns.find(b => (b.getAttribute("onclick") || "").includes("'catalog'"));
+
+        if (pendingBtn) {
+          const pCount = allSelfServiceOrders.filter(o => o.merchantId === activeShopId && o.status !== "completed").length;
+          pendingBtn.innerHTML = `⏳ ${T("Pending", "पेंडिंग")} <span class="m-pending-red-badge">${pCount}</span>`;
+        }
+
+        [pendingBtn, closedBtn, catalogBtn].filter(Boolean).forEach(b => {
+          subtabsWrap.appendChild(b);
+        });
+      }
+
+      // 4) Upgrade Catalog Grid to 3-Column Auto-Adjusting Grid (9-12+ cards on screen)
+      const slot = document.getElementById("merchantBodySlot");
+      if (slot && activeMerchantSubTab === "catalog" && !isCounterStaffMode) {
+        const grid = slot.querySelector(".noon-square-grid");
+        if (grid) {
+          grid.classList.add("m-auto-grid");
+          const totalCards = (sp.menuItems || []).length + 1;
+          grid.classList.remove("grid-dense-md", "grid-dense-lg");
+          if (totalCards >= 12) grid.classList.add("grid-dense-lg");
+          else if (totalCards >= 5) grid.classList.add("grid-dense-md");
+
+          const plusCard = grid.querySelector(".noon-add-plus-card");
+          if (plusCard) {
+            plusCard.innerHTML = `
+              <div style="font-size:${totalCards >= 12 ? "26px" : "32px"};color:#2563eb;font-weight:900;line-height:1;">+</div>
+              <div style="font-weight:800;font-size:${totalCards >= 12 ? "10px" : "11px"};margin-top:3px;">${T("Add Item", "आइटम जोड़ें")}</div>
+              <div style="font-size:9px;opacity:0.72;">${T("Photo + ₹", "फ़ोटो + ₹")}</div>
+            `;
+          }
+        }
       }
     };
 
