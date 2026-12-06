@@ -1511,6 +1511,37 @@
       flex-shrink: 0;
     }
 
+  
+    /* === MERCHANT 8-CATEGORY PICKER GRID === */
+    .m-cat-pick-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+      margin-top: 8px;
+    }
+    .m-cat-pick-card {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 13px 10px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    body.dark-mode .m-cat-pick-card {
+      background: #1e293b !important;
+      border-color: #475569 !important;
+      color: #f8fafc !important;
+    }
+    .m-cat-pick-card:active {
+      transform: scale(0.97);
+      border-color: #2563eb !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -9598,6 +9629,481 @@
       renderMerchantDashboard();
     };
 
+
+    // === FIX MERCHANT CATEGORIES & CLEAN EN/HI LANGUAGE ===
+    window.isSwiftHindi = () => {
+      const shortL = localStorage.getItem("swiftcart_lang_short");
+      if (shortL === "EN") return false;
+      if (shortL === "हिं") return true;
+      return (localStorage.getItem("appLang") === "hi");
+    };
+
+    window.T = (enTxt, hiTxt) => (window.isSwiftHindi() ? hiTxt : enTxt);
+
+    // Keep appLang & swiftcart_lang_short 100% synced
+    (function syncInitialLangCleanly() {
+      const hi = window.isSwiftHindi();
+      currentLang = hi ? "hi" : "en";
+      localStorage.setItem("appLang", currentLang);
+      localStorage.setItem("swiftcart_lang_short", hi ? "हिं" : "EN");
+      const sel = document.getElementById("langSelect");
+      if (sel) sel.value = currentLang;
+    })();
+
+    window.applySwiftDynamicLang = () => {
+      const hi = window.isSwiftHindi();
+      currentLang = hi ? "hi" : "en";
+      localStorage.setItem("appLang", currentLang);
+
+      // Shops Search Bar placeholder
+      const sInp = document.getElementById("shopSearchInput");
+      if (sInp) sInp.placeholder = T("Search items or shops... (Speak or type)", "आइटम या दुकान खोजें... (बोलें या लिखें)");
+
+      // Merchant Add Item Modal inputs
+      const mName = document.getElementById("mItemNameBox");
+      if (mName) mName.placeholder = T("Speak or type item name (Optional)", "आइटम का नाम बोलें या लिखें (वैकल्पिक)");
+      const mPrice = document.getElementById("mItemPriceBox");
+      if (mPrice) mPrice.placeholder = T("₹ Enter Price (Required, e.g. 50)", "₹ कीमत लिखें (ज़रूरी, जैसे 50)");
+
+      // Video post button
+      const vBtn = document.getElementById("btnVideo");
+      if (vBtn) vBtn.innerText = T("🎬 Video (50s)", "🎬 वीडियो (50s)");
+
+      // GPS Gate text
+      const gGate = document.getElementById("mandatoryGpsGate");
+      if (gGate) {
+        const h2 = gGate.querySelector("h2");
+        if (h2) h2.innerText = T("Location Access Required", "Location चालू करना ज़रूरी है");
+        const msg = document.getElementById("gpsGateMsg");
+        if (msg) msg.innerText = T(
+          "SwiftCart works for your 3 KM local market and neighborhood. Please turn ON GPS Location to continue.",
+          "SwiftCart आपके 3 KM के लोकल बाज़ार और पड़ोस के लिए चलता है। कृपया आगे बढ़ने के लिए GPS Location चालू करें।"
+        );
+        const btn = document.getElementById("gpsGateBtn");
+        if (btn && !btn.innerText.includes("...")) btn.innerText = T("📍 Enable Location (Allow GPS)", "📍 Location चालू करें (Allow GPS)");
+      }
+
+      // Checkout form placeholders
+      const cName = document.getElementById("ssCustNameInp");
+      if (cName) cName.placeholder = T("Your Name", "आपका नाम");
+      const cPhone = document.getElementById("ssCustPhoneInp");
+      if (cPhone) cPhone.placeholder = T("Mobile Number", "मोबाइल नंबर");
+      const cNote = document.getElementById("ssOrderNoteInp");
+      if (cNote) cNote.placeholder = T("Special note (e.g. less spicy, pack separately...)", "स्पेशल नोट (जैसे: कम तीखा, अलग पैक करें...)");
+      const cRef = document.getElementById("ssTxnRefInp");
+      if (cRef) cRef.placeholder = T("UPI Ref / Last 4 digits (Optional)", "UPI Ref / आखिरी 4 अंक (वैकल्पिक)");
+
+      if (typeof applyLang === "function") applyLang();
+      if (typeof renderSwiftTopHeader === "function") renderSwiftTopHeader(typeof getActuallyVisibleTab === "function" ? getActuallyVisibleTab() : "home");
+      if (typeof renderPosts === "function") renderPosts();
+      if (typeof renderCustomerShopsMarketplace === "function" && document.getElementById("shopsView")?.style.display !== "none") {
+        renderCustomerShopsMarketplace();
+      }
+      if (typeof renderMerchantDashboard === "function" && document.getElementById("merchantView")?.style.display !== "none") {
+        renderMerchantDashboard();
+      }
+    };
+
+    window.cycleSwiftLanguage = () => {
+      const nextHi = !window.isSwiftHindi();
+      localStorage.setItem("swiftcart_lang_short", nextHi ? "हिं" : "EN");
+      localStorage.setItem("appLang", nextHi ? "hi" : "en");
+      currentLang = nextHi ? "hi" : "en";
+      const sel = document.getElementById("langSelect");
+      if (sel) sel.value = currentLang;
+      applySwiftDynamicLang();
+    };
+
+    // Select Merchant Category (Supports all 8 Shop Categories!)
+    window.selectMerchantCategoryRole = (category) => {
+      shopProfile.category = category || "Grocery";
+      shopProfile.bizMode = (category === "Food") ? "hotel_selfservice" : "shopping_grocery";
+      shopProfile.reachMode = "local_3km";
+      shopProfile.rolePicked = true;
+      localStorage.setItem("shopProfile", JSON.stringify(shopProfile));
+      activeMerchantSubTab = "setup";
+      renderMerchantDashboard();
+    };
+
+    // Ensure Add/Edit Item modal defaults to Merchant's selected Category
+    const _prevOpenAddItemCatFix = window.openAddEditNoonItemModal;
+    window.openAddEditNoonItemModal = (idx = -1) => {
+      if (_prevOpenAddItemCatFix) _prevOpenAddItemCatFix(idx);
+      const items = shopProfile.menuItems || [];
+      const existing = idx >= 0 ? items[idx] : null;
+      const catSel = document.getElementById("mItemCatBox");
+      if (catSel) {
+        catSel.value = (existing && existing.category) ? existing.category : (shopProfile.category || "Grocery");
+      }
+      const titleEl = document.getElementById("mItemModalTitle");
+      if (titleEl) {
+        titleEl.innerText = existing ? T("✏️ Edit Item & Price", "✏️ आइटम और कीमत बदलें") : T("➕ Add Shop Item", "➕ नया आइटम जोड़ें");
+      }
+    };
+
+    // Save Shop Category in saveMerchantConfiguration
+    const _prevSaveMerchantCatFix = window.saveMerchantConfiguration;
+    window.saveMerchantConfiguration = async (silent = false) => {
+      const catSel = document.getElementById("mShopCatSel");
+      if (catSel && catSel.value) {
+        shopProfile.category = catSel.value;
+        localStorage.setItem("shopProfile", JSON.stringify(shopProfile));
+      }
+      if (_prevSaveMerchantCatFix) await _prevSaveMerchantCatFix(silent);
+      try {
+        await setDoc(doc(db, "merchants", deviceId), {
+          category: shopProfile.category || "Grocery"
+        }, { merge: true });
+      } catch (e) {}
+    };
+
+    // Clean 100% Bilingual Merchant Dashboard with ALL 8 Categories Matching Shops Tab
+    window.renderMerchantDashboard = () => {
+      const mv = document.getElementById("merchantView");
+      if (!mv) return;
+      const sp = typeof shopProfile !== "undefined" ? shopProfile : {};
+      const myEmail = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.email || "").toLowerCase() : "";
+
+      const kitchenEmployer = allMerchantsList.find(m => Array.isArray(m.kitchenStaffEmails) && myEmail && m.kitchenStaffEmails.includes(myEmail));
+      const counterEmployer = allMerchantsList.find(m => Array.isArray(m.staffEmails) && myEmail && m.staffEmails.includes(myEmail));
+      const isKitchenStaffMode = !!kitchenEmployer && kitchenEmployer.merchantId !== deviceId;
+      const isCounterStaffMode = !isKitchenStaffMode && !!counterEmployer && counterEmployer.merchantId !== deviceId;
+      const activeEmployer = isKitchenStaffMode ? kitchenEmployer : (isCounterStaffMode ? counterEmployer : null);
+      const activeShopId = activeEmployer ? activeEmployer.merchantId : deviceId;
+
+      // === 1. KITCHEN STAFF VIEW ===
+      if (isKitchenStaffMode) {
+        const kotOrders = allSelfServiceOrders.filter(o => o.merchantId === activeShopId && o.kotSent === true && o.status !== "completed");
+        const kotActive = kotOrders.filter(o => o.status !== "ready");
+        const kotReady = kotOrders.filter(o => o.status === "ready");
+
+        mv.innerHTML = `
+          <div class="box" style="margin-bottom:10px;border-left:4px solid #f59e0b;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div>
+                <strong style="font-size:16px;">👨‍🍳 ${kitchenEmployer.name} — ${T("Kitchen KOT", "किचन KOT")}</strong>
+                <div style="font-size:11px;opacity:0.8;margin-top:2px;">${T("Confirmed orders only (No prices shown)", "सिर्फ पक्के ऑर्डर (बिना कीमत के)")}</div>
+              </div>
+              <div class="shop-switch-wrap" onclick="toggleShopSoundMode()" title="Shop Sound ON/OFF">
+                <span class="shop-switch-label">${T("Shop", "दुकान")}</span>
+                <span class="shop-switch-track ${window.swiftShopSoundOn ? "on" : ""}">
+                  <span class="shop-switch-knob"></span>
+                  <span class="shop-switch-txt">${window.swiftShopSoundOn ? "ON" : "OFF"}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-weight:bold;margin:8px 0 6px 0;">🔥 ${T("To Prepare", "बनाना है")} (${kotActive.length})</div>
+          ${kotActive.length === 0
+            ? `<div class="box" style="text-align:center;padding:18px;">🍳 ${T("No active kitchen orders right now.", "अभी कोई नया किचन ऑर्डर नहीं है।")}</div>`
+            : kotActive.map(o => `
+              <div class="kot-kitchen-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <div>
+                    <span class="big-token-num">#${o.tokenNumber}</span>
+                    <span style="font-size:12px;font-weight:bold;margin-left:6px;">⏱️ ${o.pickupTime || T("ASAP", "अभी")}</span>
+                  </div>
+                  <button type="button" class="listen-voice-btn" onclick="listenOrderCardVoice('${o.id}', true)">🔊 ${T("Listen", "सुनें")}</button>
+                </div>
+                <div>
+                  ${(o.items || []).map(i => `
+                    <div class="kot-item-line">
+                      <span>${i.name || "Item"}</span>
+                      <span style="color:#d97706;">× ${i.qty || 1}</span>
+                    </div>
+                  `).join("")}
+                </div>
+                ${o.orderNote ? `<div class="pos-note-box" style="margin-top:8px;color:#0f172a !important;"><strong>📝 ${T("Note", "नोट")}:</strong> ${o.orderNote}</div>` : ""}
+                <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px;">
+                  <button type="button" onclick="updateSelfOrderStatus('${o.id}', 'ready')" style="margin:0;padding:10px;background:#16a34a;color:#fff;font-weight:bold;border-radius:8px;font-size:13px;">✅ ${T("Order Ready", "खाना तैयार है (Ready)")}</button>
+                  <button type="button" onclick="printKitchenKotById('${o.id}')" style="width:auto;margin:0;padding:10px 12px;background:#0f172a;color:#fff;border-radius:8px;font-size:12px;">🖨️ KOT</button>
+                </div>
+              </div>
+            `).join("")
+          }
+
+          ${kotReady.length > 0 ? `
+            <div style="font-weight:bold;margin:12px 0 6px 0;">📦 ${T("Ready for Counter Pickup", "तैयार हो चुके")} (${kotReady.length})</div>
+            ${kotReady.map(o => `
+              <div class="box" style="display:flex;justify-content:space-between;align-items:center;">
+                <div><strong>#${o.tokenNumber}</strong> • ${(o.items || []).map(i => `${i.name} ×${i.qty}`).join(", ")}</div>
+                <span style="color:#16a34a;font-weight:bold;font-size:12px;">📦 READY</span>
+              </div>
+            `).join("")}
+          ` : ""}
+        `;
+        return;
+      }
+
+      // === 2. FIRST-TIME MERCHANT CATEGORY PICKER (ALL 8 CATEGORIES MATCHING SHOPS TAB) ===
+      if (!isCounterStaffMode && !sp.rolePicked && !sp.name) {
+        const cats = [
+          { key: "Food", ico: "🍔", en: "Food / Hotel", hi: "फूड / होटल", subEn: "Self-Service QR + KOT", subHi: "सेल्फ-सर्विस QR + KOT" },
+          { key: "Grocery", ico: "🥦", en: "Grocery / Kirana", hi: "किराना / ग्रोसरी", subEn: "Daily essentials & ration", subHi: "राशन व रोज़ का सामान" },
+          { key: "Fashion", ico: "👕", en: "Fashion / Clothing", hi: "कपड़े / फैशन", subEn: "Clothes, shoes & wear", subHi: "कपड़े, जूते और फैशन" },
+          { key: "Mobiles", ico: "📱", en: "Mobiles & Repair", hi: "मोबाइल दुकान", subEn: "Phones, covers & accessories", subHi: "फोन, कवर व एक्सेसरीज़" },
+          { key: "Medical", ico: "💊", en: "Medical / Pharmacy", hi: "मेडिकल / दवाखाना", subEn: "Medicines & health store", subHi: "दवाई और हेल्थ स्टोर" },
+          { key: "Electronics", ico: "🎧", en: "Electronics", hi: "इलेक्ट्रॉनिक्स", subEn: "Gadgets, lights & appliances", subHi: "टीवी, पंखे व गैजेट्स" },
+          { key: "Services", ico: "🛠️", en: "Services / Repair", hi: "सर्विस / रिपेयर", subEn: "Plumber, salon, electrician", subHi: "प्लंबर, सैलून, इलेक्ट्रीशियन" },
+          { key: "Jobs", ico: "💼", en: "Jobs / Hiring", hi: "जॉब्स / भर्ती", subEn: "Post local staff openings", subHi: "लोकल स्टाफ भर्ती डालें" }
+        ];
+        mv.innerHTML = `
+          <div class="box" style="text-align:center;margin-bottom:8px;">
+            <strong style="font-size:17px;">🏪 ${T("Select Your Shop Category", "अपनी दुकान की कैटेगरी चुनें")}</strong>
+            <div style="font-size:12px;opacity:0.8;margin-top:4px;">${T("Your shop & items will appear under this category in Shops", "आपकी दुकान और सामान Shops में इसी कैटेगरी में दिखेंगे")}</div>
+          </div>
+          <div class="m-cat-pick-grid">
+            ${cats.map(c => `
+              <div class="m-cat-pick-card" onclick="selectMerchantCategoryRole('${c.key}')">
+                <div style="font-size:30px;">${c.ico}</div>
+                <strong style="font-size:13px;">${T(c.en, c.hi)}</strong>
+                <div style="font-size:10px;opacity:0.78;">${T(c.subEn, c.subHi)}</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        return;
+      }
+
+      const myOrders = allSelfServiceOrders.filter(o => o.merchantId === activeShopId);
+      const pendingOrders = myOrders.filter(o => o.status !== "completed");
+      const closedOrders = myOrders.filter(o => o.status === "completed");
+      const items = sp.menuItems || [];
+      const activeShopPhoto = isCounterStaffMode ? (counterEmployer.photoUrl || "") : (sp.photoUrl || "");
+
+      // === 3. MERCHANT HEADER CARD + 3 CLEAN TABS ===
+      mv.innerHTML = `
+        <div class="box" style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+              <div class="m-shop-av-btn" ${!isCounterStaffMode ? `onclick="document.getElementById('mShopCardPhotoInp').click()" title="${T("Change shop photo", "दुकान की फोटो बदलें")}"` : ""}>
+                ${activeShopPhoto ? `<img src="${activeShopPhoto}" alt="Shop">` : `<span>🏪</span>`}
+              </div>
+              ${!isCounterStaffMode ? `<input type="file" id="mShopCardPhotoInp" accept="image/*" style="display:none;" onchange="uploadMerchantCardPhoto(this)">` : ""}
+              <div style="min-width:0;">
+                <strong style="font-size:17px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${isCounterStaffMode ? counterEmployer.name + " (Cashier)" : (sp.name || T("Your Shop", "आपकी दुकान"))}</strong>
+                ${!isCounterStaffMode ? `
+                  <button type="button" class="m-shop-settings-pill ${activeMerchantSubTab === "setup" ? "active" : ""}" onclick="switchMerchantSubTab('setup')">
+                    ⚙️ ${T("QR & Staff", "QR व स्टाफ")}
+                  </button>
+                ` : `<div style="font-size:11px;opacity:0.75;">${T("Cashier Mode", "कैशियर मोड")}</div>`}
+              </div>
+            </div>
+
+            <div class="m-toggles-col">
+              <div class="shop-switch-wrap" onclick="toggleShopSoundMode()" title="Shop Sound ON/OFF">
+                <span class="shop-switch-label">${T("Shop", "दुकान")}</span>
+                <span class="shop-switch-track ${window.swiftShopSoundOn ? "on" : ""}">
+                  <span class="shop-switch-knob"></span>
+                  <span class="shop-switch-txt">${window.swiftShopSoundOn ? "ON" : "OFF"}</span>
+                </span>
+              </div>
+              ${!isCounterStaffMode ? `
+                <div class="shop-switch-wrap" onclick="toggleMerchantDelivery()" title="Delivery ON/OFF">
+                  <span class="shop-switch-label">${T("Delivery", "डिलीवरी")}</span>
+                  <span class="shop-switch-track ${sp.deliveryAvailable ? "on" : ""}">
+                    <span class="shop-switch-knob"></span>
+                    <span class="shop-switch-txt">${sp.deliveryAvailable ? "ON" : "OFF"}</span>
+                  </span>
+                </div>
+              ` : ""}
+            </div>
+          </div>
+        </div>
+
+        <div class="m-subtabs">
+          ${!isCounterStaffMode ? `<button type="button" class="m-tab-btn ${activeMerchantSubTab === "catalog" ? "active" : ""}" onclick="switchMerchantSubTab('catalog')">🛍️ ${T("Items", "आइटम")} (${items.length})</button>` : ""}
+          <button type="button" class="m-tab-btn ${activeMerchantSubTab === "pending" ? "active" : ""}" onclick="switchMerchantSubTab('pending')">⏳ ${T("Pending", "पेंडिंग")} (${pendingOrders.length})</button>
+          <button type="button" class="m-tab-btn ${activeMerchantSubTab === "closed" ? "active" : ""}" onclick="switchMerchantSubTab('closed')">✅ ${T("Closed", "पूरे हुए")} (${closedOrders.length})</button>
+        </div>
+        <div id="merchantBodySlot"></div>
+      `;
+
+      const slot = document.getElementById("merchantBodySlot");
+      const effectiveTab = isCounterStaffMode && (activeMerchantSubTab === "catalog" || activeMerchantSubTab === "setup") ? "pending" : activeMerchantSubTab;
+
+      if (effectiveTab === "catalog") {
+        slot.innerHTML = `
+          <div class="noon-square-grid">
+            <div class="noon-sq-card noon-add-plus-card" onclick="openAddEditNoonItemModal(-1)">
+              <div style="font-size:40px;color:#2563eb;font-weight:bold;">+</div>
+              <div style="font-weight:bold;font-size:13px;margin-top:4px;">${T("Add New Item", "नया आइटम जोड़ें")}</div>
+              <div style="font-size:10px;opacity:0.75;">${T("Camera / Gallery + ₹ Price", "कैमरा / गैलरी + ₹ कीमत")}</div>
+            </div>
+            ${items.map((it, idx) => `
+              <div class="noon-sq-card" onclick="openAddEditNoonItemModal(${idx})">
+                <div class="noon-sq-img-box">
+                  ${it.photoUrl ? `<img src="${it.photoUrl}" loading="lazy">` : `<span style="font-size:40px;">📦</span>`}
+                  <span style="position:absolute;top:6px;right:6px;background:rgba(15,23,42,0.82);color:#fff;padding:3px 7px;border-radius:6px;font-size:11px;">✏️ ${T("Edit", "बदलें")}</span>
+                </div>
+                <div class="noon-sq-info">
+                  <div class="noon-sq-price">₹${it.price}</div>
+                  ${it.name ? `<div class="noon-sq-name">${it.name}</div>` : `<div class="noon-sq-name" style="opacity:0.6;">${T("Tap to edit", "एडिट करें")}</div>`}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else if (effectiveTab === "pending") {
+        slot.innerHTML = pendingOrders.length === 0
+          ? `<div class="box" style="text-align:center;padding:18px;">🔔 ${T("No pending orders right now. Keep Shop toggle ON for voice alerts!", "अभी कोई पेंडिंग ऑर्डर नहीं है। वॉइस अलर्ट के लिए ऊपर दुकान ON रखें!")}</div>`
+          : pendingOrders.map(o => {
+            const stBadge = o.status === "ready"
+              ? `<span style="color:#16a34a;font-weight:bold;">📦 ${T("READY", "तैयार है")}</span>`
+              : (o.kotSent ? `<span style="color:#2563eb;font-weight:bold;">🍳 ${T("IN KITCHEN", "किचन में है")}</span>` : `<span style="color:#f59e0b;font-weight:bold;">⏳ ${T("PENDING", "पेंडिंग")}</span>`);
+            const safeCust = (o.customerName || "Customer").replace(/'/g, "");
+            return `
+              <div class="token-card" onclick="toggleOrderCardDetails('ord_det_${o.id}')">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+                  <div>
+                    <span class="big-token-num">#${o.tokenNumber}</span>
+                    <strong style="font-size:15px;margin-left:6px;">${o.customerName || "Customer"}</strong>
+                    <div><span class="pickup-pin-pill">🔐 PIN: ${o.pickupPin || "---"}</span></div>
+                    ${o.kotSent ? `<div class="kot-sent-pill">✅ ${T("Paid • KOT Sent", "पेमेंट पूरा • KOT भेजा गया")}</div>` : ""}
+                  </div>
+                  <div style="text-align:right;">
+                    <div style="font-weight:900;font-size:16px;color:#16a34a;">₹${o.totalAmount}</div>
+                    <div style="font-size:11px;margin:2px 0;">${stBadge}</div>
+                    <button type="button" class="listen-voice-btn" onclick="event.stopPropagation();listenOrderCardVoice('${o.id}', false)">🔊 ${T("Listen", "सुनें")}</button>
+                  </div>
+                </div>
+
+                <div id="ord_det_${o.id}" style="display:none;margin-top:10px;padding-top:8px;border-top:1px dashed rgba(148,163,184,0.4);" onclick="event.stopPropagation()">
+                  <div style="font-size:12px;margin-bottom:8px;padding:6px 8px;border-radius:6px;background:rgba(37,99,235,0.09);">
+                    ${o.customerPhone ? `<div>📞 <strong>${o.customerPhone}</strong></div>` : ""}
+                    <div>⏱️ ${T("Pickup Time", "पिकअप टाइम")}: <strong>${o.pickupTime || T("ASAP", "अभी")}</strong></div>
+                    ${o.txnRef ? `<div>💳 UPI Ref: <strong>${o.txnRef}</strong></div>` : ""}
+                    ${o.orderNote ? `<div style="color:#d97706;">📝 ${T("Note", "नोट")}: <strong>${o.orderNote}</strong></div>` : ""}
+                  </div>
+                  <div style="font-size:13px;margin-bottom:8px;">
+                    ${(o.items || []).map(i => `• ${i.name || "Item"} × ${i.qty} = <strong>₹${i.price * i.qty}</strong>`).join("<br>")}
+                  </div>
+
+                  ${o.paymentScreenshotUrl ? `
+                    <div style="margin-bottom:8px;text-align:center;">
+                      <div style="font-size:11px;font-weight:bold;color:#16a34a;margin-bottom:3px;">📸 ${T("Payment Screenshot (Tap to zoom)", "पेमेंट स्क्रीनशॉट (टच करके देखें)")}</div>
+                      <img src="${o.paymentScreenshotUrl}" onclick="openFullImage('${o.paymentScreenshotUrl}')" style="max-height:140px;border-radius:8px;border:1.5px solid #16a34a;cursor:pointer;">
+                    </div>
+                  ` : ""}
+
+                  ${!o.kotSent ? `
+                    <button type="button" onclick="markPaymentAndSendKot('${o.id}')" style="margin:0 0 8px 0;padding:10px;background:#16a34a;color:#fff;font-weight:bold;border-radius:8px;font-size:13px;">
+                      💰 ${T("Payment Received → Send to Kitchen (KOT)", "पेमेंट मिला → किचन भेजें (KOT)")}
+                    </button>
+                  ` : ""}
+
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+                    <button type="button" onclick="printPosReceiptById('${o.id}', ${o.tokenNumber})" style="margin:0;padding:7px;background:#0f172a;color:#fff;border-radius:8px;font-size:11px;">🖨️ ${T("POS Slip", "POS बिल")}</button>
+                    <button type="button" onclick="printKitchenKotById('${o.id}')" style="margin:0;padding:7px;background:#475569;color:#fff;border-radius:8px;font-size:11px;">🖨️ Kitchen KOT</button>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+                    <button type="button" onclick="updateSelfOrderStatus('${o.id}', 'ready')" style="margin:0;padding:8px;background:#f59e0b;color:#fff;font-weight:bold;border-radius:8px;font-size:12px;">📦 ${T("Mark Ready", "तैयार (Ready)")}</button>
+                    <button type="button" onclick="updateSelfOrderStatus('${o.id}', 'completed')" style="margin:0;padding:8px;background:#16a34a;color:#fff;font-weight:bold;border-radius:8px;font-size:12px;">✅ ${T("Complete", "पूरा करें")}</button>
+                  </div>
+                  <button type="button" onclick="openReportModal('fake_order', '${o.id}', '${o.customerId || ""}', '${safeCust}', { tokenNumber: ${o.tokenNumber || 0}, merchantId: '${o.merchantId || ""}', customerPhone: '${(o.customerPhone || "").replace(/'/g, "")}' })" style="margin:0;padding:7px;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:8px;font-size:11px;font-weight:bold;">
+                    🚩 ${T("Report Fake / Unpaid Order", "फेक / अनपेड ऑर्डर रिपोर्ट करें")}
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join("");
+      } else if (effectiveTab === "closed") {
+        slot.innerHTML = closedOrders.length === 0
+          ? `<div class="box">${T("No closed orders yet.", "अभी कोई पूरा हुआ ऑर्डर नहीं है।")}</div>`
+          : closedOrders.map(o => {
+            const dt = new Date(o.completedAt || o.createdAt || Date.now()).toLocaleString();
+            return `<div class="token-card" onclick="toggleOrderCardDetails('cls_det_${o.id}')">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div><strong>Order #${o.tokenNumber}</strong> (PIN: ${o.pickupPin || "---"}) • ${o.customerName || "Customer"}<div style="font-size:11px;opacity:0.75;">🕒 ${dt}</div></div>
+                <div style="text-align:right;">
+                  <div style="font-weight:bold;color:#16a34a;">₹${o.totalAmount} ✅</div>
+                  <button type="button" class="listen-voice-btn" style="margin-top:4px !important;" onclick="event.stopPropagation();listenOrderCardVoice('${o.id}', false)">🔊 ${T("Listen", "सुनें")}</button>
+                </div>
+              </div>
+              <div id="cls_det_${o.id}" style="display:none;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(148,163,184,0.4);font-size:12px;" onclick="event.stopPropagation()">
+                ${o.customerPhone ? `<div>📞 ${o.customerPhone}</div>` : ""}
+                <div>⏱️ ${T("Pickup", "पिकअप")}: ${o.pickupTime || T("ASAP", "अभी")}</div>
+                ${o.orderNote ? `<div>📝 ${T("Note", "नोट")}: ${o.orderNote}</div>` : ""}
+                <div style="margin:6px 0;">${(o.items || []).map(i => `• ${i.name || "Item"} × ${i.qty} = ₹${i.price * i.qty}`).join("<br>")}</div>
+                <button type="button" onclick="printPosReceiptById('${o.id}', ${o.tokenNumber})" style="width:auto;margin:0;padding:6px 10px;background:#0f172a;color:#fff;border-radius:6px;font-size:11px;">🖨️ ${T("Print POS Slip", "POS बिल प्रिंट करें")}</button>
+              </div>
+            </div>`;
+          }).join("");
+      } else {
+        const staffList = sp.staffEmails || [];
+        const kitchenList = sp.kitchenStaffEmails || [];
+        const curCat = sp.category || "Grocery";
+        slot.innerHTML = `
+          <div class="box">
+            <div style="font-weight:bold;font-size:14px;margin-bottom:6px;">🏪 ${T("Shop Settings & QR", "दुकान की सेटिंग और QR")}</div>
+            <label style="font-size:11px;font-weight:bold;opacity:0.8;">${T("Shop Category (Shown in Shops Tab)", "दुकान की कैटेगरी")}</label>
+            <select id="mShopCatSel" style="margin:3px 0 8px 0;">
+              <option value="Grocery" ${curCat === "Grocery" ? "selected" : ""}>🥦 Grocery / Kirana</option>
+              <option value="Fashion" ${curCat === "Fashion" ? "selected" : ""}>👕 Fashion / Clothing</option>
+              <option value="Mobiles" ${curCat === "Mobiles" ? "selected" : ""}>📱 Mobiles &amp; Accessories</option>
+              <option value="Food" ${curCat === "Food" ? "selected" : ""}>🍔 Food / Hotel / Fast-Food</option>
+              <option value="Medical" ${curCat === "Medical" ? "selected" : ""}>💊 Medical / Pharmacy</option>
+              <option value="Electronics" ${curCat === "Electronics" ? "selected" : ""}>🎧 Electronics</option>
+              <option value="Services" ${curCat === "Services" ? "selected" : ""}>🛠️ Services / Repair</option>
+              <option value="Jobs" ${curCat === "Jobs" ? "selected" : ""}>💼 Jobs / Hiring</option>
+            </select>
+
+            <label style="font-size:11px;font-weight:bold;opacity:0.8;">${T("Order Mode", "ऑर्डर मोड")}</label>
+            <select id="mBizModeSel" style="margin:3px 0 8px 0;">
+              <option value="hotel_selfservice" ${sp.bizMode === "hotel_selfservice" ? "selected" : ""}>🍽️ ${T("Self-Service (QR + Token + KOT)", "सेल्फ-सर्विस (QR + टोकन + KOT)")}</option>
+              <option value="shopping_grocery" ${sp.bizMode !== "hotel_selfservice" ? "selected" : ""}>🛒 ${T("Standard Shop (Catalog + Chat)", "सामान्य दुकान (आइटम + चैट)")}</option>
+            </select>
+
+            <input type="text" id="mShopNameInp" value="${sp.name || ""}" placeholder="${T("Shop / Hotel Name", "दुकान / होटल का नाम")}" style="margin:0 0 8px 0;">
+
+            <div style="font-weight:bold;font-size:13px;margin:4px 0;">📲 ${T("Bank / UPI QR Code Screenshot", "बैंक / UPI QR कोड स्क्रीनशॉट")}</div>
+            <input type="file" id="mQrFileInp" accept="image/*" onchange="uploadMerchantQrCode()" style="margin-bottom:6px;">
+            ${sp.qrCodeUrl ? `<img src="${sp.qrCodeUrl}" style="width:120px;height:120px;object-fit:contain;border-radius:8px;border:1px solid #475569;display:block;margin:6px 0;">` : ""}
+            <button type="button" onclick="saveMerchantConfiguration()" style="background:#16a34a;color:#fff;font-weight:bold;padding:10px;border-radius:8px;">💾 ${T("Save Settings", "सेटिंग सेव करें")}</button>
+          </div>
+
+          <div class="box" style="border-left:4px solid #2563eb;">
+            <div style="font-weight:bold;font-size:14px;margin-bottom:4px;">🖼️ ${T("Free Printable Shop QR Poster", "फ्री प्रिंट करने वाला Shop QR पोस्टर")}</div>
+            <div style="font-size:11px;opacity:0.85;margin-bottom:8px;">${T("Stick on your wall/counter — customers scan to open your menu directly.", "काउंटर या दीवार पर चिपकाएँ—ग्राहक स्कैन करके सीधे ऑर्डर करेंगे।")}</div>
+            <button type="button" onclick="downloadShopQrPoster()" style="background:#2563eb;color:#fff;font-weight:bold;padding:10px;border-radius:8px;">⬇️ ${T("Download Shop QR Poster (PNG)", "Shop QR Poster डाउनलोड करें (PNG)")}</button>
+          </div>
+
+          <div class="box" style="border-left:4px solid #f59e0b;">
+            <div style="font-weight:bold;font-size:14px;margin-bottom:4px;">👨‍🍳 ${T("Kitchen Staff (KOT Only — No Prices)", "किचन स्टाफ (बिना कीमत वाली KOT)")}</div>
+            <div style="font-size:11px;opacity:0.85;margin-bottom:8px;">${T("Added kitchen staff only see paid KOT slips and voice alerts without prices.", "यहाँ जोड़े गए स्टाफ को सिर्फ पक्की KOT पर्ची और आवाज़ दिखेगी, कीमत नहीं।")}</div>
+            <div style="display:flex;gap:6px;margin-bottom:8px;">
+              <input type="email" id="mKitchenEmailInp" placeholder="${T("Kitchen Staff Email ID", "किचन स्टाफ की ईमेल आईडी")}" style="margin:0;flex:1;">
+              <button type="button" onclick="addKitchenStaffEmail()" style="width:auto;margin:0;padding:0 12px;background:#f59e0b;color:#fff;font-weight:bold;border-radius:8px;">+ Add</button>
+            </div>
+            ${kitchenList.map((em, i) => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(148,163,184,0.2);font-size:12px;">
+                <span>👨‍🍳 ${em}</span>
+                <button type="button" onclick="removeKitchenStaffEmail(${i})" style="width:auto;margin:0;padding:2px 8px;background:#ef4444;color:#fff;border-radius:6px;font-size:11px;">✖</button>
+              </div>
+            `).join("")}
+          </div>
+
+          <div class="box">
+            <div style="font-weight:bold;font-size:14px;margin-bottom:4px;">🧾 ${T("Counter / Cashier Staff", "काउंटर / कैशियर स्टाफ")}</div>
+            <div style="font-size:11px;opacity:0.8;margin-bottom:8px;">${T("Can verify payments, send KOT to kitchen, and complete orders.", "पेमेंट चेक करने, KOT भेजने और ऑर्डर क्लोज़ करने के लिए।")}</div>
+            <div style="display:flex;gap:6px;margin-bottom:8px;">
+              <input type="email" id="mStaffEmailInp" placeholder="${T("Cashier Staff Email ID", "कैशियर स्टाफ की ईमेल आईडी")}" style="margin:0;flex:1;">
+              <button type="button" onclick="addMerchantStaffEmail()" style="width:auto;margin:0;padding:0 12px;background:#2563eb;color:#fff;font-weight:bold;border-radius:8px;">+ Add</button>
+            </div>
+            ${staffList.map((em, i) => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(148,163,184,0.2);font-size:12px;">
+                <span>🧾 ${em}</span>
+                <button type="button" onclick="removeMerchantStaffEmail(${i})" style="width:auto;margin:0;padding:2px 8px;background:#ef4444;color:#fff;border-radius:6px;font-size:11px;">✖</button>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }
+    };
+
+    setTimeout(applySwiftDynamicLang, 700);
+
     // Initialize everything cleanly
     applyLang();
     loadProfileUI();
@@ -9897,6 +10403,7 @@
           <option value="Medical">💊 Medical</option>
           <option value="Electronics">🎧 Electronics</option>
           <option value="Services">🛠️ Services</option>
+          <option value="Jobs">💼 Jobs</option>
         </select>
         <button type="button" onclick="saveMerchantNoonItem()" style="background:#16a34a;color:#fff;font-weight:bold;padding:11px;border-radius:8px;margin-bottom:8px;">💾 Save Item Card</button>
         <button type="button" id="mItemDeleteBtn" onclick="deleteMerchantNoonItem()" style="display:none;background:#ef4444;color:#fff;font-weight:bold;padding:9px;border-radius:8px;">🗑️ Delete Item</button>
