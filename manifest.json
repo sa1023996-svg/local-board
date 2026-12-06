@@ -1,26 +1,38 @@
 {
   "id": "/local-board/",
-  "name": "SwiftCart - Local Market & Self-Service",
+  "name": "SwiftCart",
   "short_name": "SwiftCart",
-  "description": "3 KM Local Shops, Hotel Self-Service QR Orders, All-India Wholesalers & Safe Community",
+  "description": "Hyperlocal 3 KM Neighborhood Marketplace, Shops & Community App",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0f172a",
-  "theme_color": "#1d4ed8",
+  "theme_color": "#2563eb",
   "icons": [
     {
-      "src": "logo.png",
+      "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "logo.png",
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
