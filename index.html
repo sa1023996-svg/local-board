@@ -1735,6 +1735,60 @@
       to { opacity: 1; transform: translate(-50%, 0); }
     }
 
+  
+    /* === MY ORDERS ACTIVITY MODAL & SAVED CUSTOMER NAME BAR === */
+    .my-ord-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .my-ord-tab-btn {
+      padding: 9px 6px !important;
+      margin: 0 !important;
+      font-size: 12px !important;
+      font-weight: 800 !important;
+      border-radius: 10px !important;
+      background: #e2e8f0 !important;
+      color: #1e293b !important;
+      border: none !important;
+    }
+    body.dark-mode .my-ord-tab-btn {
+      background: #334155 !important;
+      color: #e2e8f0 !important;
+    }
+    .my-ord-tab-btn.active {
+      background: #2563eb !important;
+      color: #ffffff !important;
+    }
+    .cust-saved-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(37, 99, 235, 0.1);
+      border: 1.5px solid rgba(37, 99, 235, 0.35);
+      margin-bottom: 8px;
+      text-align: left;
+    }
+    body.dark-mode .cust-saved-bar {
+      background: rgba(59, 130, 246, 0.18) !important;
+      border-color: rgba(96, 165, 250, 0.4) !important;
+    }
+    .cust-edit-mini-btn {
+      width: auto !important;
+      margin: 0 !important;
+      padding: 4px 10px !important;
+      border-radius: 8px !important;
+      font-size: 11px !important;
+      font-weight: bold !important;
+      background: #334155 !important;
+      color: #ffffff !important;
+      border: none !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -11649,6 +11703,444 @@
       });
     } catch (e) {}
 
+
+    // === FIX SHOPS ORDERS ICON, CLEAN CHECKOUT & PURE EN/HI ===
+    let activeMyOrdersTab = "active";
+    let forceShowCustEditFields = false;
+
+    function getMyActiveCustomerOrders() {
+      return (allSelfServiceOrders || []).filter(o =>
+        o.customerId === deviceId && o.status !== "completed" && o.status !== "cancelled"
+      );
+    }
+
+    function getMyClosedCustomerOrders() {
+      return (allSelfServiceOrders || []).filter(o =>
+        o.customerId === deviceId && (o.status === "completed" || o.status === "cancelled")
+      );
+    }
+
+    window.updateShopsOrdersBadge = () => {
+      const b = document.getElementById("shopsOrdersBadge");
+      if (!b) return;
+      const cnt = getMyActiveCustomerOrders().length;
+      if (cnt > 0) {
+        b.innerText = cnt > 99 ? "99+" : String(cnt);
+        b.style.display = "flex";
+      } else {
+        b.style.display = "none";
+      }
+    };
+
+    // 1) Top Header: Clean Localized Headings + Right-Side Orders Icon with Red Badge on Shops Tab
+    window.renderSwiftTopHeader = (tab) => {
+      const bar = document.getElementById("swiftTopHeaderBar");
+      if (!bar) return;
+      tab = (tab || "home").toLowerCase();
+      bar.classList.remove("header-hidden");
+
+      const langCode = localStorage.getItem("swiftcart_lang_short") || "EN";
+      const isDark = document.body.classList.contains("dark-mode");
+      const themeIcon = isDark ? "☀️" : "🌙";
+
+      if (tab === "home") {
+        const totalNotif = typeof getSwiftNotificationCount === "function" ? getSwiftNotificationCount() : 0;
+        const badgeText = totalNotif > 99 ? "99+" : String(totalNotif);
+        bar.style.display = "flex";
+        bar.innerHTML = `
+          <div class="swift-brand-logo" onclick="handleSwiftBrandTap()">SwiftCart</div>
+          <div class="top-right-circles">
+            <button type="button" class="top-circle-btn" onclick="cycleSwiftLanguage()" title="Language">${langCode}</button>
+            <button type="button" class="top-circle-btn" onclick="toggleDarkMode();renderSwiftTopHeader('home')" title="Theme">${themeIcon}</button>
+            <button type="button" class="top-friends-circle" onclick="switchToMainTab('friends', true)" title="Friends &amp; Messages">
+              💬
+              <span class="req-dot-badge" id="homeNotifBadge" style="display:${totalNotif > 0 ? "flex" : "none"};">${badgeText}</span>
+            </button>
+          </div>
+        `;
+      } else if (tab === "shops") {
+        const activeOrdCnt = getMyActiveCustomerOrders().length;
+        const badgeTxt = activeOrdCnt > 99 ? "99+" : String(activeOrdCnt);
+        bar.style.display = "flex";
+        bar.innerHTML = `
+          <div class="swift-screen-heading">${T("Shops", "दुकानें")}</div>
+          <div class="top-right-circles">
+            <button type="button" class="top-friends-circle" id="shopsOrdersIconBtn" onclick="openCustomerOrdersModal('active')" title="${T("My Orders & Activity", "मेरे ऑर्डर और एक्टिविटी")}">
+              🧾
+              <span class="req-dot-badge" id="shopsOrdersBadge" style="display:${activeOrdCnt > 0 ? "flex" : "none"};">${badgeTxt}</span>
+            </button>
+          </div>
+        `;
+      } else {
+        const titleMap = {
+          buysell: T("Buy & Sell", "खरीदें / बेचें"),
+          merchant: T("Merchant", "मर्चेंट"),
+          friends: T("Friends", "दोस्त"),
+          profile: T("Profile", "प्रोफ़ाइल")
+        };
+        bar.style.display = "flex";
+        bar.innerHTML = `<div class="swift-screen-heading">${titleMap[tab] || "SwiftCart"}</div>`;
+      }
+    };
+
+    // 2) Keep Shops Feed 100% Clean (No Order Cards inside Shops Marketplace)
+    window.renderCustomerActiveInvoices = () => {
+      const box = document.getElementById("customerOrdersBanner");
+      if (box) box.innerHTML = "";
+      updateShopsOrdersBadge();
+      if (document.getElementById("customerOrdersActivityModal")?.style.display === "block") {
+        renderCustomerOrdersModal();
+      }
+    };
+
+    // 3) Dedicated My Orders / Activity Screen (Active + Closed Tabs)
+    window.openCustomerOrdersModal = (defaultTab = "active") => {
+      activeMyOrdersTab = defaultTab || "active";
+      renderCustomerOrdersModal();
+      const modal = document.getElementById("customerOrdersActivityModal");
+      if (modal) {
+        modal.style.display = "block";
+        setBottomBarVisible(false);
+        pushSubScreenState("myorders");
+      }
+    };
+
+    window.closeCustomerOrdersModal = () => {
+      const modal = document.getElementById("customerOrdersActivityModal");
+      if (modal) modal.style.display = "none";
+      setBottomBarVisible(true);
+    };
+
+    window.switchMyOrdersTab = (tab) => {
+      activeMyOrdersTab = tab;
+      renderCustomerOrdersModal();
+    };
+
+    window.renderCustomerOrdersModal = () => {
+      const activeList = getMyActiveCustomerOrders();
+      const closedList = getMyClosedCustomerOrders();
+
+      const tEl = document.getElementById("myOrdModalTitle");
+      if (tEl) tEl.innerText = `🧾 ${T("My Orders & Activity", "मेरे ऑर्डर व एक्टिविटी")}`;
+      const cBtn = document.getElementById("myOrdModalCloseBtn");
+      if (cBtn) cBtn.innerText = `✖ ${T("Close", "बंद करें")}`;
+
+      const tabA = document.getElementById("myOrdTabActive");
+      const tabC = document.getElementById("myOrdTabClosed");
+      if (tabA) {
+        tabA.classList.toggle("active", activeMyOrdersTab === "active");
+        tabA.innerText = `⏳ ${T("Active", "एक्टिव")} (${activeList.length})`;
+      }
+      if (tabC) {
+        tabC.classList.toggle("active", activeMyOrdersTab === "closed");
+        tabC.innerText = `✅ ${T("Closed", "पूरे हुए")} (${closedList.length})`;
+      }
+
+      const slot = document.getElementById("myOrdersListSlot");
+      if (!slot) return;
+
+      const list = (activeMyOrdersTab === "active") ? activeList : closedList;
+      if (list.length === 0) {
+        slot.innerHTML = `<div class="box" style="text-align:center;padding:20px;">
+          ${activeMyOrdersTab === "active"
+            ? T("No active orders right now.", "अभी कोई एक्टिव ऑर्डर नहीं है।")
+            : T("No past/closed orders yet.", "अभी तक कोई पुराना ऑर्डर नहीं है।")}
+        </div>`;
+        return;
+      }
+
+      const hi = typeof window.isSwiftHindi === "function" ? window.isSwiftHindi() : false;
+      slot.innerHTML = list.map(o => {
+        const dt = new Date(o.completedAt || o.createdAt || Date.now()).toLocaleString(hi ? "hi-IN" : "en-IN", {
+          day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
+        });
+        const itemsList = typeof dedupeMenuItems === "function" ? dedupeMenuItems(o.items || []) : (o.items || []);
+        const itemsLine = itemsList.map(i => `${i.name || T("Item", "आइटम")} × ${i.qty || 1}`).join(", ");
+        const payTxt = o.paymentMode === "Cash" ? T("Cash", "कैश") : T("Online", "ऑनलाइन");
+
+        const shopRef = allMerchantsList.find(m => m.merchantId === o.merchantId) || {};
+        const sLat = o.shopLat || shopRef.lat || 0;
+        const sLng = o.shopLng || shopRef.lng || 0;
+        const originPart = (myLat && myLng) ? `&origin=${myLat},${myLng}` : "";
+        const navUrl = (sLat && sLng) ? `https://www.google.com/maps/dir/?api=1${originPart}&destination=${sLat},${sLng}&travelmode=driving` : "";
+
+        let stLabel = T("⏳ Waiting for Shop Accept...", "⏳ दुकान से एक्सेप्ट होने का इंतज़ार...");
+        let stColor = "#f59e0b";
+        if (o.status === "kitchen" || o.accepted) { stLabel = T("🍳 Accepted • Preparing", "🍳 एक्सेप्ट हुआ • बन रहा है"); stColor = "#2563eb"; }
+        if (o.status === "ready") { stLabel = T("📦 Ready for Pickup!", "📦 तैयार है! काउंटर से लें"); stColor = "#16a34a"; }
+        if (o.status === "completed") { stLabel = T("✅ Completed", "✅ पूरा हुआ"); stColor = "#16a34a"; }
+        if (o.status === "cancelled") { stLabel = T("❌ Cancelled", "❌ कैंसिल हुआ"); stColor = "#ef4444"; }
+
+        return `
+          <div class="box" style="border-left:4px solid ${stColor};margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                <div style="font-size:10px;font-weight:bold;opacity:0.75;">${T("ORDER NUMBER", "ऑर्डर नंबर")} • ${dt}</div>
+                <span class="big-token-num">#${o.tokenNumber}</span>
+                ${activeMyOrdersTab === "active" ? `<div><span class="pickup-pin-pill">🔐 PIN: ${o.pickupPin || "---"}</span></div>` : ""}
+              </div>
+              <div style="text-align:right;font-size:12px;">
+                <strong style="font-size:14px;">🏪 ${o.merchantName || T("Shop", "दुकान")}</strong><br>
+                <strong>₹${o.totalAmount || 0}</strong> (${payTxt})<br>
+                <span style="color:${stColor};font-weight:bold;">${stLabel}</span>
+              </div>
+            </div>
+            <div style="font-size:12px;margin-top:8px;opacity:0.9;">🛍️ ${itemsLine || T("Order Items", "ऑर्डर आइटम")}</div>
+            <div style="margin-top:10px;display:flex;gap:6px;">
+              <button type="button" onclick="openPosReceiptModal('${o.id}')" style="flex:1;margin:0;padding:8px;background:#2563eb;color:#fff;font-weight:bold;border-radius:8px;font-size:12px;">
+                🧾 ${activeMyOrdersTab === "active" ? T("Receipt & Map", "रसीद व मैप") : T("View Receipt", "रसीद देखें")}
+              </button>
+              ${activeMyOrdersTab === "active" && navUrl ? `
+                <a href="${navUrl}" target="_blank" rel="noopener" class="swift-nav-go-btn" style="flex:1;padding:8px;">
+                  🧭 ${T("Navigate", "रास्ता देखें")}
+                </a>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    };
+
+    // Include customerOrdersActivityModal in Native Mobile Back Handler
+    const _prevCloseModalsOrders = typeof closeAnyOpenModal === "function" ? closeAnyOpenModal : null;
+    closeAnyOpenModal = function() {
+      const om = document.getElementById("customerOrdersActivityModal");
+      if (om && om.style.display && om.style.display !== "none") {
+        // If posReceiptModal is on top, let previous handler close posReceiptModal first
+        const pm = document.getElementById("posReceiptModal");
+        if (pm && pm.style.display && pm.style.display !== "none") {
+          pm.style.display = "none";
+          return true;
+        }
+        om.style.display = "none";
+        setBottomBarVisible(true);
+        return true;
+      }
+      return _prevCloseModalsOrders ? _prevCloseModalsOrders() : false;
+    };
+
+    // 4) Localize 3x3 Shops Category Grid cleanly (No Hardcoded English when Hindi is active)
+    window.localizeShopCatGrid = () => {
+      const cg = document.getElementById("shopCatGrid");
+      if (!cg) return;
+      const curCat = typeof selectedShopCategory !== "undefined" ? selectedShopCategory : "All";
+      const cats = [
+        { k: "All", ico: "🛍️", en: "All", hi: "सभी" },
+        { k: "Grocery", ico: "🥦", en: "Grocery", hi: "किराना" },
+        { k: "Fashion", ico: "👕", en: "Fashion", hi: "फैशन" },
+        { k: "Mobiles", ico: "📱", en: "Mobiles", hi: "मोबाइल" },
+        { k: "Food", ico: "🍔", en: "Food", hi: "फूड" },
+        { k: "Medical", ico: "💊", en: "Medical", hi: "मेडिकल" },
+        { k: "Electronics", ico: "🎧", en: "Electronics", hi: "इलेक्ट्रॉनिक्स" },
+        { k: "Services", ico: "🛠️", en: "Services", hi: "सर्विस" },
+        { k: "Jobs", ico: "💼", en: "Jobs", hi: "जॉब्स" }
+      ];
+      cg.innerHTML = cats.map(c => `
+        <div class="cat-item ${curCat === c.k ? "active" : ""}" onclick="filterShopCat('${c.k}', this)">
+          <span class="cat-ico">${c.ico}</span>${T(c.en, c.hi)}
+        </div>
+      `).join("");
+    };
+
+    // 5) Clean Checkout UI: Hide Saved Name/Phone Inputs (Show Name Only + Edit), Fix Blank Pickup Time & Pure EN/HI
+    window.toggleCheckoutCustEdit = () => {
+      forceShowCustEditFields = !forceShowCustEditFields;
+      syncCleanCheckoutUI();
+    };
+
+    window.syncCleanCheckoutUI = () => {
+      const hi = typeof window.isSwiftHindi === "function" ? window.isSwiftHindi() : false;
+      const qrBox = document.getElementById("ssQrPayBox");
+      if (!qrBox) return;
+
+      // Localize top Menu Step box too
+      const menuBox = document.getElementById("ssMenuStepBox");
+      if (menuBox) {
+        const firstInfo = menuBox.querySelector(".box");
+        if (firstInfo) {
+          firstInfo.innerHTML = hi
+            ? `<strong>⚡ लाइन से बचें:</strong> आइटम चुनें, QR या कैश से पेमेंट करें और अपना <strong>ऑर्डर नंबर + 3-डिजिट सीक्रेट PIN</strong> पाएँ!`
+            : `<strong>⚡ Skip the Queue:</strong> Select items, pay via QR or Cash, and get your <strong>Order Number + Secret 3-Digit Pickup PIN</strong>!`;
+        }
+        const totSpan = menuBox.querySelector("#ssTotalAmt")?.previousElementSibling;
+        if (totSpan) totSpan.innerText = T("Total Amount:", "कुल राशि:");
+        const procBtn = menuBox.querySelector("button[onclick*='proceedToQrPayment']");
+        if (procBtn) procBtn.innerText = `📲 ${T("Proceed to Checkout", "चेकआउट पर आगे बढ़ें")}`;
+      }
+
+      // Localize static divs inside #ssQrPayBox cleanly
+      const directDivs = Array.from(qrBox.children).filter(el => el.tagName === "DIV");
+      if (directDivs[0]) {
+        directDivs[0].innerText = `📲 ${T("Scan & Pay via UPI / Bank QR", "UPI / बैंक QR से पेमेंट करें")}`;
+      }
+      directDivs.forEach(d => {
+        const txt = (d.innerText || "").trim();
+        if (txt.includes("ग्राहक की जानकारी") || txt.includes("Customer Details") || d.id === "ssCustInfoLbl") {
+          d.id = "ssCustInfoLbl";
+          d.innerText = `👤 ${T("Customer Details (Saved automatically after first order)", "ग्राहक की जानकारी (पहली बार डालने पर सेव हो जाएगी)")}`;
+        } else if (txt.includes("पिकअप टाइम") || txt.includes("Pickup Time") || d.id === "ssPickupLbl") {
+          d.id = "ssPickupLbl";
+          d.innerText = `⏱️ ${T("Pickup Time (When will you collect?)", "पिकअप टाइम (कब लेने आएंगे?)")}`;
+        } else if (txt.includes("स्पेशल नोट") || txt.includes("Special Note") || d.id === "ssNoteLbl") {
+          d.id = "ssNoteLbl";
+          d.innerText = `📝 ${T("Special Note (Optional — type or speak)", "स्पेशल नोट (वैकल्पिक — बोलकर या लिखकर)")}`;
+        }
+      });
+
+      // Localize Payment Summary & QR Fallback
+      if (typeof activeSelfServiceMerchant !== "undefined" && activeSelfServiceMerchant) {
+        const total = typeof updateSsTotal === "function" ? updateSsTotal() : 0;
+        const sumEl = document.getElementById("ssPaySummary");
+        if (sumEl) {
+          sumEl.innerText = hi
+            ? `कुल राशि: ₹${total} (${activeSelfServiceMerchant.name})`
+            : `Payable Amount: ₹${total} to ${activeSelfServiceMerchant.name}`;
+        }
+        const qrHolder = document.getElementById("ssQrImgHolder");
+        if (qrHolder && !activeSelfServiceMerchant.qrCodeUrl) {
+          qrHolder.innerHTML = `<div class="box">📲 ${hi
+            ? `₹${total} UPI या काउंटर पर <strong>${activeSelfServiceMerchant.name}</strong> को दें`
+            : `Pay ₹${total} via UPI / counter to <strong>${activeSelfServiceMerchant.name}</strong>`}</div>`;
+        }
+      }
+
+      // Wrap Name & Phone inputs once so we can hide them cleanly when already saved
+      const nameInp = document.getElementById("ssCustNameInp");
+      const phoneInp = document.getElementById("ssCustPhoneInp");
+      if (nameInp && phoneInp && !document.getElementById("ssCustInputsWrap")) {
+        const wrap = document.createElement("div");
+        wrap.id = "ssCustInputsWrap";
+        nameInp.parentNode.insertBefore(wrap, nameInp);
+        wrap.appendChild(nameInp);
+        wrap.appendChild(phoneInp);
+
+        const savedBar = document.createElement("div");
+        savedBar.id = "ssCustSavedBar";
+        savedBar.className = "cust-saved-bar";
+        wrap.parentNode.insertBefore(savedBar, wrap);
+      }
+
+      const savedCust = JSON.parse(localStorage.getItem("swiftcart_cust_profile") || "{}");
+      const hasSavedName = !!(savedCust.name && savedCust.name.trim());
+      if (nameInp && !nameInp.value && hasSavedName) nameInp.value = savedCust.name.trim();
+      if (phoneInp && !phoneInp.value && savedCust.phone) phoneInp.value = savedCust.phone.trim();
+
+      const savedBar = document.getElementById("ssCustSavedBar");
+      const inpWrap = document.getElementById("ssCustInputsWrap");
+      const infoLbl = document.getElementById("ssCustInfoLbl");
+
+      if (hasSavedName && !forceShowCustEditFields) {
+        if (savedBar) {
+          savedBar.style.display = "flex";
+          savedBar.innerHTML = `
+            <div style="font-size:14px;font-weight:800;">👤 ${savedCust.name.trim()}</div>
+            <button type="button" class="cust-edit-mini-btn" onclick="toggleCheckoutCustEdit()">✏️ ${T("Edit", "बदलें")}</button>
+          `;
+        }
+        if (inpWrap) inpWrap.style.display = "none";
+        if (infoLbl) infoLbl.style.display = "none";
+      } else {
+        if (savedBar) {
+          if (hasSavedName) {
+            savedBar.style.display = "flex";
+            savedBar.innerHTML = `
+              <div style="font-size:13px;font-weight:bold;">👤 ${T("Edit Your Details", "अपनी जानकारी बदलें")}</div>
+              <button type="button" class="cust-edit-mini-btn" onclick="toggleCheckoutCustEdit()">✓ ${T("Done", "हो गया")}</button>
+            `;
+          } else {
+            savedBar.style.display = "none";
+          }
+        }
+        if (inpWrap) inpWrap.style.display = "block";
+        if (infoLbl) infoLbl.style.display = "block";
+      }
+
+      // Fix Blank Pickup Time Dropdown (Ensure selectedIndex = 0 if value doesn't match after language switch!)
+      const pSel = document.getElementById("ssPickupTimeSel");
+      if (pSel) {
+        const curVal = pSel.value;
+        pSel.innerHTML = hi
+          ? `
+            <option value="अभी (5-10 मिनट में)">⚡ अभी (5-10 मिनट में)</option>
+            <option value="15 मिनट बाद">⏱️ 15 मिनट बाद</option>
+            <option value="30 मिनट बाद">⏱️ 30 मिनट बाद</option>
+            <option value="45 मिनट बाद">⏱️ 45 मिनट बाद</option>
+            <option value="1 घंटे बाद">⏱️ 1 घंटे बाद</option>
+          `
+          : `
+            <option value="ASAP (5-10 mins)">⚡ ASAP (5-10 mins)</option>
+            <option value="In 15 mins">⏱️ In 15 mins</option>
+            <option value="In 30 mins">⏱️ In 30 mins</option>
+            <option value="In 45 mins">⏱️ In 45 mins</option>
+            <option value="In 1 hour">⏱️ In 1 hour</option>
+          `;
+        const hasMatch = Array.from(pSel.options).some(opt => opt.value === curVal);
+        if (hasMatch) pSel.value = curVal;
+        else pSel.selectedIndex = 0;
+      }
+
+      // Localize Payment Method label & dropdown cleanly
+      const pmLbl = document.getElementById("ssPayModeLbl");
+      if (pmLbl) pmLbl.innerText = `💳 ${T("Payment Method", "पेमेंट तरीका")}`;
+      const pmSel = document.getElementById("ssPayModeSel");
+      if (pmSel) {
+        const curPm = pmSel.value || "Online";
+        pmSel.innerHTML = hi
+          ? `<option value="Online">📲 ऑनलाइन (Online UPI/QR)</option><option value="Cash">💵 कैश (Cash)</option>`
+          : `<option value="Online">📲 Online (UPI/QR)</option><option value="Cash">💵 Cash</option>`;
+        pmSel.value = (curPm === "Cash") ? "Cash" : "Online";
+      }
+
+      const payBtn = qrBox.querySelector("button[onclick*='confirmSelfServiceOrder']");
+      if (payBtn) {
+        payBtn.innerText = `✅ ${T("Confirm Order — Generate POS Slip & PIN", "ऑर्डर पक्का करें — POS रसीद व PIN बनाएँ")}`;
+      }
+    };
+
+    // Hook into proceedToQrPayment, applySwiftDynamicLang & renderCustomerShopsMarketplace
+    const _prevProceedClean = window.proceedToQrPayment;
+    window.proceedToQrPayment = () => {
+      forceShowCustEditFields = false;
+      if (_prevProceedClean) _prevProceedClean();
+      syncCleanCheckoutUI();
+    };
+
+    const _prevOpenSsClean = window.openCustomerSelfService;
+    window.openCustomerSelfService = (merchantId) => {
+      forceShowCustEditFields = false;
+      if (_prevOpenSsClean) _prevOpenSsClean(merchantId);
+      setTimeout(syncCleanCheckoutUI, 30);
+    };
+
+    const _prevApplyLangClean = window.applySwiftDynamicLang;
+    window.applySwiftDynamicLang = () => {
+      if (_prevApplyLangClean) _prevApplyLangClean();
+      localizeShopCatGrid();
+      syncCleanCheckoutUI();
+      if (document.getElementById("customerOrdersActivityModal")?.style.display === "block") {
+        renderCustomerOrdersModal();
+      }
+    };
+
+    const _prevRenderShopsClean = window.renderCustomerShopsMarketplace;
+    window.renderCustomerShopsMarketplace = () => {
+      localizeShopCatGrid();
+      if (_prevRenderShopsClean) _prevRenderShopsClean();
+      const box = document.getElementById("customerOrdersBanner");
+      if (box) box.innerHTML = "";
+      updateShopsOrdersBadge();
+    };
+
+    setInterval(updateShopsOrdersBadge, 2000);
+    setTimeout(() => {
+      localizeShopCatGrid();
+      syncCleanCheckoutUI();
+      updateShopsOrdersBadge();
+      if (typeof renderSwiftTopHeader === "function") {
+        renderSwiftTopHeader(typeof getActuallyVisibleTab === "function" ? getActuallyVisibleTab() : "home");
+      }
+    }, 850);
+
     // Initialize everything cleanly
     applyLang();
     loadProfileUI();
@@ -12088,5 +12580,19 @@
   </div>
   <!-- LIVE ORDER & CUSTOMER READY BANNER -->
   <div id="swiftLiveOrderToast"></div>
+  <!-- CUSTOMER MY ORDERS / ACTIVITY MODAL -->
+  <div id="customerOrdersActivityModal" class="full-page-modal" style="z-index:9972;">
+    <div style="max-width:480px;margin:auto;">
+      <div class="admin-top-bar">
+        <strong id="myOrdModalTitle" style="font-size:17px;">🧾 My Orders</strong>
+        <button type="button" id="myOrdModalCloseBtn" onclick="closeCustomerOrdersModal()" style="width:auto;margin:0;padding:6px 12px;background:#334155;color:#fff;border-radius:8px;font-size:12px;">✖ Close</button>
+      </div>
+      <div class="my-ord-tabs">
+        <button type="button" id="myOrdTabActive" class="my-ord-tab-btn active" onclick="switchMyOrdersTab('active')">⏳ Active (0)</button>
+        <button type="button" id="myOrdTabClosed" class="my-ord-tab-btn" onclick="switchMyOrdersTab('closed')">✅ Closed (0)</button>
+      </div>
+      <div id="myOrdersListSlot"></div>
+    </div>
+  </div>
 </body>
 </html>
