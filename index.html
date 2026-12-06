@@ -1259,6 +1259,134 @@
       font-size: 12px;
     }
 
+  
+    /* === PHASE 5 PATCH CSS (MOBILE ADMIN COMMAND CENTER & 4-STEP STRIKES) === */
+    .admin-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.28);
+    }
+    .admin-main-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+    .admin-tab-btn {
+      padding: 8px 3px !important;
+      margin: 0 !important;
+      font-size: 11px !important;
+      font-weight: bold !important;
+      border-radius: 8px !important;
+      background: #e2e8f0 !important;
+      color: #1e293b !important;
+      border: none !important;
+    }
+    body.dark-mode .admin-tab-btn {
+      background: #334155 !important;
+      color: #e2e8f0 !important;
+    }
+    .admin-tab-btn.active {
+      background: #2563eb !important;
+      color: #ffffff !important;
+    }
+    .admin-stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .admin-stat-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+      cursor: pointer;
+    }
+    body.dark-mode .admin-stat-card {
+      background: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f8fafc !important;
+    }
+    .admin-stat-num {
+      font-size: 22px;
+      font-weight: 900;
+      color: #2563eb;
+      line-height: 1.2;
+    }
+    body.dark-mode .admin-stat-num {
+      color: #60a5fa !important;
+    }
+    .admin-filter-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+    .admin-pill {
+      width: auto !important;
+      margin: 0 !important;
+      padding: 6px 11px !important;
+      border-radius: 20px !important;
+      font-size: 11px !important;
+      font-weight: bold;
+      white-space: nowrap;
+      background: #e2e8f0 !important;
+      color: #1e293b !important;
+    }
+    body.dark-mode .admin-pill {
+      background: #334155 !important;
+      color: #e2e8f0 !important;
+    }
+    .admin-pill.active {
+      background: #2563eb !important;
+      color: #ffffff !important;
+    }
+    .fb-console-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      padding: 6px 0;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.35);
+      word-break: break-word;
+    }
+    .fb-console-row:last-child {
+      border-bottom: none;
+    }
+    .strike-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .strike-ok { background: rgba(22, 163, 74, 0.16); color: #16a34a; }
+    .strike-warn { background: rgba(245, 158, 11, 0.2); color: #d97706; }
+    .strike-ban { background: rgba(239, 68, 68, 0.2); color: #dc2626; }
+    .reason-pick-btn {
+      width: 100%;
+      margin: 0 0 8px 0 !important;
+      padding: 10px 12px !important;
+      text-align: left;
+      border-radius: 8px !important;
+      background: #fee2e2 !important;
+      color: #991b1b !important;
+      border: 1px solid #fca5a5 !important;
+      font-size: 13px !important;
+      font-weight: bold;
+    }
+    body.dark-mode .reason-pick-btn {
+      background: rgba(239, 68, 68, 0.22) !important;
+      color: #fecaca !important;
+      border-color: #ef4444 !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -1497,7 +1625,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, doc, getDoc, updateDoc, deleteDoc, setDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, doc, getDoc, getDocs, updateDoc, deleteDoc, setDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDuBvnE7rfToXVqXa71hcTCaN9xVehcviY",
@@ -5463,7 +5591,7 @@
 
     // === FINAL MASTER SWIFTCART SYSTEM ===
     const SWIFTCART_FB_VER = "10.12.0";
-    const ADMIN_PASS = "admin123";
+    const ADMIN_PASS = "123456";
     let brandTapCount = 0;
     let brandTapTimer = null;
     let selectedShopCategory = "All";
@@ -8590,6 +8718,717 @@
       renderSwiftAlertsInFriends();
     }, 900);
 
+
+    // === PHASE 5 MASTER PATCH JS (MOBILE ADMIN COMMAND CENTER, AREA MONITOR & 4-STEP STRIKES) ===
+    const ADMIN_DEFAULT_PIN = "123456";
+    const ADMIN_FEED_BATCH = 30;
+    let adminActiveTab = "dashboard"; // dashboard | feed | directory | reports
+    let adminFeedFilter = "all";      // all | videos | stories | reported
+    let adminFeedLimit = ADMIN_FEED_BATCH;
+    let adminDirFilter = "users";     // users | shops
+    let adminAuthAccounts = [];
+    let adminReportsList = [];
+    let adminPendingAction = null;
+    let detectedAreaName = localStorage.getItem("swiftcart_area_name") || "";
+
+    // 1) Automatic Area / City Detection from GPS (Saved to User & Merchant docs for Crowd Monitoring)
+    async function detectAndSyncUserArea() {
+      if (!myLat || !myLng) return;
+      if (!detectedAreaName) {
+        try {
+          const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${myLat}&longitude=${myLng}&localityLanguage=en`);
+          const j = await r.json();
+          const area = [j.locality || j.city || "", j.principalSubdivision || ""].filter(Boolean).join(", ");
+          detectedAreaName = area || `${myLat.toFixed(2)}, ${myLng.toFixed(2)}`;
+          localStorage.setItem("swiftcart_area_name", detectedAreaName);
+        } catch (e) {
+          detectedAreaName = `${myLat.toFixed(2)}, ${myLng.toFixed(2)}`;
+        }
+      }
+      try {
+        const em = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.email || "") : "";
+        const custProf = JSON.parse(localStorage.getItem("swiftcart_cust_profile") || "{}");
+        const existingU = allUsersMap[deviceId] || {};
+        await setDoc(doc(db, "users", deviceId), {
+          deviceId,
+          name: userProfile.name || existingU.name || "SwiftCart User",
+          email: em || existingU.email || "",
+          phone: custProf.phone || existingU.phone || "",
+          areaName: detectedAreaName,
+          lat: myLat,
+          lng: myLng,
+          createdAt: existingU.createdAt || Date.now(),
+          lastSeenAt: Date.now()
+        }, { merge: true });
+      } catch (e) {}
+    }
+
+    setTimeout(() => {
+      if (myLat && myLng) detectAndSyncUserArea();
+    }, 2500);
+    setInterval(() => {
+      if (myLat && myLng && !detectedAreaName) detectAndSyncUserArea();
+    }, 8000);
+
+    // Block sending private messages to non-friends during Social Mute / Suspension (Business/Shop inquiries stay open!)
+    const _prevSendPrivateMsgP5 = window.sendPrivateMsg;
+    window.sendPrivateMsg = async () => {
+      const info = typeof getMySocialRestrictionInfo === "function" ? getMySocialRestrictionInfo() : { blocked: false };
+      if (info.blocked) {
+        const isBizPeer = typeof businessChatPeers !== "undefined" && Array.isArray(businessChatPeers) && businessChatPeers.includes(activeChatPeerId);
+        const isMerchantPeer = allMerchantsList.some(m => m.merchantId === activeChatPeerId);
+        const isAcceptedFr = (typeof allFriendDocs !== "undefined" && allFriendDocs.some(f => f.status === "accepted" && ((f.fromId === deviceId && f.toId === activeChatPeerId) || (f.toId === deviceId && f.fromId === activeChatPeerId))))
+          || (typeof allFriendReqs !== "undefined" && allFriendReqs.some(r => r.status === "accepted" && ((r.fromId === deviceId && r.toId === activeChatPeerId) || (r.toId === deviceId && r.fromId === activeChatPeerId))));
+        if (!isBizPeer && !isMerchantPeer && !isAcceptedFr) {
+          return alert(info.text);
+        }
+      }
+      if (_prevSendPrivateMsgP5) return _prevSendPrivateMsgP5();
+    };
+
+    // 2) Override 5-Tap Brand Trigger to use default PIN 123456
+    window.handleSwiftBrandTap = () => {
+      brandTapCount++;
+      clearTimeout(brandTapTimer);
+      brandTapTimer = setTimeout(() => { brandTapCount = 0; }, 2500);
+      if (brandTapCount >= 5) {
+        brandTapCount = 0;
+        const pass = prompt("🔐 Admin Panel Password डालें (Default: 123456):");
+        if (pass === ADMIN_DEFAULT_PIN) openSwiftAdminPanel();
+        else if (pass !== null) alert("❌ गलत पासवर्ड।");
+      }
+    };
+
+    // 3) Automatic 4-Step Escalating Strike Engine (3 Warnings -> 7d -> 1m -> 2m -> Permanent Suspend; Shopping Stays ON!)
+    window.applyAdminWarningStrike = async (targetDeviceId, reason, contentLabel = "") => {
+      if (!targetDeviceId) return;
+      let cur = allUsersMap[targetDeviceId] || {};
+      try {
+        const snap = await getDoc(doc(db, "users", targetDeviceId));
+        if (snap.exists()) cur = snap.data();
+      } catch (e) {}
+
+      let warnCount = (cur.warningsCount || 0) + 1;
+      let strikeStep = cur.strikeLevel || 0;
+      let muteUntil = cur.socialMuteUntil || 0;
+      let isSuspended = !!cur.isSuspended;
+      let alertMsg = "";
+
+      const prefix = contentLabel ? `${contentLabel} (${reason}) के कारण हटाया गया। ` : `नियम उल्लंघन (${reason}) की चेतावनी। `;
+
+      if (warnCount >= 3) {
+        warnCount = 0;
+        strikeStep += 1;
+        const now = Date.now();
+        if (strikeStep === 1) {
+          muteUntil = now + (7 * 86400000);
+          alertMsg = `${prefix}लगातार 3 वार्निंग पूरी होने पर आपका पोस्ट, कमेंट और अनजान मैसेज 7 दिन के लिए बंद कर दिया गया है। (दुकानों से खरीदारी चालू रहेगी।)`;
+        } else if (strikeStep === 2) {
+          muteUntil = now + (30 * 86400000);
+          alertMsg = `${prefix}दूसरी बार 3 वार्निंग पूरी होने पर आपका पोस्ट, कमेंट और अनजान मैसेज 1 महीने (30 दिन) के लिए बंद कर दिया गया है। (खरीदारी चालू रहेगी।)`;
+        } else if (strikeStep === 3) {
+          muteUntil = now + (60 * 86400000);
+          alertMsg = `${prefix}तीसरी बार 3 वार्निंग पूरी होने पर आपका पोस्ट, कमेंट और अनजान मैसेज 2 महीने (60 दिन) के लिए बंद कर दिया गया है। अगली बार अकाउंट सस्पेंड हो जाएगा।`;
+        } else {
+          strikeStep = 4;
+          isSuspended = true;
+          muteUntil = 0;
+          alertMsg = `${prefix}चौथी सीढ़ी पर नियम तोड़ने के कारण आपका अकाउंट और Device ID सोशल गतिविधियों के लिए हमेशा के लिए सस्पेंड कर दिया गया है। (खरीदारी चालू रहेगी।)`;
+        }
+      } else {
+        alertMsg = `${prefix}यह आपकी वार्निंग ${warnCount}/3 है। 3 वार्निंग होते ही पोस्ट, कमेंट व अनजान मैसेज पर रोक लग जाएगी।`;
+      }
+
+      const history = Array.isArray(cur.strikeHistory) ? cur.strikeHistory.slice(-14) : [];
+      history.push({ reason, at: Date.now(), stepAfter: strikeStep, warnAfter: warnCount });
+
+      await setDoc(doc(db, "users", targetDeviceId), {
+        deviceId: targetDeviceId,
+        warningsCount: warnCount,
+        strikeLevel: strikeStep,
+        socialMuteUntil: muteUntil,
+        isSuspended,
+        strikeHistory: history,
+        updatedAt: Date.now()
+      }, { merge: true });
+
+      if (typeof sendSwiftAlertToUser === "function") {
+        await sendSwiftAlertToUser(targetDeviceId, "🛡️ SwiftCart Alert", alertMsg, isSuspended ? "critical" : "warning");
+      }
+    };
+
+    window.adminUnblockOrForgiveUser = async (targetDeviceId) => {
+      if (!targetDeviceId || !confirm("क्या इस यूज़र को Unblock / माफ़ करना चाहते हैं?")) return;
+      await setDoc(doc(db, "users", targetDeviceId), {
+        warningsCount: 0,
+        strikeLevel: 0,
+        socialMuteUntil: 0,
+        isSuspended: false,
+        updatedAt: Date.now()
+      }, { merge: true });
+      if (typeof sendSwiftAlertToUser === "function") {
+        await sendSwiftAlertToUser(targetDeviceId, "✅ SwiftCart एडमिन सूचना", "एडमिन द्वारा आपका अकाउंट फिर से अनब्लॉक कर दिया गया है। कृपया नियमों का पालन करें।", "info");
+      }
+      alert("✅ यूज़र को अनब्लॉक / माफ़ कर दिया गया है।");
+      openAdminUserCard(targetDeviceId);
+    };
+
+    window.adminDirectSuspendUser = async (targetDeviceId, suspendFlag) => {
+      if (!targetDeviceId) return;
+      const msg = suspendFlag ? "क्या इस यूज़र को तुरंत सस्पेंड करना है?" : "क्या इस यूज़र का सस्पेंशन हटाना है?";
+      if (!confirm(msg)) return;
+      await setDoc(doc(db, "users", targetDeviceId), {
+        isSuspended: suspendFlag,
+        strikeLevel: suspendFlag ? 4 : 0,
+        socialMuteUntil: 0,
+        updatedAt: Date.now()
+      }, { merge: true });
+      if (typeof sendSwiftAlertToUser === "function") {
+        await sendSwiftAlertToUser(
+          targetDeviceId,
+          suspendFlag ? "🚫 SwiftCart अकाउंट सस्पेंड" : "✅ SwiftCart अकाउंट चालू",
+          suspendFlag
+            ? "एडमिन द्वारा आपका अकाउंट व Device ID सोशल पोस्ट/कमेंट के लिए सस्पेंड कर दिया गया है। (खरीदारी चालू है।)"
+            : "एडमिन द्वारा आपका सस्पेंशन हटा दिया गया है।",
+          suspendFlag ? "critical" : "info"
+        );
+      }
+      openAdminUserCard(targetDeviceId);
+    };
+
+    // 4) Admin Preset Reason Picker (Delete Post / Delete Story / Send Warning)
+    window.openAdminReasonModal = (actionType, refId, targetDeviceId, targetName, reportId = "") => {
+      adminPendingAction = { actionType, refId, targetDeviceId, targetName, reportId };
+      const titleEl = document.getElementById("adminReasonTitle");
+      if (titleEl) {
+        if (actionType === "delete_post") titleEl.innerText = `🗑️ पोस्ट डिलीट करें + अलर्ट (${targetName || "User"})`;
+        else if (actionType === "delete_story") titleEl.innerText = `🗑️ स्टोरी डिलीट करें + अलर्ट (${targetName || "User"})`;
+        else titleEl.innerText = `⚠️ वार्निंग भेजें (${targetName || "User"})`;
+      }
+      document.getElementById("adminDeleteReasonModal").style.display = "flex";
+    };
+
+    window.closeAdminReasonModal = () => {
+      adminPendingAction = null;
+      document.getElementById("adminDeleteReasonModal").style.display = "none";
+    };
+
+    window.executeAdminActionWithReason = async (reason) => {
+      if (!adminPendingAction) return;
+      const { actionType, refId, targetDeviceId, reportId } = adminPendingAction;
+      closeAdminReasonModal();
+
+      if (actionType === "delete_post" && refId) {
+        await deleteDoc(doc(db, "posts", refId));
+        await applyAdminWarningStrike(targetDeviceId, reason, "आपकी पोस्ट/वीडियो");
+      } else if (actionType === "delete_story" && refId) {
+        await deleteDoc(doc(db, "stories", refId));
+        await applyAdminWarningStrike(targetDeviceId, reason, "आपकी स्टोरी");
+      } else if (actionType === "warn_only" && targetDeviceId) {
+        await applyAdminWarningStrike(targetDeviceId, reason, "");
+      }
+
+      if (reportId) {
+        try { await updateDoc(doc(db, "reports", reportId), { status: "resolved", resolvedReason: reason, resolvedAt: Date.now() }); } catch (e) {}
+      }
+
+      await refreshAdminFreshData();
+      renderSwiftAdminPanel();
+      if (document.getElementById("adminUserCardModal")?.style.display === "block" && targetDeviceId) {
+        openAdminUserCard(targetDeviceId);
+      }
+      alert("✅ कार्रवाई पूरी हुई और यूज़र को SwiftCart Alert भेज दिया गया!");
+    };
+
+    window.adminDismissReport = async (reportId) => {
+      if (!reportId) return;
+      await updateDoc(doc(db, "reports", reportId), { status: "dismissed", resolvedAt: Date.now() });
+      await refreshAdminFreshData();
+      renderSwiftAdminPanel();
+    };
+
+    // 5) Fetch Auth Accounts & Reports on demand when Admin opens Command Center (Zero extra reads for normal users)
+    async function refreshAdminFreshData() {
+      try {
+        const [authSnap, repSnap] = await Promise.all([
+          getDocs(collection(db, "auth_accounts")),
+          getDocs(collection(db, "reports"))
+        ]);
+        adminAuthAccounts = authSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        adminReportsList = repSnap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      } catch (e) {}
+    }
+
+    // Helper: Collect merged user profiles across users + auth_accounts + posts + merchants
+    function getAllMergedUsersList() {
+      const map = new Map();
+      const ensure = (id) => {
+        if (!id) return null;
+        if (!map.has(id)) {
+          map.set(id, {
+            deviceId: id,
+            name: "Local User",
+            email: "",
+            phone: "",
+            areaName: "",
+            createdAt: 0,
+            warningsCount: 0,
+            strikeLevel: 0,
+            socialMuteUntil: 0,
+            isSuspended: false,
+            shop: null
+          });
+        }
+        return map.get(id);
+      };
+
+      Object.entries(allUsersMap || {}).forEach(([id, u]) => {
+        const rec = ensure(id);
+        if (!rec) return;
+        Object.assign(rec, u, { deviceId: id });
+      });
+
+      adminAuthAccounts.forEach(a => {
+        const id = a.deviceId || a.uid;
+        const rec = ensure(id);
+        if (!rec) return;
+        if (a.name && rec.name === "Local User") rec.name = a.name;
+        if (a.email) rec.email = a.email;
+        if (a.createdAt && (!rec.createdAt || a.createdAt < rec.createdAt)) rec.createdAt = a.createdAt;
+      });
+
+      allMerchantsList.forEach(m => {
+        const rec = ensure(m.merchantId);
+        if (!rec) return;
+        rec.shop = m;
+        if (m.name && rec.name === "Local User") rec.name = m.name;
+        if (m.updatedAt && !rec.createdAt) rec.createdAt = m.updatedAt;
+      });
+
+      allPosts.forEach(p => {
+        const rec = ensure(p.deviceId);
+        if (!rec) return;
+        if (p.name && rec.name === "Local User") rec.name = p.name;
+        if (p.createdAt && (!rec.createdAt || p.createdAt < rec.createdAt)) rec.createdAt = p.createdAt;
+      });
+
+      Object.entries(allCustomerTrustMap || {}).forEach(([id, c]) => {
+        const rec = ensure(id);
+        if (!rec) return;
+        if (c.phone && !rec.phone) rec.phone = c.phone;
+        rec.trust = c;
+      });
+
+      return Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    }
+
+    function getUserStrikeBadgeHtml(u) {
+      if (u.isSuspended) return `<span class="strike-pill strike-ban">🚫 Suspended</span>`;
+      if (u.socialMuteUntil && Date.now() < u.socialMuteUntil) {
+        const days = Math.max(1, Math.ceil((u.socialMuteUntil - Date.now()) / 86400000));
+        return `<span class="strike-pill strike-ban">⏳ Mute (${days}d • Step ${u.strikeLevel || 1})</span>`;
+      }
+      if ((u.warningsCount || 0) > 0) {
+        return `<span class="strike-pill strike-warn">⚠️ Warn ${u.warningsCount}/3</span>`;
+      }
+      return `<span class="strike-pill strike-ok">✅ Clean</span>`;
+    }
+
+    // 6) Firebase Console-Style User Detail Card
+    window.openAdminUserCard = (targetDeviceId) => {
+      if (!targetDeviceId) return;
+      const allU = getAllMergedUsersList();
+      const u = allU.find(x => x.deviceId === targetDeviceId) || { deviceId: targetDeviceId, name: "User" };
+      const uPosts = allPosts.filter(p => p.deviceId === targetDeviceId);
+      const uReports = adminReportsList.filter(r => r.targetDeviceId === targetDeviceId);
+      const uOrders = allSelfServiceOrders.filter(o => o.customerId === targetDeviceId);
+      const lastOrderPhone = (uOrders.find(o => o.customerPhone) || {}).customerPhone || "";
+      const phone = u.phone || lastOrderPhone || "नहीं जुड़ा";
+      const shop = u.shop || allMerchantsList.find(m => m.merchantId === targetDeviceId);
+      const safeName = (u.name || "User").replace(/'/g, "");
+      const joinedStr = u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN") : "उपलब्ध नहीं";
+
+      const body = document.getElementById("adminUserCardBody");
+      if (!body) return;
+      body.innerHTML = `
+        <div class="box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:17px;">${u.name || "Local User"}</strong>
+            ${getUserStrikeBadgeHtml(u)}
+          </div>
+          <div class="fb-console-row"><span>Device ID:</span><strong>${u.deviceId}</strong></div>
+          <div class="fb-console-row"><span>Email:</span><strong>${u.email || "नहीं जुड़ा"}</strong></div>
+          <div class="fb-console-row"><span>मोबाइल नंबर:</span><strong>${phone}</strong></div>
+          <div class="fb-console-row"><span>एरिया / लोकेशन:</span><strong>${u.areaName || (u.lives || "GPS क्षेत्र")}</strong></div>
+          <div class="fb-console-row"><span>जुड़ने की तारीख:</span><strong>${joinedStr}</strong></div>
+          <div class="fb-console-row"><span>दुकान / रोल:</span><strong>${shop ? `${shop.name} (${shop.reachMode === "all_india_wholesaler" ? "Wholesaler" : (shop.bizMode === "hotel_selfservice" ? "Hotel Self-Service" : "Local Shop")})` : "सामान्य यूज़र"}</strong></div>
+          <div class="fb-console-row"><span>स्ट्राइक स्टेटस:</span><strong>वार्निंग ${u.warningsCount || 0}/3 • सीढ़ी ${u.strikeLevel || 0}/4</strong></div>
+          <div class="fb-console-row"><span>कुल पोस्ट / शिकायतें:</span><strong>${uPosts.length} पोस्ट • ${uReports.length} रिपोर्ट</strong></div>
+          ${u.trust && (u.trust.flaggedShops || []).length > 0 ? `<div class="fb-console-row"><span>फेक ऑर्डर रिपोर्ट:</span><strong style="color:#dc2626;">${u.trust.flaggedShops.length} दुकानें ${u.trust.screenshotRequired ? "(स्क्रीनशॉट शर्त ON)" : ""}</strong></div>` : ""}
+        </div>
+
+        <div class="box">
+          <div style="font-weight:bold;font-size:13px;margin-bottom:8px;">⚡ एडमिन कंट्रोल एक्शन</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <button type="button" onclick="openAdminReasonModal('warn_only', '', '${u.deviceId}', '${safeName}')" style="margin:0;padding:9px;background:#f59e0b;color:#fff;font-weight:bold;border-radius:8px;font-size:12px;">⚠️ वार्निंग भेजें</button>
+            <button type="button" onclick="adminUnblockOrForgiveUser('${u.deviceId}')" style="margin:0;padding:9px;background:#16a34a;color:#fff;font-weight:bold;border-radius:8px;font-size:12px;">✅ Unblock / माफ़ करें</button>
+          </div>
+          <button type="button" onclick="adminDirectSuspendUser('${u.deviceId}', ${!u.isSuspended})" style="margin:0 0 8px 0;padding:9px;background:${u.isSuspended ? "#2563eb" : "#ef4444"};color:#fff;font-weight:bold;border-radius:8px;font-size:12px;">
+            ${u.isSuspended ? "🔓 सस्पेंशन हटाएँ (Activate)" : "🚫 तुरंत सस्पेंड करें (Block Social)"}
+          </button>
+          ${shop && shop.reachMode === "all_india_wholesaler" ? `
+            <button type="button" onclick="adminToggleWholesaler('${shop.merchantId}', ${!shop.wholesalerBlocked})" style="margin:0;padding:9px;background:${shop.wholesalerBlocked ? "#16a34a" : "#dc2626"};color:#fff;font-weight:bold;border-radius:8px;font-size:12px;">
+              ${shop.wholesalerBlocked ? "✅ होलसेलर Approve करें" : "🚫 होलसेलर Block करें"}
+            </button>
+          ` : ""}
+        </div>
+
+        <div style="font-weight:bold;font-size:13px;margin:8px 0 6px 0;">📝 इस यूज़र के ताज़ा पोस्ट (${uPosts.length})</div>
+        ${uPosts.slice(0, 10).map(p => `
+          <div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="font-size:12px;flex:1;">
+              ${p.videoUrl ? "🎬 " : (p.imageUrl ? "📷 " : "")}${(p.text || "मीडिया पोस्ट").slice(0, 60)}
+              <div style="font-size:10px;opacity:0.7;">${new Date(p.createdAt || 0).toLocaleString("en-IN")}</div>
+            </div>
+            <button type="button" onclick="openAdminReasonModal('delete_post', '${p.id}', '${u.deviceId}', '${safeName}')" style="width:auto;margin:0;padding:5px 8px;background:#ef4444;color:#fff;border-radius:6px;font-size:11px;">🗑️ Delete</button>
+          </div>
+        `).join("") || `<div class="box" style="font-size:12px;">कोई पोस्ट नहीं है।</div>`}
+      `;
+
+      document.getElementById("adminUserCardModal").style.display = "block";
+      pushSubScreenState("adminuser");
+    };
+
+    window.closeAdminUserCard = () => {
+      document.getElementById("adminUserCardModal").style.display = "none";
+    };
+
+    // 7) Mobile Admin Command Center Main Renderer (4 Tabs)
+    window.switchAdminTab = (tab) => {
+      adminActiveTab = tab;
+      adminFeedLimit = ADMIN_FEED_BATCH;
+      renderSwiftAdminPanel();
+    };
+
+    window.setAdminFeedFilter = (f) => {
+      adminFeedFilter = f;
+      adminFeedLimit = ADMIN_FEED_BATCH;
+      renderSwiftAdminPanel();
+    };
+
+    window.loadMoreAdminFeed = () => {
+      adminFeedLimit += ADMIN_FEED_BATCH;
+      renderSwiftAdminPanel();
+    };
+
+    window.setAdminDirFilter = (d) => {
+      adminDirFilter = d;
+      renderSwiftAdminPanel();
+    };
+
+    window.openSwiftAdminPanel = async () => {
+      const modal = document.getElementById("swiftAdminModal");
+      if (!modal) return;
+      modal.style.display = "block";
+      setBottomBarVisible(false);
+      pushSubScreenState("admin");
+      modal.innerHTML = `<div class="box" style="text-align:center;margin-top:30px;">⏳ एडमिन डैशबोर्ड लोड हो रहा है...</div>`;
+      await refreshAdminFreshData();
+      renderSwiftAdminPanel();
+    };
+
+    window.closeSwiftAdminPanel = () => {
+      const modal = document.getElementById("swiftAdminModal");
+      if (modal) modal.style.display = "none";
+      setBottomBarVisible(true);
+    };
+
+    window.renderSwiftAdminPanel = () => {
+      const modal = document.getElementById("swiftAdminModal");
+      if (!modal) return;
+
+      const todayStart = new Date().setHours(0, 0, 0, 0);
+      const usersList = getAllMergedUsersList();
+      const todayUsers = usersList.filter(u => (u.createdAt || 0) >= todayStart).length;
+
+      const hotelCount = allMerchantsList.filter(m => m.bizMode === "hotel_selfservice").length;
+      const localShopCount = allMerchantsList.filter(m => m.bizMode !== "hotel_selfservice" && m.reachMode !== "all_india_wholesaler").length;
+      const wholesaleList = allMerchantsList.filter(m => m.reachMode === "all_india_wholesaler");
+
+      const todayOrders = allSelfServiceOrders.filter(o => (o.createdAt || 0) >= todayStart).length;
+      const videoPostCount = allPosts.filter(p => !!p.videoUrl).length;
+      const videoStoryCount = allStories.filter(st => !!st.videoUrl).length;
+      const totalVideos = videoPostCount + videoStoryCount;
+      const openReports = adminReportsList.filter(r => r.status === "open");
+
+      let bodyHtml = "";
+
+      if (adminActiveTab === "dashboard") {
+        // Compute Crowd / Area breakdown
+        const areaStats = {};
+        const touchArea = (name) => {
+          const k = (name || "अन्य / GPS क्षेत्र").trim() || "अन्य / GPS क्षेत्र";
+          if (!areaStats[k]) areaStats[k] = { users: 0, shops: 0, posts: 0 };
+          return areaStats[k];
+        };
+        usersList.forEach(u => { touchArea(u.areaName || u.lives).users++; });
+        allMerchantsList.forEach(m => {
+          const owner = allUsersMap[m.merchantId] || {};
+          touchArea(owner.areaName || owner.lives).shops++;
+        });
+        allPosts.forEach(p => {
+          const owner = allUsersMap[p.deviceId] || {};
+          touchArea(p.areaName || owner.areaName || owner.lives).posts++;
+        });
+        const areaRows = Object.entries(areaStats)
+          .sort((a, b) => (b[1].users + b[1].posts) - (a[1].users + a[1].posts))
+          .slice(0, 12);
+
+        bodyHtml = `
+          <div class="admin-stat-grid">
+            <div class="admin-stat-card" onclick="adminDirFilter='users';switchAdminTab('directory')">
+              <div class="admin-stat-num">${usersList.length}</div>
+              <div style="font-size:12px;font-weight:bold;">👥 कुल यूज़र</div>
+              <div style="font-size:11px;color:#16a34a;">आज नए: +${todayUsers}</div>
+            </div>
+            <div class="admin-stat-card" onclick="adminDirFilter='shops';switchAdminTab('directory')">
+              <div class="admin-stat-num">${allMerchantsList.length}</div>
+              <div style="font-size:12px;font-weight:bold;">🏪 कुल दुकानदार</div>
+              <div style="font-size:10px;opacity:0.82;">होटल ${hotelCount} • लोकल ${localShopCount} • थोक ${wholesaleList.length}</div>
+            </div>
+            <div class="admin-stat-card">
+              <div class="admin-stat-num">${allSelfServiceOrders.length}</div>
+              <div style="font-size:12px;font-weight:bold;">🧾 कुल ऑर्डर</div>
+              <div style="font-size:11px;color:#16a34a;">आज: +${todayOrders}</div>
+            </div>
+            <div class="admin-stat-card" onclick="adminFeedFilter='videos';switchAdminTab('feed')">
+              <div class="admin-stat-num" style="color:#d97706;">${totalVideos}</div>
+              <div style="font-size:12px;font-weight:bold;">🎬 कुल वीडियो (कोटा)</div>
+              <div style="font-size:10px;opacity:0.82;">पोस्ट ${videoPostCount} • स्टोरी ${videoStoryCount}</div>
+            </div>
+          </div>
+
+          <div class="box" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;border-left:4px solid ${openReports.length > 0 ? "#ef4444" : "#16a34a"};" onclick="switchAdminTab('reports')">
+            <div>
+              <strong style="font-size:14px;">🚩 पेंडिंग रिपोर्ट व होलसेलर</strong>
+              <div style="font-size:11px;opacity:0.8;">${openReports.length} खुली रिपोर्ट • ${wholesaleList.length} ऑल-इंडिया होलसेलर</div>
+            </div>
+            <span style="background:${openReports.length > 0 ? "#ef4444" : "#16a34a"};color:#fff;padding:5px 10px;border-radius:8px;font-size:11px;font-weight:bold;">खोलें ➔</span>
+          </div>
+
+          <div class="box">
+            <div style="font-weight:bold;font-size:14px;margin-bottom:8px;">📍 एरिया व क्राउड मॉनिटरिंग (जगह के हिसाब से)</div>
+            ${areaRows.map(([area, st]) => `
+              <div class="fb-console-row">
+                <strong>📍 ${area}</strong>
+                <span>👥 ${st.users} • 🏪 ${st.shops} • 📝 ${st.posts}</span>
+              </div>
+            `).join("") || `<div style="font-size:12px;">अभी लोकेशन डेटा जमा हो रहा है।</div>`}
+          </div>
+        `;
+      } else if (adminActiveTab === "feed") {
+        const reportedPostIds = new Set(adminReportsList.filter(r => r.kind === "post").map(r => r.refId));
+        let feedHtml = "";
+
+        if (adminFeedFilter === "stories") {
+          const validSt = allStories.slice(0, adminFeedLimit);
+          feedHtml = validSt.length === 0
+            ? `<div class="box">कोई स्टोरी उपलब्ध नहीं है।</div>`
+            : validSt.map(st => {
+              const safeN = (st.name || "User").replace(/'/g, "");
+              const vId = "admStVid_" + st.id;
+              return `
+                <div class="box">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                    <strong class="user-link" onclick="openAdminUserCard('${st.deviceId || ""}')">👤 ${st.name || "User"}</strong>
+                    <span style="font-size:10px;opacity:0.75;">${new Date(st.createdAt || 0).toLocaleString("en-IN")}</span>
+                  </div>
+                  ${st.caption ? `<div style="font-size:13px;margin-bottom:6px;">${st.caption}</div>` : ""}
+                  ${st.videoUrl ? `
+                    <div class="tap-video-box" id="${vId}" onclick="playTapVideo('${vId}', '${st.videoUrl}')">
+                      ${st.thumbUrl ? `<img src="${st.thumbUrl}" class="tap-video-poster">` : `<div style="height:170px;"></div>`}
+                      <div class="tap-play-overlay"><div class="tap-play-circle">▶</div><div style="font-size:11px;margin-top:4px;">Tap to Play Story Video</div></div>
+                    </div>
+                  ` : (st.imageUrl ? `<img src="${st.imageUrl}" class="post-img" loading="lazy">` : "")}
+                  <div style="display:flex;gap:6px;margin-top:8px;">
+                    <button type="button" onclick="openAdminUserCard('${st.deviceId || ""}')" style="flex:1;margin:0;padding:7px;background:#334155;color:#fff;border-radius:8px;font-size:12px;">👤 यूज़र कार्ड</button>
+                    <button type="button" onclick="openAdminReasonModal('delete_story', '${st.id}', '${st.deviceId || ""}', '${safeN}')" style="flex:1;margin:0;padding:7px;background:#ef4444;color:#fff;border-radius:8px;font-size:12px;">🗑️ Delete + Alert</button>
+                  </div>
+                </div>
+              `;
+            }).join("");
+        } else {
+          let list = allPosts.slice();
+          if (adminFeedFilter === "videos") list = list.filter(p => !!p.videoUrl);
+          else if (adminFeedFilter === "reported") list = list.filter(p => reportedPostIds.has(p.id));
+
+          const sliced = list.slice(0, adminFeedLimit);
+          feedHtml = sliced.length === 0
+            ? `<div class="box">इस फिल्टर में कोई पोस्ट नहीं मिला।</div>`
+            : sliced.map(p => {
+              const safeN = (p.name || "User").replace(/'/g, "");
+              const uInfo = allUsersMap[p.deviceId] || {};
+              const area = p.areaName || uInfo.areaName || "GPS क्षेत्र";
+              const vId = "admPostVid_" + p.id;
+              return `
+                <div class="box" style="${reportedPostIds.has(p.id) ? "border:2px solid #ef4444;" : ""}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                    <strong class="user-link" onclick="openAdminUserCard('${p.deviceId || ""}')">👤 ${p.name || "User"} <span class="badge">${p.type || "Post"}</span></strong>
+                    <span style="font-size:10px;opacity:0.75;">📍 ${area}</span>
+                  </div>
+                  <div style="font-size:10px;opacity:0.7;margin-bottom:6px;">🕒 ${new Date(p.createdAt || 0).toLocaleString("en-IN")} ${reportedPostIds.has(p.id) ? "• 🚩 REPORTED" : ""}</div>
+                  <div style="font-size:13px;">${p.text || ""}</div>
+                  ${p.imageUrl ? `<img src="${p.imageUrl}" class="post-img" loading="lazy">` : ""}
+                  ${p.videoUrl ? `
+                    <div class="tap-video-box" id="${vId}" onclick="playTapVideo('${vId}', '${p.videoUrl}')">
+                      ${(p.videoThumb || toVideoPosterUrl(p.videoUrl)) ? `<img src="${p.videoThumb || toVideoPosterUrl(p.videoUrl)}" class="tap-video-poster" loading="lazy">` : `<div style="height:170px;"></div>`}
+                      <div class="tap-play-overlay"><div class="tap-play-circle">▶</div><div style="font-size:11px;margin-top:4px;">Tap to Play Video</div></div>
+                    </div>
+                  ` : ""}
+                  ${p.audioUrl ? `<audio controls src="${p.audioUrl}" class="post-audio"></audio>` : ""}
+                  <div style="display:flex;gap:6px;margin-top:8px;">
+                    <button type="button" onclick="openAdminUserCard('${p.deviceId || ""}')" style="flex:1;margin:0;padding:7px;background:#334155;color:#fff;border-radius:8px;font-size:12px;">👤 यूज़र कार्ड</button>
+                    <button type="button" onclick="openAdminReasonModal('delete_post', '${p.id}', '${p.deviceId || ""}', '${safeN}')" style="flex:1;margin:0;padding:7px;background:#ef4444;color:#fff;border-radius:8px;font-size:12px;">🗑️ Delete + Alert</button>
+                  </div>
+                </div>
+              `;
+            }).join("");
+
+          if (list.length > sliced.length) {
+            feedHtml += `<button type="button" class="see-more-btn" onclick="loadMoreAdminFeed()">⬇️ और देखें (${list.length - sliced.length} बाकी)</button>`;
+          }
+        }
+
+        bodyHtml = `
+          <div class="admin-filter-row">
+            <button type="button" class="admin-pill ${adminFeedFilter === "all" ? "active" : ""}" onclick="setAdminFeedFilter('all')">🌍 सभी पोस्ट (${allPosts.length})</button>
+            <button type="button" class="admin-pill ${adminFeedFilter === "videos" ? "active" : ""}" onclick="setAdminFeedFilter('videos')">🎬 सिर्फ वीडियो (${videoPostCount})</button>
+            <button type="button" class="admin-pill ${adminFeedFilter === "stories" ? "active" : ""}" onclick="setAdminFeedFilter('stories')">📸 स्टोरी (${allStories.length})</button>
+            <button type="button" class="admin-pill ${adminFeedFilter === "reported" ? "active" : ""}" onclick="setAdminFeedFilter('reported')">🚩 रिपोर्टेड</button>
+          </div>
+          ${feedHtml}
+        `;
+      } else if (adminActiveTab === "directory") {
+        bodyHtml = `
+          <div class="admin-filter-row">
+            <button type="button" class="admin-pill ${adminDirFilter === "users" ? "active" : ""}" onclick="setAdminDirFilter('users')">👥 सभी यूज़र (${usersList.length})</button>
+            <button type="button" class="admin-pill ${adminDirFilter === "shops" ? "active" : ""}" onclick="setAdminDirFilter('shops')">🏪 सभी दुकानदार (${allMerchantsList.length})</button>
+          </div>
+          ${adminDirFilter === "users"
+            ? usersList.map(u => `
+              <div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;" onclick="openAdminUserCard('${u.deviceId}')">
+                <div style="min-width:0;">
+                  <div style="font-weight:bold;font-size:14px;">👤 ${u.name || "Local User"} ${getUserStrikeBadgeHtml(u)}</div>
+                  <div style="font-size:11px;opacity:0.78;">${u.email || u.deviceId}</div>
+                  <div style="font-size:10px;opacity:0.7;">📍 ${u.areaName || "GPS क्षेत्र"} • ${u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN") : "-"}</div>
+                </div>
+                <span style="font-size:12px;color:#2563eb;font-weight:bold;">डिटेल ➔</span>
+              </div>
+            `).join("")
+            : allMerchantsList.map(m => {
+              const roleTxt = m.reachMode === "all_india_wholesaler" ? "🇮🇳 Wholesaler" : (m.bizMode === "hotel_selfservice" ? "🍽️ Hotel Self-Service" : "🏪 Local 3 KM");
+              return `
+                <div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;" onclick="openAdminUserCard('${m.merchantId}')">
+                  <div>
+                    <div style="font-weight:bold;font-size:14px;">🏪 ${m.name}</div>
+                    <div style="font-size:11px;opacity:0.8;">${roleTxt} • ${(m.menuItems || []).length} आइटम</div>
+                    <div style="font-size:10px;opacity:0.7;">अपडेट: ${m.updatedAt ? new Date(m.updatedAt).toLocaleDateString("en-IN") : "-"}</div>
+                  </div>
+                  <span style="font-size:12px;color:#2563eb;font-weight:bold;">खोलें ➔</span>
+                </div>
+              `;
+            }).join("") || `<div class="box">अभी कोई दुकानदार रजिस्टर नहीं है।</div>`
+          }
+        `;
+      } else if (adminActiveTab === "reports") {
+        bodyHtml = `
+          <div style="font-weight:bold;margin-bottom:6px;">🚩 खुली शिकायतें / रिपोर्ट (${openReports.length})</div>
+          ${openReports.length === 0
+            ? `<div class="box" style="font-size:12px;">✅ अभी कोई पेंडिंग रिपोर्ट नहीं है।</div>`
+            : openReports.map(r => {
+              const safeN = (r.targetName || "User").replace(/'/g, "");
+              return `
+                <div class="box" style="border-left:4px solid #ef4444;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <strong style="font-size:13px;">${r.kind === "fake_order" ? "💸 फेक ऑर्डर रिपोर्ट" : "🚩 पोस्ट रिपोर्ट"}</strong>
+                    <span style="font-size:10px;opacity:0.7;">${new Date(r.createdAt || 0).toLocaleString("en-IN")}</span>
+                  </div>
+                  <div style="font-size:12px;margin:4px 0;">
+                    आरोपी: <strong class="user-link" onclick="openAdminUserCard('${r.targetDeviceId || ""}')">${r.targetName || "User"}</strong><br>
+                    कारण: <strong style="color:#dc2626;">${r.reason}</strong>
+                    ${r.note ? `<br>नोट: ${r.note}` : ""}
+                  </div>
+                  <div style="display:flex;gap:6px;margin-top:8px;">
+                    <button type="button" onclick="openAdminUserCard('${r.targetDeviceId || ""}')" style="flex:1;margin:0;padding:6px;background:#334155;color:#fff;border-radius:6px;font-size:11px;">👤 कार्ड देखें</button>
+                    ${r.kind === "post" && r.refId
+                      ? `<button type="button" onclick="openAdminReasonModal('delete_post', '${r.refId}', '${r.targetDeviceId || ""}', '${safeN}', '${r.id}')" style="flex:1;margin:0;padding:6px;background:#ef4444;color:#fff;border-radius:6px;font-size:11px;">🗑️ Delete + Warn</button>`
+                      : `<button type="button" onclick="openAdminReasonModal('warn_only', '', '${r.targetDeviceId || ""}', '${safeN}', '${r.id}')" style="flex:1;margin:0;padding:6px;background:#f59e0b;color:#fff;border-radius:6px;font-size:11px;">⚠️ Warn दें</button>`
+                    }
+                    <button type="button" onclick="adminDismissReport('${r.id}')" style="width:auto;margin:0;padding:6px 10px;background:#64748b;color:#fff;border-radius:6px;font-size:11px;">✖</button>
+                  </div>
+                </div>
+              `;
+            }).join("")
+          }
+
+          <div style="font-weight:bold;margin:12px 0 6px 0;">🏭 ऑल-इंडिया होलसेलर अप्रूवल (${wholesaleList.length})</div>
+          ${wholesaleList.length === 0
+            ? `<div class="box" style="font-size:12px;">अभी कोई ऑल-इंडिया होलसेलर नहीं जुड़ा है।</div>`
+            : wholesaleList.map(w => `
+              <div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div style="font-size:12px;cursor:pointer;" onclick="openAdminUserCard('${w.merchantId}')">
+                  <strong>🏭 ${w.name}</strong><br>
+                  <small>${w.wholesalerBlocked ? "🚫 Blocked" : "✅ Active All-India"}</small>
+                </div>
+                <button type="button" onclick="adminToggleWholesaler('${w.merchantId}', ${!w.wholesalerBlocked})" style="width:auto;margin:0;padding:6px 10px;background:${w.wholesalerBlocked ? "#16a34a" : "#ef4444"};color:#fff;border-radius:6px;font-size:11px;">
+                  ${w.wholesalerBlocked ? "Approve" : "Block"}
+                </button>
+              </div>
+            `).join("")
+          }
+        `;
+      }
+
+      modal.innerHTML = `
+        <div style="max-width:500px;margin:auto;">
+          <div class="admin-top-bar">
+            <div>
+              <strong style="font-size:17px;">🛡️ SwiftCart Admin Center</strong>
+              <div style="font-size:10px;opacity:0.75;">All-Area Command • बिना 3 KM सीमा के</div>
+            </div>
+            <button type="button" onclick="closeSwiftAdminPanel()" style="width:auto;margin:0;padding:6px 12px;background:#ef4444;color:#fff;border-radius:8px;font-size:12px;font-weight:bold;">✖ बंद करें</button>
+          </div>
+
+          <div class="admin-main-tabs">
+            <button type="button" class="admin-tab-btn ${adminActiveTab === "dashboard" ? "active" : ""}" onclick="switchAdminTab('dashboard')">📊 डैशबोर्ड</button>
+            <button type="button" class="admin-tab-btn ${adminActiveTab === "feed" ? "active" : ""}" onclick="switchAdminTab('feed')">🌍 लाइव फीड</button>
+            <button type="button" class="admin-tab-btn ${adminActiveTab === "directory" ? "active" : ""}" onclick="switchAdminTab('directory')">👥 लिस्ट</button>
+            <button type="button" class="admin-tab-btn ${adminActiveTab === "reports" ? "active" : ""}" onclick="switchAdminTab('reports')">🚩 रिपोर्ट (${openReports.length})</button>
+          </div>
+
+          ${bodyHtml}
+        </div>
+      `;
+    };
+
+    // Include inner Admin modals cleanly in Native Mobile Back Handler
+    const _prevCloseModalsP5 = typeof closeAnyOpenModal === "function" ? closeAnyOpenModal : null;
+    closeAnyOpenModal = function() {
+      const rm = document.getElementById("adminDeleteReasonModal");
+      if (rm && rm.style.display && rm.style.display !== "none") {
+        rm.style.display = "none";
+        return true;
+      }
+      const um = document.getElementById("adminUserCardModal");
+      if (um && um.style.display && um.style.display !== "none") {
+        um.style.display = "none";
+        return true;
+      }
+      return _prevCloseModalsP5 ? _prevCloseModalsP5() : false;
+    };
+
     // Initialize everything cleanly
     applyLang();
     loadProfileUI();
@@ -8994,6 +9833,31 @@
         <button type="button" onclick="closeReportModal()" style="margin:0;padding:10px;background:#64748b;color:#fff;border-radius:8px;font-weight:bold;">Cancel (रद्द करें)</button>
         <button type="button" onclick="submitSwiftReport()" style="margin:0;padding:10px;background:#ef4444;color:#fff;border-radius:8px;font-weight:bold;">Confirm (रिपोर्ट भेजें)</button>
       </div>
+    </div>
+  </div>
+  <!-- FIREBASE CONSOLE-STYLE USER DETAIL CARD MODAL (PHASE 5) -->
+  <div id="adminUserCardModal" class="full-page-modal" style="z-index:10010;">
+    <div style="max-width:460px;margin:auto;">
+      <div class="admin-top-bar">
+        <strong style="font-size:16px;">👤 यूज़र / दुकानदार रिकॉर्ड (Firebase Card)</strong>
+        <button type="button" onclick="closeAdminUserCard()" style="width:auto;margin:0;padding:6px 12px;background:#334155;color:#fff;border-radius:8px;font-size:12px;">✖ बंद करें</button>
+      </div>
+      <div id="adminUserCardBody"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN PRESET VIOLATION REASON MODAL (PHASE 5) -->
+  <div id="adminDeleteReasonModal" class="report-modal-overlay" style="z-index:10480;" onclick="if(event.target===this) closeAdminReasonModal()">
+    <div class="report-modal-card">
+      <div id="adminReasonTitle" style="font-weight:bold;font-size:15px;margin-bottom:4px;">⚠️ नियम उल्लंघन का कारण चुनें</div>
+      <div id="adminReasonSub" style="font-size:11px;opacity:0.82;margin-bottom:10px;">
+        एक टच करते ही कंटेंट हटेगा, यूज़र को SwiftCart Alert जाएगा और स्ट्राइक अपने आप दर्ज होगा।
+      </div>
+      <button type="button" class="reason-pick-btn" onclick="executeAdminActionWithReason('गलत / अश्लील वीडियो या फोटो')">🚫 गलत / अश्लील वीडियो या फोटो</button>
+      <button type="button" class="reason-pick-btn" onclick="executeAdminActionWithReason('फर्जी प्रचार (Spam / Fake)')">📢 फर्जी प्रचार (Spam / Fake)</button>
+      <button type="button" class="reason-pick-btn" onclick="executeAdminActionWithReason('छेड़छाड़ / अभद्र भाषा या व्यवहार')">⚠️ छेड़छाड़ / अभद्र भाषा या व्यवहार</button>
+      <button type="button" class="reason-pick-btn" onclick="executeAdminActionWithReason('गलत जानकारी / नियम उल्लंघन')">❗ गलत जानकारी / नियम उल्लंघन</button>
+      <button type="button" onclick="closeAdminReasonModal()" style="margin:4px 0 0 0;padding:9px;background:#64748b;color:#fff;border-radius:8px;font-weight:bold;">Cancel (रद्द करें)</button>
     </div>
   </div>
 </body>
