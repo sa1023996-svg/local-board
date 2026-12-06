@@ -3721,18 +3721,24 @@
         fbAuthMod = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
         fbAuthInstance = fbAuthMod.getAuth();
 
+        let unsubAuthSession = null;
         fbAuthMod.onAuthStateChanged(fbAuthInstance, async (user) => {
+          if (unsubAuthSession) { unsubAuthSession(); unsubAuthSession = null; }
           updateAccountCardUI(user);
           if (user) {
-            // Single Active Session Listener: auto-logout if logged in on another phone
-            onSnapshot(doc(db, "auth_accounts", user.uid), (snap) => {
+            const tsKey = "swiftcart_login_ts_" + user.uid;
+            if (!localStorage.getItem(tsKey)) {
+              localStorage.setItem(tsKey, String(Date.now()));
+            }
+            // Multi-Device friendly: only logs out if user manually taps "Logout All Devices"
+            unsubAuthSession = onSnapshot(doc(db, "auth_accounts", user.uid), (snap) => {
               if (!snap.exists()) return;
               const data = snap.data();
-              const localTok = localStorage.getItem("swiftcart_session_token");
-              if (data.activeSessionToken && localTok && data.activeSessionToken !== localTok) {
-                alert("⚠️ Your SwiftCart account was just logged in on another phone. Logging out from this device for security.");
+              const myLoginTs = parseInt(localStorage.getItem(tsKey) || "0", 10);
+              if (data.forceLogoutAt && myLoginTs && data.forceLogoutAt > myLoginTs + 2000) {
+                alert("🔒 इस अकाउंट को 'Logout All Devices' से लॉगआउट किया गया है। कृपया दोबारा लॉगिन करें।");
+                localStorage.removeItem(tsKey);
                 fbAuthMod.signOut(fbAuthInstance);
-                localStorage.removeItem("swiftcart_session_token");
               }
             });
           }
@@ -3787,6 +3793,7 @@
           if (!selectedGender) return alert("Please select Male or Female (For your privacy).");
 
           const cred = await fbAuthMod.createUserWithEmailAndPassword(fbAuthInstance, email, pass);
+              localStorage.setItem("swiftcart_login_ts_" + cred.user.uid, String(Date.now()));
           try { await fbAuthMod.sendEmailVerification(cred.user); } catch (ve) {}
 
           localStorage.setItem("swiftcart_created_accounts", String(createdCount + 1));
@@ -3823,6 +3830,7 @@
             : "✅ SwiftCart Account created! Verification link sent to your email.");
         } else {
           const cred = await fbAuthMod.signInWithEmailAndPassword(fbAuthInstance, email, pass);
+              localStorage.setItem("swiftcart_login_ts_" + cred.user.uid, String(Date.now()));
           localStorage.setItem("swiftcart_session_token", sessionToken);
 
           // Restore user profile, shop & privacy from cloud (for lost/new phone recovery)
@@ -3870,10 +3878,25 @@
 
     window.logoutSwiftAccount = async () => {
       if (fbAuthMod && fbAuthInstance) {
-        await fbAuthMod.signOut(fbAuthInstance);
+        const uid = fbAuthInstance.currentUser?.uid;
+        if (uid) localStorage.removeItem("swiftcart_login_ts_" + uid);
         localStorage.removeItem("swiftcart_session_token");
-        alert("Logged out successfully.");
+        await fbAuthMod.signOut(fbAuthInstance);
+        alert("इस डिवाइस से लॉगआउट हो गया।");
       }
+    };
+
+    window.logoutAllSwiftDevices = async () => {
+      if (!fbAuthMod || !fbAuthInstance || !fbAuthInstance.currentUser) return;
+      if (!confirm("क्या आप अपने सभी फोन और लैपटॉप से इस अकाउंट को लॉगआउट करना चाहते हैं?")) return;
+      const uid = fbAuthInstance.currentUser.uid;
+      try {
+        await setDoc(doc(db, "auth_accounts", uid), { forceLogoutAt: Date.now() }, { merge: true });
+      } catch (e) {}
+      localStorage.removeItem("swiftcart_login_ts_" + uid);
+      localStorage.removeItem("swiftcart_session_token");
+      await fbAuthMod.signOut(fbAuthInstance);
+      alert("🔒 सभी डिवाइस से लॉगआउट कर दिया गया है।");
     };
 
     function updateAccountCardUI(user) {
@@ -3893,7 +3916,10 @@
               <div style="font-weight:bold;font-size:13px;color:#16a34a;">✅ Account Synced (Backup ON)</div>
               <div style="font-size:11px;opacity:0.8;">${user.email}</div>
             </div>
-            <button type="button" onclick="logoutSwiftAccount()" style="width:auto;margin:0;padding:6px 10px;background:#ef4444;color:#fff;border-radius:8px;font-size:11px;">Logout</button>
+            <div style="display:flex;gap:5px;flex-shrink:0;">
+              <button type="button" onclick="logoutSwiftAccount()" style="width:auto;margin:0;padding:6px 9px;background:#ef4444;color:#fff;border-radius:8px;font-size:11px;">Logout</button>
+              <button type="button" onclick="logoutAllSwiftDevices()" style="width:auto;margin:0;padding:6px 9px;background:#334155;color:#fff;border-radius:8px;font-size:11px;">All Devices</button>
+            </div>
           </div>
         `;
       } else {
@@ -5308,6 +5334,7 @@
 
               localStorage.setItem("swiftcart_session_token", sessionToken);
               const cred = await fbAuthMod.createUserWithEmailAndPassword(fbAuthInstance, email, pass);
+              localStorage.setItem("swiftcart_login_ts_" + cred.user.uid, String(Date.now()));
 
               const isFemale = selectedGender === "female";
               privacySettings.profileLock = isFemale;
@@ -5338,6 +5365,7 @@
             } else {
               localStorage.setItem("swiftcart_session_token", sessionToken);
               const cred = await fbAuthMod.signInWithEmailAndPassword(fbAuthInstance, email, pass);
+              localStorage.setItem("swiftcart_login_ts_" + cred.user.uid, String(Date.now()));
 
               const accSnap = await getDoc(doc(db, "auth_accounts", cred.user.uid));
               if (accSnap.exists()) {
