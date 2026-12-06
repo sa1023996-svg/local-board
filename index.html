@@ -1113,6 +1113,152 @@
       color: #000000 !important;
     }
 
+  
+    /* === PHASE 4 PATCH CSS (VIDEO, 60-DAY FEED & SAFETY) === */
+    .tap-video-box {
+      position: relative;
+      width: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0f172a;
+      margin-top: 8px;
+      cursor: pointer;
+      min-height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tap-video-poster {
+      width: 100%;
+      max-height: 330px;
+      object-fit: cover;
+      display: block;
+      opacity: 0.88;
+    }
+    .tap-play-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.35);
+      color: #ffffff;
+      text-align: center;
+    }
+    .tap-play-circle {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: rgba(37, 99, 235, 0.92);
+      border: 2.5px solid #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+    .tap-video-tag {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .post-video-player {
+      width: 100%;
+      max-height: 360px;
+      border-radius: 10px;
+      background: #000000;
+      margin-top: 8px;
+      display: block;
+    }
+    .story-vid-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .see-more-btn {
+      width: 100%;
+      margin: 10px 0 14px 0;
+      padding: 11px;
+      background: #2563eb !important;
+      color: #ffffff !important;
+      font-weight: bold;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+    .social-mute-banner {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1.5px solid #ef4444;
+      color: #b91c1c;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    body.dark-mode .social-mute-banner {
+      background: rgba(239, 68, 68, 0.22) !important;
+      color: #fecaca !important;
+    }
+    .swift-alert-card {
+      background: rgba(239, 68, 68, 0.08);
+      border: 1.5px solid #ef4444;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    body.dark-mode .swift-alert-card {
+      background: rgba(239, 68, 68, 0.18) !important;
+      border-color: #f87171 !important;
+      color: #f8fafc !important;
+    }
+    .report-modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.78);
+      z-index: 10450;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .report-modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+    }
+    body.dark-mode .report-modal-card {
+      background: #1e293b !important;
+      color: #f8fafc !important;
+      border: 1px solid #334155;
+    }
+    .proof-required-box {
+      display: none;
+      text-align: left;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1.5px solid #f59e0b;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -1319,6 +1465,8 @@
           <input type="file" id="photoInput" accept="image/*" style="display:none;" onchange="previewPhoto()">
           <button type="button" class="media-btn" id="btnPhoto" onclick="document.getElementById('photoInput').click()">📷 Photo</button>
           <button type="button" class="media-btn" id="btnVoice" onclick="toggleRecord()">🎤 Voice</button>
+          <input type="file" id="videoInput" accept="video/*" style="display:none;" onchange="previewPostVideo()">
+          <button type="button" class="media-btn" id="btnVideo" onclick="document.getElementById('videoInput').click()">🎬 वीडियो (50s)</button>
         </div>
         <div id="mediaStatus" class="media-status"></div>
         <div id="profPreviewBox" style="display:none;margin-top:8px;text-align:center;background:#f8f9fa;padding:8px;border-radius:8px;border:1px solid #ddd;">
@@ -7670,6 +7818,778 @@
       });
     } catch (e) {}
 
+
+    // === PHASE 4 MASTER PATCH JS (VIDEO STORIES/POSTS, 60-DAY FEED, CALENDAR & SAFETY) ===
+    const SIXTY_DAYS_MS = 60 * 86400000;
+    const FEED_BATCH_SIZE = 18;
+    const MAX_STORY_SEC = 40;
+    const MAX_POST_VIDEO_SEC = 50;
+    const MAX_VIDEO_BYTES = 20 * 1024 * 1024; // 20 MB cap for Free Cloudinary
+
+    let feedVisibleLimit = FEED_BATCH_SIZE;
+    let selectedPostVideoFile = null;
+    window.allUserAlerts = [];
+    let allCustomerTrustMap = {};
+    let pendingReportPayload = null;
+
+    // 1) Smart Cloudinary Upload with Separate Folders (Daily vs Shop Permanent) + Safe Fallback
+    async function uploadSwiftMedia(fileOrBlob, resourceType, folderName) {
+      const tryUpload = async (useFolder) => {
+        const fd = new FormData();
+        fd.append("file", fileOrBlob);
+        fd.append("upload_preset", UPLOAD_PRESET);
+        if (useFolder && folderName) fd.append("folder", folderName);
+        const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resourceType}/upload`, {
+          method: "POST",
+          body: fd
+        });
+        const data = await res.json();
+        return data.secure_url || "";
+      };
+      let url = await tryUpload(true);
+      if (!url) url = await tryUpload(false);
+      return url;
+    }
+
+    function toCompressedVideoUrl(rawUrl) {
+      if (!rawUrl) return "";
+      if (rawUrl.includes("/upload/") && !rawUrl.includes("w_480")) {
+        return rawUrl.replace("/upload/", "/upload/w_480,q_auto:eco,vc_auto/");
+      }
+      return rawUrl;
+    }
+
+    function toVideoPosterUrl(rawUrl) {
+      if (!rawUrl) return "";
+      if (rawUrl.includes("/upload/")) {
+        return rawUrl
+          .replace("/upload/", "/upload/so_1,w_480,q_auto/")
+          .replace(/\.[a-z0-9]+(\?.*)?$/i, ".jpg");
+      }
+      return "";
+    }
+
+    function readVideoDuration(file) {
+      return new Promise((resolve) => {
+        const url = URL.createObjectURL(file);
+        const vid = document.createElement("video");
+        vid.preload = "metadata";
+        vid.onloadedmetadata = () => {
+          const dur = isFinite(vid.duration) ? vid.duration : 0;
+          URL.revokeObjectURL(url);
+          resolve(dur);
+        };
+        vid.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve(0);
+        };
+        vid.src = url;
+      });
+    }
+
+    // 2) Tap-to-Play Video Activator (Zero Bandwidth Until User Taps Play!)
+    window.playTapVideo = (boxId, videoUrl) => {
+      const box = document.getElementById(boxId);
+      if (!box || !videoUrl) return;
+      const safeUrl = toCompressedVideoUrl(videoUrl);
+      box.outerHTML = `<video class="post-video-player" controls autoplay playsinline preload="metadata" src="${safeUrl}"></video>`;
+    };
+
+    // 3) Restrict Single-Date Calendar Picker to Last 60 Days Only
+    function applySixtyDayCalendarBounds() {
+      const dp = document.getElementById("datePicker");
+      if (!dp) return;
+      const now = new Date();
+      const minD = new Date(Date.now() - SIXTY_DAYS_MS);
+      const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      dp.max = fmt(now);
+      dp.min = fmt(minD);
+    }
+    applySixtyDayCalendarBounds();
+
+    // 4) 4-Step Strike & Social Mute Checker (Shopping Stays 100% Open!)
+    window.getMySocialRestrictionInfo = () => {
+      const u = (typeof allUsersMap !== "undefined" && allUsersMap[deviceId]) ? allUsersMap[deviceId] : {};
+      if (u.isSuspended) {
+        return {
+          blocked: true,
+          suspended: true,
+          text: "🚫 नियम बार-बार तोड़ने के कारण आपका अकाउंट सस्पेंड है (पोस्ट, कमेंट व अनजान मैसेज बंद हैं)। आप अभी भी Shops से खरीदारी कर सकते हैं।"
+        };
+      }
+      if (u.socialMuteUntil && Date.now() < u.socialMuteUntil) {
+        const remMs = u.socialMuteUntil - Date.now();
+        const remDays = Math.floor(remMs / 86400000);
+        const remHrs = Math.max(1, Math.ceil((remMs % 86400000) / 3600000));
+        const timeStr = remDays > 0 ? `${remDays} दिन ${remHrs} घंटे` : `${remHrs} घंटे`;
+        return {
+          blocked: true,
+          suspended: false,
+          text: `⏳ नियम तोड़ने के कारण आप ${timeStr} बाद फिर से पोस्ट, कमेंट या अनजान मैसेज कर पाएंगे। (Shops से खरीदारी चालू है।)`
+        };
+      }
+      return { blocked: false, suspended: false, text: "" };
+    };
+
+    window.checkSocialRestriction = () => {
+      const info = getMySocialRestrictionInfo();
+      if (info.blocked) {
+        alert(info.text);
+        return true;
+      }
+      return false;
+    };
+
+    function renderHomeMuteBanner() {
+      const hv = document.getElementById("homeView");
+      if (!hv) return;
+      let ban = document.getElementById("homeSocialMuteBanner");
+      const info = getMySocialRestrictionInfo();
+      if (!info.blocked) {
+        if (ban) ban.remove();
+        return;
+      }
+      if (!ban) {
+        ban = document.createElement("div");
+        ban.id = "homeSocialMuteBanner";
+        ban.className = "social-mute-banner";
+        hv.prepend(ban);
+      }
+      ban.innerHTML = `<strong>🛡️ SwiftCart सुरक्षा सूचना</strong><br>${info.text}`;
+    }
+
+    // 5) Video Post Preview & 30-50s / 20MB Validation
+    window.previewPostVideo = async () => {
+      const inp = document.getElementById("videoInput");
+      const file = inp && inp.files ? inp.files[0] : null;
+      if (!file) return;
+      if (file.size > MAX_VIDEO_BYTES) {
+        inp.value = "";
+        selectedPostVideoFile = null;
+        return alert("⚠️ वीडियो 20 MB से बड़ा है। कृपया छोटा वीडियो चुनें (अधिकतम 50 सेकंड और 20 MB)।");
+      }
+      const dur = await readVideoDuration(file);
+      if (dur > MAX_POST_VIDEO_SEC + 0.8) {
+        inp.value = "";
+        selectedPostVideoFile = null;
+        return alert(`⚠️ यह वीडियो ${Math.round(dur)} सेकंड का है। पोस्ट वीडियो अधिकतम ${MAX_POST_VIDEO_SEC} सेकंड तक का ही होना चाहिए।`);
+      }
+      selectedPostVideoFile = file;
+      const st = document.getElementById("mediaStatus");
+      if (st) st.innerText = `🎬 वीडियो चुना गया (${Math.round(dur || 0)}s • ${(file.size / 1048576).toFixed(1)} MB)`;
+    };
+
+    // Upgrade sendPost to support Tap-to-Play 30-50s Video + Strike Check + Daily Folder
+    window.sendPost = async () => {
+      if (checkSocialRestriction()) return;
+      const t = translations[currentLang] || translations.hi;
+      const name = (document.getElementById("userName")?.value || "").trim() || userProfile.name || "Anonymous";
+      const type = document.getElementById("userType")?.value || "Personal";
+      const text = (document.getElementById("postText")?.value || "").trim();
+      const photoFile = document.getElementById("photoInput")?.files[0];
+      const videoFile = selectedPostVideoFile || document.getElementById("videoInput")?.files[0];
+
+      if (!myLat) return alert(t.locOff);
+      if (!text && !photoFile && !recordedBlob && !videoFile) return;
+      if (text && badWords.some(w => text.toLowerCase().includes(w))) return alert(t.badWord);
+
+      const postBtn = document.getElementById("uiPostBtn");
+      if (postBtn) postBtn.disabled = true;
+      document.getElementById("mediaStatus").innerText = videoFile ? "⏳ वीडियो अपलोड और कंप्रेस हो रहा है..." : t.uploading;
+
+      let imageUrl = "", audioUrl = "", videoUrl = "", videoThumb = "";
+      try {
+        if (photoFile) imageUrl = await uploadEnhancedPhoto("prof", photoFile);
+        if (recordedBlob) audioUrl = await uploadSwiftMedia(recordedBlob, "video", "swiftcart_daily_posts");
+        if (videoFile) {
+          const rawVid = await uploadSwiftMedia(videoFile, "video", "swiftcart_daily_posts");
+          if (rawVid) {
+            videoUrl = toCompressedVideoUrl(rawVid);
+            videoThumb = toVideoPosterUrl(rawVid);
+          }
+        }
+
+        await addDoc(collection(db, "posts"), {
+          name, type, text, imageUrl, audioUrl, videoUrl, videoThumb,
+          lat: myLat, lng: myLng,
+          deviceId, avatarUrl: userProfile.avatarUrl || "",
+          likes: 0, dislikes: 0, likedBy: [], dislikedBy: [], comments: [],
+          createdAt: Date.now()
+        });
+
+        document.getElementById("postText").value = "";
+        if (document.getElementById("photoInput")) document.getElementById("photoInput").value = "";
+        if (document.getElementById("videoInput")) document.getElementById("videoInput").value = "";
+        if (document.getElementById("profPreviewBox")) document.getElementById("profPreviewBox").style.display = "none";
+        recordedBlob = null;
+        selectedPostVideoFile = null;
+        document.getElementById("mediaStatus").innerText = "";
+        document.getElementById("createPostBox").style.display = "none";
+        alert("✅ पोस्ट हो गया! Home फीड में देखें।");
+      } finally {
+        if (postBtn) postBtn.disabled = false;
+      }
+    };
+
+    // 6) Upgrade 24h Stories to Support Photo OR 30-40s Video Story (Tap-to-Play)
+    window.uploadNewStory = async () => {
+      if (checkSocialRestriction()) {
+        if (document.getElementById("storyPhotoInput")) document.getElementById("storyPhotoInput").value = "";
+        return;
+      }
+      const inp = document.getElementById("storyPhotoInput");
+      const file = inp && inp.files ? inp.files[0] : null;
+      if (!file) return;
+      if (!myLat) return alert("कृपया पहले GPS Location चालू करें।");
+
+      const isVideo = (file.type || "").startsWith("video/");
+      if (isVideo) {
+        if (file.size > MAX_VIDEO_BYTES) {
+          inp.value = "";
+          return alert("⚠️ स्टोरी वीडियो 20 MB से बड़ा है। अधिकतम 40 सेकंड और 20 MB तक का वीडियो चुनें।");
+        }
+        const dur = await readVideoDuration(file);
+        if (dur > MAX_STORY_SEC + 0.8) {
+          inp.value = "";
+          return alert(`⚠️ यह वीडियो ${Math.round(dur)} सेकंड का है। वीडियो स्टोरी अधिकतम ${MAX_STORY_SEC} सेकंड तक की ही होनी चाहिए।`);
+        }
+      }
+
+      const caption = prompt("स्टोरी के साथ छोटा कैप्शन लिखें (वैकल्पिक):") || "";
+      let imageUrl = "", videoUrl = "", thumbUrl = "";
+
+      if (isVideo) {
+        const rawVid = await uploadSwiftMedia(file, "video", "swiftcart_daily_stories");
+        if (!rawVid) return alert("वीडियो स्टोरी अपलोड नहीं हो सकी।");
+        videoUrl = toCompressedVideoUrl(rawVid);
+        thumbUrl = toVideoPosterUrl(rawVid);
+      } else {
+        const rawImg = await uploadSwiftMedia(file, "image", "swiftcart_daily_stories");
+        if (!rawImg) return alert("फोटो स्टोरी अपलोड नहीं हो सकी।");
+        imageUrl = rawImg.replace("/upload/", "/upload/e_improve,q_auto/");
+      }
+
+      const stName = userProfile.name || "Local User";
+      await addDoc(collection(db, "stories"), {
+        name: stName,
+        avatarUrl: userProfile.avatarUrl || "",
+        mediaType: isVideo ? "video" : "image",
+        imageUrl,
+        videoUrl,
+        thumbUrl,
+        caption: caption.trim(),
+        lat: myLat,
+        lng: myLng,
+        deviceId,
+        createdAt: Date.now()
+      });
+      inp.value = "";
+      alert(isVideo ? "🎬 वीडियो स्टोरी 24 घंटे (3 KM) के लिए जुड़ गई!" : "✅ फोटो स्टोरी 24 घंटे (3 KM) के लिए जुड़ गई!");
+    };
+
+    renderStories = function() {
+      const bar = document.getElementById("storyBar");
+      if (!bar) return;
+      const now = Date.now();
+      const validStories = allStories.filter(st => {
+        if (now - (st.createdAt || 0) > 86400000) return false;
+        if (!myLat) return false;
+        return getDistanceKM(myLat, myLng, st.lat, st.lng) <= 3;
+      });
+      let html = `<div class="story-card story-add" onclick="document.getElementById('storyPhotoInput').click()">
+        <div style="font-size:26px;margin-bottom:3px;">➕</div>
+        <div>Add Story</div>
+        <div style="font-size:9px;color:#666;margin-top:2px;">Photo / 40s Video</div>
+      </div>`;
+      html += validStories.map(st => {
+        const av = st.avatarUrl
+          ? `<img src="${st.avatarUrl}" class="story-av">`
+          : `<div class="story-av">${(st.name || "U")[0].toUpperCase()}</div>`;
+        const isVid = st.mediaType === "video" || !!st.videoUrl;
+        const bgSrc = isVid ? (st.thumbUrl || toVideoPosterUrl(st.videoUrl)) : st.imageUrl;
+        return `<div class="story-card" onclick="openStoryViewer('${st.id}')">
+          ${bgSrc ? `<img src="${bgSrc}" class="story-bg" loading="lazy">` : `<div class="story-bg" style="display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff;">🎬</div>`}
+          ${av}
+          ${isVid ? `<span class="story-vid-badge">▶ 40s</span>` : ""}
+          <div class="story-name">${st.name || "User"}</div>
+        </div>`;
+      }).join("");
+      bar.innerHTML = html;
+    };
+
+    window.openStoryViewer = (id) => {
+      const st = allStories.find(x => x.id === id);
+      if (!st) return;
+      const dist = myLat ? getDistanceKM(myLat, myLng, st.lat, st.lng).toFixed(1) + " km away" : "";
+      document.getElementById("stViewName").innerText = st.name || "User";
+      document.getElementById("stViewMeta").innerText = dist + (st.videoUrl ? " • Video Story (24h)" : " • 24h Story");
+
+      const imgEl = document.getElementById("stViewImg");
+      const vidWrap = document.getElementById("stViewVideoWrap");
+
+      if (st.videoUrl) {
+        if (imgEl) imgEl.style.display = "none";
+        if (vidWrap) {
+          const poster = st.thumbUrl || toVideoPosterUrl(st.videoUrl);
+          const vBoxId = "storyTapVid_" + st.id;
+          vidWrap.style.display = "block";
+          vidWrap.innerHTML = `
+            <div class="tap-video-box" id="${vBoxId}" onclick="playTapVideo('${vBoxId}', '${st.videoUrl}')">
+              ${poster ? `<img src="${poster}" class="tap-video-poster">` : `<div style="height:240px;"></div>`}
+              <div class="tap-play-overlay">
+                <div class="tap-play-circle">▶</div>
+                <div style="font-size:12px;font-weight:bold;margin-top:6px;">चलाने के लिए टच करें (Tap to Play)</div>
+              </div>
+              <span class="tap-video-tag">🎬 Video Story</span>
+            </div>
+          `;
+        }
+      } else {
+        if (vidWrap) { vidWrap.style.display = "none"; vidWrap.innerHTML = ""; }
+        if (imgEl) { imgEl.src = st.imageUrl; imgEl.style.display = "block"; }
+      }
+
+      const capEl = document.getElementById("stViewCap");
+      if (st.caption) { capEl.innerText = st.caption; capEl.style.display = "block"; }
+      else { capEl.style.display = "none"; }
+      document.getElementById("storyModal").style.display = "flex";
+    };
+
+    window.closeStoryViewer = () => {
+      const vidWrap = document.getElementById("stViewVideoWrap");
+      if (vidWrap) vidWrap.innerHTML = "";
+      document.getElementById("storyModal").style.display = "none";
+    };
+
+    // 7) Upgrade Filter, 60-Day Feed Cutoff, Single-Date Calendar & "See more" Pagination
+    const _prevSetFilterP4 = window.setFilter;
+    window.setFilter = (type) => {
+      feedVisibleLimit = FEED_BATCH_SIZE;
+      if (_prevSetFilterP4) _prevSetFilterP4(type);
+    };
+
+    window.loadMoreFeedPosts = () => {
+      feedVisibleLimit += FEED_BATCH_SIZE;
+      renderPosts();
+    };
+
+    // Also guard comments, friend requests & Buy/Sell posts with Strike Check
+    const _prevSendCommentP4 = window.sendComment;
+    window.sendComment = async (id) => {
+      if (checkSocialRestriction()) return;
+      if (_prevSendCommentP4) return _prevSendCommentP4(id);
+    };
+
+    const _prevSendFriendReqP4 = window.sendFriendReq;
+    window.sendFriendReq = async (toId, toName) => {
+      if (checkSocialRestriction()) return;
+      if (_prevSendFriendReqP4) return _prevSendFriendReqP4(toId, toName);
+    };
+
+    const _prevSendSwiftFrP4 = window.sendSwiftFriendRequest;
+    window.sendSwiftFriendRequest = async (toId, toName) => {
+      if (checkSocialRestriction()) return;
+      if (_prevSendSwiftFrP4) return _prevSendSwiftFrP4(toId, toName);
+    };
+
+    const _prevPublishOlxP4 = window.publishOlxItem;
+    window.publishOlxItem = async () => {
+      if (checkSocialRestriction()) return;
+      if (_prevPublishOlxP4) return _prevPublishOlxP4();
+    };
+
+    // Keep Buy/Sell feed clean to 60 days as well
+    const _prevRenderBuySellP4 = window.renderBuySell;
+    window.renderBuySell = () => {
+      const box = document.getElementById("buySellFeed");
+      if (!box || !myLat) return;
+      const now = Date.now();
+      const q = (document.getElementById("olxSearchInp")?.value || "").toLowerCase().trim();
+      let items = allPosts.filter(p =>
+        p.type === "Classified" &&
+        (now - (p.createdAt || 0) <= SIXTY_DAYS_MS) &&
+        getDistanceKM(myLat, myLng, p.lat, p.lng) <= 3
+      );
+      if (q) items = items.filter(p => (p.text || "").toLowerCase().includes(q) || (p.name || "").toLowerCase().includes(q));
+      if (items.length === 0) {
+        box.innerHTML = "<div class='box'>पिछले 60 दिनों में 3 KM के अंदर कोई Buy/Sell लिस्टिंग नहीं मिली।</div>";
+        return;
+      }
+      if (_prevRenderBuySellP4) _prevRenderBuySellP4();
+    };
+
+    // Master Phase 4 renderPosts (60-Day Cutoff + 18-Post See More + Tap-to-Play Video + Report Button)
+    renderPosts = function() {
+      renderHomeMuteBanner();
+      if (!myLat) return;
+      const feed = document.getElementById("feed");
+      if (!feed) return;
+      const t = translations[currentLang] || translations.hi;
+      const customDate = document.getElementById("datePicker")?.value || "";
+      const now = Date.now();
+
+      const filtered = allPosts.filter((p) => {
+        if (p.type === "Business" || p.type === "Classified") return false;
+        const dist = getDistanceKM(myLat, myLng, p.lat, p.lng);
+        if (dist > 3) return false;
+
+        // 60-day automatic cleanup boundary for daily posts
+        if (now - (p.createdAt || 0) > SIXTY_DAYS_MS) return false;
+
+        const diff = getDayDiff(p.createdAt);
+        if (currentFilter === "today" && diff !== 0) return false;
+        if (currentFilter === "yesterday" && diff !== 1) return false;
+        if (currentFilter === "beforeYesterday" && diff !== 2) return false;
+        if (currentFilter === "custom" && customDate && formatDateYYYYMMDD(p.createdAt) !== customDate) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        feed.innerHTML = `<div class='box'>${t.noPosts}</div>`;
+        return;
+      }
+
+      const sliceLimit = (currentFilter === "all") ? feedVisibleLimit : filtered.length;
+      const visibleList = filtered.slice(0, sliceLimit);
+      let html = "";
+      let lastDayLabel = "";
+
+      visibleList.forEach((p) => {
+        const dist = getDistanceKM(myLat, myLng, p.lat, p.lng);
+        const dayLabel = getDayLabel(p.createdAt);
+        if (dayLabel !== lastDayLabel) {
+          html += `<div class="date-divider"><span>📅 ${dayLabel}</span></div>`;
+          lastDayLabel = dayLabel;
+        }
+
+        const comments = p.comments || [];
+        const commentsHTML = comments.map(c => `<div class="comment-item"><div class="comment-meta"><strong>${c.name}</strong><span>${new Date(c.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span></div><div>${c.text}</div></div>`).join("");
+        const safeName = (p.name || "Member").replace(/'/g, "");
+        const timeStr = new Date(p.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+        let videoHTML = "";
+        if (p.videoUrl) {
+          const vBoxId = "postTapVid_" + p.id;
+          const poster = p.videoThumb || toVideoPosterUrl(p.videoUrl);
+          videoHTML = `
+            <div class="tap-video-box" id="${vBoxId}" onclick="playTapVideo('${vBoxId}', '${p.videoUrl}')">
+              ${poster ? `<img src="${poster}" class="tap-video-poster" loading="lazy">` : `<div style="height:190px;"></div>`}
+              <div class="tap-play-overlay">
+                <div class="tap-play-circle">▶</div>
+                <div style="font-size:11px;font-weight:bold;margin-top:5px;">टच करके चलाएँ (Tap to Play)</div>
+              </div>
+              <span class="tap-video-tag">🎬 480p Video</span>
+            </div>
+          `;
+        }
+
+        html += `
+          <div class="post">
+            <div class="post-header">
+              <div class="author-wrap"><span class="user-link" style="display:inline-flex;align-items:center;gap:8px;" onclick="openPublicProfile('${p.deviceId || ""}', '${safeName}')">${(allUsersMap[p.deviceId]?.avatarUrl || p.avatarUrl) ? `<img src="${allUsersMap[p.deviceId]?.avatarUrl || p.avatarUrl}" class="mini-avatar">` : `<span class="mini-avatar">${(p.name || "U")[0].toUpperCase()}</span>`}<div><div style="font-weight:bold;line-height:1.2;">${p.name} <span class="badge">${p.type}</span>${(userProfile.name && p.name.toLowerCase() === userProfile.name.toLowerCase()) ? "" : getFriendBtnHTML(p.deviceId, p.name)}</div><div class="post-time" style="margin:2px 0 0 0;">🕒 ${timeStr}</div></div></span></div>
+              <span>${dist.toFixed(1)} ${t.away}</span>
+            </div>
+            <div>${p.text || ""}</div>
+            ${p.imageUrl ? `<img src="${p.imageUrl}" class="post-img" loading="lazy">` : ""}
+            ${videoHTML}
+            ${p.audioUrl ? `<audio controls src="${p.audioUrl}" class="post-audio"></audio>` : ""}
+            <div class="actions">
+              <button style="${(p.likedBy || []).includes(deviceId) ? "background:#d0e6ff;color:#1877f2;font-weight:bold;" : ""}" onclick="reactPost('${p.id}', 'likes')">👍 ${p.likes || 0}</button>
+              <button style="${(p.dislikedBy || []).includes(deviceId) ? "background:#ffd6d6;color:#d93025;font-weight:bold;" : ""}" onclick="reactPost('${p.id}', 'dislikes')">👎 ${p.dislikes || 0}</button>
+              <button onclick="toggleComments('${p.id}')">💬 ${t.commentBtn} (${comments.length})</button>
+              ${p.deviceId !== deviceId ? `<button style="background:#fee2e2;color:#b91c1c;" onclick="openReportModal('post', '${p.id}', '${p.deviceId || ""}', '${safeName}')">🚩 रिपोर्ट</button>` : ""}
+            </div>
+            <div class="comments-section" id="cbox-${p.id}" style="display:${openComments[p.id] ? "block" : "none"};">
+              <div>${commentsHTML}</div>
+              <div class="comment-form">
+                <input type="text" id="cinput-${p.id}" placeholder="${t.commentPh}">
+                <button onclick="sendComment('${p.id}')">${t.sendBtn}</button>
+              </div>
+            </div>
+          </div>`;
+      });
+
+      if (currentFilter === "all" && filtered.length > visibleList.length) {
+        const remaining = filtered.length - visibleList.length;
+        html += `<button type="button" class="see-more-btn" onclick="loadMoreFeedPosts()">⬇️ See more — और पोस्ट देखें (${remaining} बाकी • 60 दिन)</button>`;
+      }
+
+      feed.innerHTML = html;
+    };
+    window.renderPosts = renderPosts;
+
+    // 8) Confirm / Cancel Report Flow (Posts + Fake Orders) & SwiftCart Alerts Inbox
+    window.sendSwiftAlertToUser = async (targetDeviceId, title, message, severity = "warning") => {
+      if (!targetDeviceId) return;
+      try {
+        await addDoc(collection(db, "user_alerts"), {
+          targetId: targetDeviceId,
+          title,
+          message,
+          severity,
+          read: false,
+          createdAt: Date.now()
+        });
+      } catch (e) {}
+    };
+
+    window.openReportModal = (kind, refId, targetDeviceId, targetName, extraData = {}) => {
+      pendingReportPayload = { kind, refId, targetDeviceId, targetName, extraData };
+      const sub = document.getElementById("reportModalSub");
+      const sel = document.getElementById("reportReasonSel");
+      const note = document.getElementById("reportNoteInp");
+      if (note) note.value = "";
+      if (kind === "fake_order") {
+        if (sub) sub.innerText = `ऑर्डर #${extraData.tokenNumber || ""} (${targetName || "Customer"}) को फेक ऑर्डर के रूप में रिपोर्ट कर रहे हैं। कन्फर्म करें या Cancel दबाएँ।`;
+        if (sel) sel.value = "फेक ऑर्डर / पेमेंट नहीं किया";
+      } else {
+        if (sub) sub.innerText = `${targetName || "User"} की पोस्ट/वीडियो की रिपोर्ट एडमिन को भेजी जाएगी। कन्फर्म करें या Cancel दबाएँ।`;
+      }
+      document.getElementById("swiftReportModal").style.display = "flex";
+    };
+
+    window.closeReportModal = () => {
+      pendingReportPayload = null;
+      document.getElementById("swiftReportModal").style.display = "none";
+    };
+
+    window.submitSwiftReport = async () => {
+      if (!pendingReportPayload) return;
+      const reason = document.getElementById("reportReasonSel")?.value || "नियम उल्लंघन";
+      const note = (document.getElementById("reportNoteInp")?.value || "").trim();
+      const { kind, refId, targetDeviceId, targetName, extraData } = pendingReportPayload;
+
+      await addDoc(collection(db, "reports"), {
+        kind,
+        refId,
+        targetDeviceId: targetDeviceId || "",
+        targetName: targetName || "User",
+        reporterId: deviceId,
+        reporterName: userProfile.name || shopProfile.name || "Member",
+        reason,
+        note,
+        status: "open",
+        createdAt: Date.now()
+      });
+
+      // If Merchant reports a Fake Order -> Apply 3-Shop Screenshot Rule (Device ID + Phone Lock)
+      if (kind === "fake_order" && targetDeviceId) {
+        const cur = allCustomerTrustMap[targetDeviceId] || {
+          deviceId: targetDeviceId,
+          phone: extraData.customerPhone || "",
+          flaggedShops: [],
+          screenshotRequired: false,
+          cleanOrdersAfterFlag: 0
+        };
+        const shopsSet = new Set(cur.flaggedShops || []);
+        shopsSet.add(extraData.merchantId || deviceId);
+        const flaggedShops = Array.from(shopsSet);
+        const needsProof = flaggedShops.length >= 3;
+
+        await setDoc(doc(db, "customer_trust", targetDeviceId), {
+          deviceId: targetDeviceId,
+          phone: extraData.customerPhone || cur.phone || "",
+          flaggedShops,
+          screenshotRequired: needsProof,
+          cleanOrdersAfterFlag: needsProof ? 0 : (cur.cleanOrdersAfterFlag || 0),
+          updatedAt: Date.now()
+        }, { merge: true });
+
+        await sendSwiftAlertToUser(
+          targetDeviceId,
+          "🛡️ SwiftCart Order Alert",
+          needsProof
+            ? `3 अलग दुकानों से फेक/अनपेड ऑर्डर की शिकायत मिली है। अब अगले 3 सही ऑर्डर पूरे करने तक पेमेंट स्क्रीनशॉट अपलोड करना अनिवार्य रहेगा।`
+            : `दुकानदार ने ऑर्डर #${extraData.tokenNumber || ""} पर पेमेंट/फेक ऑर्डर की रिपोर्ट की है (${flaggedShops.length}/3)। कृपया सही ऑर्डर ही करें।`,
+          "warning"
+        );
+      }
+
+      closeReportModal();
+      alert("✅ आपकी रिपोर्ट दर्ज कर ली गई है। धन्यवाद!");
+    };
+
+    // Listen to SwiftCart Alerts for this user & update Home Red Badge + Friends Alert Box
+    try {
+      onSnapshot(collection(db, "user_alerts"), (snap) => {
+        window.allUserAlerts = snap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .filter(a => a.targetId === deviceId)
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        if (typeof updateHomeNotifBadge === "function") updateHomeNotifBadge();
+        renderSwiftAlertsInFriends();
+      });
+
+      onSnapshot(collection(db, "customer_trust"), (snap) => {
+        allCustomerTrustMap = {};
+        snap.docs.forEach(d => { allCustomerTrustMap[d.id] = d.data(); });
+      });
+    } catch (e) {}
+
+    window.markSwiftAlertRead = async (alertId) => {
+      try {
+        await updateDoc(doc(db, "user_alerts", alertId), { read: true });
+      } catch (e) {}
+    };
+
+    function renderSwiftAlertsInFriends() {
+      const fv = document.getElementById("friendsView");
+      if (!fv) return;
+      let box = document.getElementById("swiftAlertsInboxBox");
+      const list = (window.allUserAlerts || []).slice(0, 5);
+      if (list.length === 0) {
+        if (box) box.remove();
+        return;
+      }
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "swiftAlertsInboxBox";
+        const bar = document.getElementById("inboxFolderBar");
+        if (bar) bar.insertAdjacentElement("afterend", box);
+        else fv.prepend(box);
+      }
+      box.innerHTML = list.map(a => `
+        <div class="swift-alert-card" style="opacity:${a.read ? "0.75" : "1"};">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong style="font-size:13px;color:#dc2626;">${a.title || "🛡️ SwiftCart Alert"}</strong>
+            ${!a.read ? `<button type="button" onclick="markSwiftAlertRead('${a.id}')" style="width:auto;margin:0;padding:3px 8px;background:#ef4444;color:#fff;border-radius:6px;font-size:10px;">पढ़ लिया ✓</button>` : `<span style="font-size:10px;opacity:0.7;">Read</span>`}
+          </div>
+          <div style="font-size:12px;margin-top:4px;line-height:1.4;">${a.message || ""}</div>
+          <div style="font-size:10px;opacity:0.65;margin-top:3px;">🕒 ${new Date(a.createdAt || Date.now()).toLocaleString("en-IN")}</div>
+        </div>
+      `).join("");
+    }
+
+    // 9) Device ID + Phone Lock & 3-Shop Screenshot Enforcement + 3-Clean-Order Forgiveness
+    function isCustomerScreenshotRequired(phoneVal) {
+      const byDev = allCustomerTrustMap[deviceId];
+      if (byDev && byDev.screenshotRequired) return byDev;
+      const cleanP = (phoneVal || "").replace(/\D/g, "");
+      if (cleanP.length >= 8) {
+        const byPhone = Object.values(allCustomerTrustMap).find(c =>
+          c.screenshotRequired && (c.phone || "").replace(/\D/g, "") === cleanP
+        );
+        if (byPhone) return byPhone;
+      }
+      return null;
+    }
+
+    const _prevProceedQrP4 = window.proceedToQrPayment;
+    window.proceedToQrPayment = () => {
+      if (_prevProceedQrP4) _prevProceedQrP4();
+      const savedCust = JSON.parse(localStorage.getItem("swiftcart_cust_profile") || "{}");
+      const trust = isCustomerScreenshotRequired(savedCust.phone || "");
+      const pBox = document.getElementById("ssProofRequiredBox");
+      const pTxt = document.getElementById("ssProofReasonTxt");
+      if (pBox) {
+        if (trust) {
+          const done = trust.cleanOrdersAfterFlag || 0;
+          pBox.style.display = "block";
+          if (pTxt) pTxt.innerText = `3 दुकानों की शिकायत के कारण पेमेंट स्क्रीनशॉट अनिवार्य है। (${done}/3 सही ऑर्डर पूरे — 3 होते ही यह शर्त अपने आप हट जाएगी।)`;
+        } else {
+          pBox.style.display = "none";
+        }
+      }
+    };
+
+    const _prevConfirmOrderP4 = window.confirmSelfServiceOrder;
+    window.confirmSelfServiceOrder = async () => {
+      const phoneVal = (document.getElementById("ssCustPhoneInp")?.value || "").trim();
+      const trust = isCustomerScreenshotRequired(phoneVal);
+      let proofUrl = "";
+
+      if (trust) {
+        const pf = document.getElementById("ssPayProofFile")?.files[0];
+        if (!pf) {
+          return alert("📸 कृपया पेमेंट का स्क्रीनशॉट अपलोड करें। 3 सही ऑर्डर पूरे होते ही यह शर्त अपने आप माफ़ हो जाएगी।");
+        }
+        proofUrl = await uploadSwiftMedia(pf, "image", "swiftcart_daily_posts");
+        if (!proofUrl) return alert("स्क्रीनशॉट अपलोड नहीं हो सका, फिर से कोशिश करें।");
+      }
+
+      if (_prevConfirmOrderP4) await _prevConfirmOrderP4();
+
+      // Attach Device+Phone lock & payment screenshot to the just-created order
+      if (lastCreatedOrderObj && lastCreatedOrderObj.id) {
+        if (proofUrl) {
+          await updateDoc(doc(db, "self_service_orders", lastCreatedOrderObj.id), {
+            paymentScreenshotUrl: proofUrl
+          });
+        }
+        if (phoneVal) {
+          await setDoc(doc(db, "customer_trust", deviceId), {
+            deviceId,
+            phone: phoneVal,
+            lockedAt: Date.now()
+          }, { merge: true });
+        }
+      }
+    };
+
+    // 3 Clean Completed Orders -> Auto-Forgiveness!
+    const _prevUpdateOrderStatusP4 = window.updateSelfOrderStatus;
+    window.updateSelfOrderStatus = async (orderId, newStatus) => {
+      if (_prevUpdateOrderStatusP4) await _prevUpdateOrderStatusP4(orderId, newStatus);
+      if (newStatus === "completed") {
+        const ord = allSelfServiceOrders.find(x => x.id === orderId);
+        if (ord && ord.customerId) {
+          const cur = allCustomerTrustMap[ord.customerId];
+          if (cur && cur.screenshotRequired) {
+            const nextClean = (cur.cleanOrdersAfterFlag || 0) + 1;
+            const forgiven = nextClean >= 3;
+            await setDoc(doc(db, "customer_trust", ord.customerId), {
+              cleanOrdersAfterFlag: forgiven ? 0 : nextClean,
+              screenshotRequired: !forgiven,
+              flaggedShops: forgiven ? [] : (cur.flaggedShops || []),
+              updatedAt: Date.now()
+            }, { merge: true });
+
+            if (forgiven) {
+              await sendSwiftAlertToUser(
+                ord.customerId,
+                "🎉 SwiftCart माफ़ी सूचना",
+                "लगातार 3 सही ऑर्डर पूरे करने के लिए धन्यवाद! अब आपकी पेमेंट स्क्रीनशॉट की शर्त हटा दी गई है।",
+                "info"
+              );
+            }
+          }
+        }
+      }
+    };
+
+    // Add Fake Order Report Button & Payment Screenshot Preview inside Merchant Order Details
+    const _prevRenderMerchantP4 = window.renderMerchantDashboard;
+    window.renderMerchantDashboard = () => {
+      if (_prevRenderMerchantP4) _prevRenderMerchantP4();
+      allSelfServiceOrders.forEach(o => {
+        const det = document.getElementById("ord_det_" + o.id);
+        if (det && !det.dataset.phase4SafetyAdded) {
+          det.dataset.phase4SafetyAdded = "1";
+          const wrap = document.createElement("div");
+          wrap.style.marginTop = "8px";
+          const safeCust = (o.customerName || "Customer").replace(/'/g, "");
+          wrap.innerHTML = `
+            ${o.paymentScreenshotUrl ? `
+              <div style="margin-bottom:6px;text-align:center;">
+                <div style="font-size:11px;font-weight:bold;color:#16a34a;margin-bottom:3px;">📸 ग्राहक का पेमेंट स्क्रीनशॉट (टच करके बड़ा देखें)</div>
+                <img src="${o.paymentScreenshotUrl}" onclick="openFullImage('${o.paymentScreenshotUrl}')" style="max-height:140px;border-radius:8px;border:1.5px solid #16a34a;cursor:pointer;">
+              </div>
+            ` : ""}
+            <button type="button" onclick="openReportModal('fake_order', '${o.id}', '${o.customerId || ""}', '${safeCust}', { tokenNumber: ${o.tokenNumber || 0}, merchantId: '${o.merchantId || ""}', customerPhone: '${(o.customerPhone || "").replace(/'/g, "")}' })" style="margin:0;padding:7px;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:8px;font-size:11px;font-weight:bold;">
+              🚩 फेक / अनपेड ऑर्डर रिपोर्ट करें
+            </button>
+          `;
+          det.appendChild(wrap);
+        }
+      });
+    };
+
+    setTimeout(() => {
+      applySixtyDayCalendarBounds();
+      renderHomeMuteBanner();
+      renderSwiftAlertsInFriends();
+    }, 900);
+
     // Initialize everything cleanly
     applyLang();
     loadProfileUI();
@@ -7728,10 +8648,10 @@
       </div>
       <button type="button" onclick="closeStoryViewer()" style="width:36px;height:36px;margin:0;padding:0;border-radius:50%;background:rgba(255,255,255,0.2);color:#fff;font-size:16px;">✖</button>
     </div>
-    <img id="stViewImg" src="" style="max-width:100%;max-height:80vh;object-fit:contain;">
+    <img id="stViewImg" src="" style="max-width:100%;max-height:80vh;object-fit:contain;"><div id="stViewVideoWrap" style="display:none;width:100%;max-width:460px;padding:0 10px;box-sizing:border-box;" onclick="event.stopPropagation()"></div>
     <div id="stViewCap" style="position:absolute;bottom:24px;left:16px;right:16px;text-align:center;color:#fff;background:rgba(0,0,0,0.6);padding:8px 12px;border-radius:10px;font-size:14px;display:none;"></div>
   </div>
-  <input type="file" id="storyPhotoInput" accept="image/*" style="display:none;" onchange="uploadNewStory()">
+  <input type="file" id="storyPhotoInput" accept="image/*,video/*" style="display:none;" onchange="uploadNewStory()">
   <!-- DARK MODE TOGGLE -->
   <button type="button" id="darkToggleBtn" class="dark-toggle-btn" onclick="toggleDarkMode()" title="Dark / Light Mode">🌙</button>
 
@@ -8019,6 +8939,13 @@
         <button type="button" id="ssNoteMicBtn" class="mic-icon-btn" onclick="startSwiftVoiceInput('ssOrderNoteInp', null, 'ssNoteMicBtn')" title="बोलकर नोट लिखें">🎤</button>
       </div>
 
+      <div id="ssProofRequiredBox" class="proof-required-box">
+        <div style="font-weight:bold;color:#d97706;margin-bottom:4px;">📸 पेमेंट स्क्रीनशॉट ज़रूरी है</div>
+        <div id="ssProofReasonTxt" style="font-size:11px;margin-bottom:6px;">
+          पिछली 3 दुकानों की शिकायत के कारण अभी पेमेंट स्क्रीनशॉट देना अनिवार्य है। 3 सही ऑर्डर पूरे होते ही यह शर्त अपने आप हट जाएगी।
+        </div>
+        <input type="file" id="ssPayProofFile" accept="image/*" style="margin:0;">
+      </div>
       <input type="text" id="ssTxnRefInp" placeholder="UPI Ref / आखिरी 4 अंक (Optional)" style="margin:0 0 10px 0;">
       <button type="button" onclick="confirmSelfServiceOrder()" style="background:#16a34a;color:#fff;font-weight:bold;padding:11px;border-radius:8px;margin:0;">✅ Payment Done — POS रसीद व PIN बनाएँ</button>
     </div>
@@ -8048,5 +8975,26 @@
     </div>
   </div>
   <div id="posPrintArea"></div>
+  <!-- CONFIRM / CANCEL REPORT MODAL (PHASE 4) -->
+  <div id="swiftReportModal" class="report-modal-overlay" onclick="if(event.target===this) closeReportModal()">
+    <div class="report-modal-card">
+      <div style="font-weight:bold;font-size:16px;margin-bottom:6px;">🚩 रिपोर्ट कन्फर्म करें</div>
+      <div id="reportModalSub" style="font-size:12px;opacity:0.85;margin-bottom:10px;">
+        कृपया रिपोर्ट करने का सही कारण चुनें। गलत रिपोर्ट करने पर कार्रवाई हो सकती है।
+      </div>
+      <select id="reportReasonSel" style="margin:0 0 10px 0;">
+        <option value="गलत / अश्लील वीडियो या फोटो">🚫 गलत / अश्लील वीडियो या फोटो</option>
+        <option value="फर्जी प्रचार (Spam / Fake)">📢 फर्जी प्रचार (Spam / Fake)</option>
+        <option value="छेड़छाड़ / अभद्र भाषा">⚠️ छेड़छाड़ / अभद्र भाषा</option>
+        <option value="फेक ऑर्डर / पेमेंट नहीं किया">💸 फेक ऑर्डर / पेमेंट नहीं किया</option>
+        <option value="गलत जानकारी">❗ गलत जानकारी</option>
+      </select>
+      <textarea id="reportNoteInp" rows="2" placeholder="अतिरिक्त जानकारी (वैकल्पिक)..." style="margin:0 0 12px 0;"></textarea>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" onclick="closeReportModal()" style="margin:0;padding:10px;background:#64748b;color:#fff;border-radius:8px;font-weight:bold;">Cancel (रद्द करें)</button>
+        <button type="button" onclick="submitSwiftReport()" style="margin:0;padding:10px;background:#ef4444;color:#fff;border-radius:8px;font-weight:bold;">Confirm (रिपोर्ट भेजें)</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
