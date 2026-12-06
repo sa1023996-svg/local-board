@@ -1447,6 +1447,70 @@
       transform: translateX(28px);
     }
 
+  
+    /* === CLEAN MERCHANT CARD, SHOP PHOTO & 3-TAB BAR === */
+    .m-subtabs {
+      display: flex !important;
+      gap: 6px !important;
+      margin-bottom: 10px !important;
+    }
+    .m-tab-btn {
+      flex: 1 !important;
+      padding: 9px 4px !important;
+      font-size: 12px !important;
+    }
+    .m-shop-av-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 2px solid #3b82f6;
+      background: rgba(59, 130, 246, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      cursor: pointer;
+      position: relative;
+      font-size: 22px;
+    }
+    .m-shop-av-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .m-shop-settings-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      width: auto !important;
+      margin: 5px 0 0 0 !important;
+      padding: 4px 10px !important;
+      border-radius: 20px !important;
+      font-size: 11px !important;
+      font-weight: bold !important;
+      background: #e2e8f0 !important;
+      color: #1e293b !important;
+      border: 1px solid #cbd5e1 !important;
+    }
+    body.dark-mode .m-shop-settings-pill {
+      background: #334155 !important;
+      color: #e2e8f0 !important;
+      border-color: #475569 !important;
+    }
+    .m-shop-settings-pill.active {
+      background: #2563eb !important;
+      color: #ffffff !important;
+      border-color: #2563eb !important;
+    }
+    .m-toggles-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -7788,32 +7852,50 @@
       const closedOrders = myOrders.filter(o => o.status === "completed");
       const items = sp.menuItems || [];
 
+      const activeShopPhoto = isCounterStaffMode ? (counterEmployer.photoUrl || "") : (sp.photoUrl || "");
       mv.innerHTML = `
-        <div class="box" style="margin-bottom:8px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <strong style="font-size:18px;display:block;">🏪 ${isCounterStaffMode ? counterEmployer.name + " (Cashier)" : (sp.name || "Your Shop")}</strong>
-            <div class="shop-switch-wrap" onclick="toggleShopSoundMode()" title="Shop Sound &amp; Voice Alert ON/OFF">
-              <span class="shop-switch-label">Shop</span>
-              <span class="shop-switch-track ${window.swiftShopSoundOn ? "on" : ""}">
-                <span class="shop-switch-knob"></span>
-                <span class="shop-switch-txt">${window.swiftShopSoundOn ? "ON" : "OFF"}</span>
-              </span>
+        <div class="box" style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+              <div class="m-shop-av-btn" ${!isCounterStaffMode ? `onclick="document.getElementById('mShopCardPhotoInp').click()" title="दुकान की फोटो बदलें"` : ""}>
+                ${activeShopPhoto ? `<img src="${activeShopPhoto}" alt="Shop">` : `<span>🏪</span>`}
+              </div>
+              ${!isCounterStaffMode ? `<input type="file" id="mShopCardPhotoInp" accept="image/*" style="display:none;" onchange="uploadMerchantCardPhoto(this)">` : ""}
+              <div style="min-width:0;">
+                <strong style="font-size:17px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${isCounterStaffMode ? counterEmployer.name + " (Cashier)" : (sp.name || "Your Shop")}</strong>
+                ${!isCounterStaffMode ? `
+                  <button type="button" class="m-shop-settings-pill ${activeMerchantSubTab === "setup" ? "active" : ""}" onclick="switchMerchantSubTab('setup')">
+                    ⚙️ QR &amp; Staff
+                  </button>
+                ` : `<div style="font-size:11px;opacity:0.75;">Cashier Mode</div>`}
+              </div>
+            </div>
+
+            <div class="m-toggles-col">
+              <div class="shop-switch-wrap" onclick="toggleShopSoundMode()" title="Shop Sound ON/OFF">
+                <span class="shop-switch-label">Shop</span>
+                <span class="shop-switch-track ${window.swiftShopSoundOn ? "on" : ""}">
+                  <span class="shop-switch-knob"></span>
+                  <span class="shop-switch-txt">${window.swiftShopSoundOn ? "ON" : "OFF"}</span>
+                </span>
+              </div>
+              ${!isCounterStaffMode ? `
+                <div class="shop-switch-wrap" onclick="toggleMerchantDelivery()" title="Delivery ON/OFF">
+                  <span class="shop-switch-label">Delivery</span>
+                  <span class="shop-switch-track ${sp.deliveryAvailable ? "on" : ""}">
+                    <span class="shop-switch-knob"></span>
+                    <span class="shop-switch-txt">${sp.deliveryAvailable ? "ON" : "OFF"}</span>
+                  </span>
+                </div>
+              ` : ""}
             </div>
           </div>
-          ${!isCounterStaffMode ? `
-            <div style="display:flex;justify-content:flex-end;align-items:center;margin-top:8px;">
-              <button type="button" onclick="toggleMerchantDelivery()" style="width:auto;margin:0;padding:5px 11px;border-radius:20px;font-size:11px;font-weight:bold;background:${sp.deliveryAvailable ? "#16a34a" : "#475569"};color:#fff;">
-                🚚 Delivery: ${sp.deliveryAvailable ? "ON" : "OFF"}
-              </button>
-            </div>
-          ` : ""}
         </div>
 
         <div class="m-subtabs">
           ${!isCounterStaffMode ? `<button type="button" class="m-tab-btn ${activeMerchantSubTab === "catalog" ? "active" : ""}" onclick="switchMerchantSubTab('catalog')">🛍️ Items (${items.length})</button>` : ""}
           <button type="button" class="m-tab-btn ${activeMerchantSubTab === "pending" ? "active" : ""}" onclick="switchMerchantSubTab('pending')">⏳ Pending (${pendingOrders.length})</button>
           <button type="button" class="m-tab-btn ${activeMerchantSubTab === "closed" ? "active" : ""}" onclick="switchMerchantSubTab('closed')">✅ Closed (${closedOrders.length})</button>
-          ${!isCounterStaffMode ? `<button type="button" class="m-tab-btn ${activeMerchantSubTab === "setup" ? "active" : ""}" onclick="switchMerchantSubTab('setup')">⚙️ QR &amp; Staff</button>` : ""}
         </div>
         <div id="merchantBodySlot"></div>
       `;
@@ -7928,11 +8010,7 @@
               <option value="shopping_grocery" ${sp.bizMode === "shopping_grocery" ? "selected" : ""}>🛒 Retail Shop (Grocery, Fashion, Mobiles)</option>
             </select>
             <input type="text" id="mShopNameInp" value="${sp.name || ""}" placeholder="दुकान / होटल का नाम" style="margin-bottom:6px;">
-            <select id="mReachSel" style="margin-bottom:6px;">
-              <option value="local_3km" ${sp.reachMode !== "all_india_wholesaler" ? "selected" : ""}>📍 लोकल दुकान (सिर्फ 3 KM)</option>
-              <option value="all_india_wholesaler" ${sp.reachMode === "all_india_wholesaler" ? "selected" : ""}>🇮🇳 होलसेलर (पूरा भारत / All-India)</option>
-            </select>
-            <input type="text" id="mMinQtyInp" value="${sp.minOrderQty || ""}" placeholder="न्यूनतम ऑर्डर (होलसेलर के लिए, जैसे 10 pcs)" style="margin-bottom:8px;">
+
 
             <div style="font-weight:bold;font-size:13px;margin:6px 0 4px 0;">📲 बैंक / UPI QR कोड स्क्रीनशॉट</div>
             <input type="file" id="mQrFileInp" accept="image/*" onchange="uploadMerchantQrCode()" style="margin-bottom:6px;">
@@ -9504,6 +9582,20 @@
         return true;
       }
       return _prevCloseModalsP5 ? _prevCloseModalsP5() : false;
+    };
+
+
+    window.uploadMerchantCardPhoto = async (inp) => {
+      const f = inp && inp.files ? inp.files[0] : null;
+      if (!f) return;
+      const url = typeof uploadSwiftMedia === "function"
+        ? await uploadSwiftMedia(f, "image", "swiftcart_shops")
+        : await uploadToCloudinary(f, "image");
+      if (!url) return alert("दुकान की फोटो अपलोड नहीं हो सकी, कृपया दोबारा कोशिश करें।");
+      shopProfile.photoUrl = url;
+      localStorage.setItem("shopProfile", JSON.stringify(shopProfile));
+      await saveMerchantConfiguration(true);
+      renderMerchantDashboard();
     };
 
     // Initialize everything cleanly
