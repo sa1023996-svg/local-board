@@ -1,6 +1,6 @@
-const CACHE_NAME = "swiftcart-v2026-fresh";
+const CACHE_NAME = "swiftcart-netfirst-v2026";
 
-self.addEventListener("install", (event) => {
+self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
