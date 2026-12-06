@@ -7633,10 +7633,16 @@
         const kotReady = kotOrders.filter(o => o.status === "ready");
 
         mv.innerHTML = `
-          ${soundBarHtml}
           <div class="box" style="margin-bottom:10px;border-left:4px solid #f59e0b;">
-            <strong style="font-size:17px;">👨‍🍳 ${kitchenEmployer.name} — किचन KOT स्क्रीन</strong>
-            <div style="font-size:11px;opacity:0.8;margin-top:2px;">यहाँ सिर्फ कैशियर से पास हुए पक्के ऑर्डर दिखेंगे (बिना कीमत के)</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div>
+                <strong style="font-size:16px;">👨‍🍳 ${kitchenEmployer.name} — किचन KOT</strong>
+                <div style="font-size:11px;opacity:0.8;margin-top:2px;">सिर्फ पक्के ऑर्डर (बिना कीमत के)</div>
+              </div>
+              <button type="button" onclick="toggleShopSoundMode()" style="width:auto;margin:0;padding:5px 11px;border-radius:20px;font-size:11px;font-weight:bold;flex-shrink:0;background:${window.swiftShopSoundOn ? "#16a34a" : "#ef4444"};color:#fff;">
+                🏪 Shop: ${window.swiftShopSoundOn ? "ON" : "OFF"}
+              </button>
+            </div>
           </div>
 
           <div style="font-weight:bold;margin:8px 0 6px 0;">🔥 बनाना है (${kotActive.length})</div>
@@ -7719,11 +7725,15 @@
       const items = sp.menuItems || [];
 
       mv.innerHTML = `
-        ${soundBarHtml}
         <div class="box" style="margin-bottom:8px;">
-          <strong style="font-size:18px;display:block;">🏪 ${isCounterStaffMode ? counterEmployer.name + " (Cashier)" : (sp.name || "Your Shop")}</strong>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
-            <span style="font-size:11px;opacity:0.82;">${sp.bizMode === "hotel_selfservice" ? "🍽️ Self-Service Hotel" : (sp.reachMode === "all_india_wholesaler" ? "🇮🇳 All-India Wholesaler" : "🏪 Local Shop (3 KM)")}</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong style="font-size:18px;display:block;">🏪 ${isCounterStaffMode ? counterEmployer.name + " (Cashier)" : (sp.name || "Your Shop")}</strong>
+            <span style="font-size:11px;opacity:0.8;">${sp.bizMode === "hotel_selfservice" ? "🍽️ Self-Service" : (sp.reachMode === "all_india_wholesaler" ? "🇮🇳 Wholesaler" : "🏪 3 KM Shop")}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;">
+            <button type="button" onclick="toggleShopSoundMode()" style="width:auto;margin:0;padding:5px 11px;border-radius:20px;font-size:11px;font-weight:bold;background:${window.swiftShopSoundOn ? "#16a34a" : "#ef4444"};color:#fff;">
+              🏪 Shop: ${window.swiftShopSoundOn ? "ON" : "OFF"}
+            </button>
             ${!isCounterStaffMode ? `
               <button type="button" onclick="toggleMerchantDelivery()" style="width:auto;margin:0;padding:5px 11px;border-radius:20px;font-size:11px;font-weight:bold;background:${sp.deliveryAvailable ? "#16a34a" : "#475569"};color:#fff;">
                 🚚 Delivery: ${sp.deliveryAvailable ? "ON" : "OFF"}
