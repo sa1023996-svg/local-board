@@ -872,6 +872,153 @@
       border: 1px solid #334155;
     }
 
+  
+    /* === PHASE 2 PATCH CSS === */
+    .shop-search-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 4px 6px 4px 10px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+    body.dark-mode .shop-search-wrap {
+      background: #1e293b !important;
+      border-color: #475569 !important;
+    }
+    .shop-search-wrap input {
+      border: none !important;
+      outline: none !important;
+      background: transparent !important;
+      margin: 0 !important;
+      padding: 7px 4px !important;
+      flex: 1;
+      font-size: 13px;
+    }
+    .mic-icon-btn {
+      width: 36px !important;
+      height: 36px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border-radius: 10px !important;
+      background: #2563eb !important;
+      color: #ffffff !important;
+      border: none !important;
+      font-size: 16px !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .mic-icon-btn.listening {
+      background: #ef4444 !important;
+      animation: micPulse 1s infinite;
+    }
+    @keyframes micPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+    .search-clear-btn {
+      width: 28px !important;
+      height: 28px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border-radius: 50% !important;
+      background: rgba(148, 163, 184, 0.25) !important;
+      color: inherit !important;
+      border: none !important;
+      font-size: 12px !important;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* POS Thermal Receipt Card */
+    .pos-receipt-paper {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      font-family: "Courier New", Courier, monospace;
+      border: 1.5px solid #cbd5e1;
+      border-top: 5px solid #16a34a;
+      border-radius: 10px;
+      padding: 14px 12px;
+      text-align: left;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+      margin-top: 8px;
+    }
+    .pos-receipt-paper * {
+      color: #0f172a !important;
+    }
+    .pos-dash {
+      border-top: 1.5px dashed #64748b;
+      margin: 8px 0;
+    }
+    .pos-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .pos-token-banner {
+      background: #fef3c7 !important;
+      border: 1.5px dashed #d97706;
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      margin: 8px 0;
+    }
+    .pos-pin-box {
+      display: inline-block;
+      background: #dcfce7 !important;
+      border: 1px solid #16a34a;
+      color: #166534 !important;
+      font-weight: 900;
+      font-size: 15px;
+      padding: 3px 10px;
+      border-radius: 6px;
+      margin-top: 4px;
+    }
+    .pos-note-box {
+      background: #f1f5f9 !important;
+      border-left: 3px solid #2563eb;
+      padding: 6px 8px;
+      font-size: 12px;
+      margin-top: 6px;
+      border-radius: 4px;
+    }
+
+    /* Clean 80mm / 58mm Thermal Print Output */
+    #posPrintArea {
+      display: none;
+    }
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #posPrintArea, #posPrintArea * {
+        visibility: visible !important;
+      }
+      #posPrintArea {
+        display: block !important;
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 80mm !important;
+        max-width: 100% !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 6px !important;
+        z-index: 999999 !important;
+      }
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -6498,6 +6645,396 @@
       updateHomeNotifBadge();
     }, 1500);
 
+
+    // === PHASE 2 MASTER PATCH JS (MIC SEARCH, VOICE INPUT, AUTO-SAVE CUSTOMER & POS RECEIPT) ===
+    let activeVoiceRec = null;
+
+    window.startSwiftVoiceInput = (inputId, onDoneCb, btnId) => {
+      const inp = document.getElementById(inputId);
+      const btn = btnId ? document.getElementById(btnId) : null;
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        return alert("🎤 आपका ब्राउज़र वॉइस टाइपिंग सपोर्ट नहीं करता। कृपया Google Chrome इस्तेमाल करें।");
+      }
+      if (activeVoiceRec) {
+        try { activeVoiceRec.stop(); } catch (e) {}
+        activeVoiceRec = null;
+      }
+
+      const rec = new SpeechRec();
+      activeVoiceRec = rec;
+      const langShort = localStorage.getItem("swiftcart_lang_short") || "HI";
+      rec.lang = (langShort === "EN") ? "en-IN" : "hi-IN";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+
+      const origPh = inp ? inp.placeholder : "";
+      if (inp) inp.placeholder = "🎙️ बोलिए, सुन रहा हूँ...";
+      if (btn) btn.classList.add("listening");
+
+      rec.onresult = (ev) => {
+        const spoken = (ev.results && ev.results[0] && ev.results[0][0]) ? ev.results[0][0].transcript.trim() : "";
+        if (inp && spoken) {
+          inp.value = spoken;
+          inp.dispatchEvent(new Event("input"));
+        }
+        if (typeof onDoneCb === "function") onDoneCb(spoken);
+      };
+      rec.onerror = (ev) => {
+        if (ev.error === "not-allowed") {
+          alert("🎤 कृपया ब्राउज़र में Microphone Permission Allow करें।");
+        }
+      };
+      rec.onend = () => {
+        activeVoiceRec = null;
+        if (inp) inp.placeholder = origPh;
+        if (btn) btn.classList.remove("listening");
+      };
+      try { rec.start(); } catch (e) {}
+    };
+
+    // Inject Search Bar + Mic right above #shopCatGrid inside #shopsView
+    function ensureShopsSearchBar() {
+      const sv = document.getElementById("shopsView");
+      if (!sv || document.getElementById("shopSearchWrap")) return;
+      const wrap = document.createElement("div");
+      wrap.id = "shopSearchWrap";
+      wrap.className = "shop-search-wrap";
+      wrap.innerHTML = `
+        <span style="font-size:15px;">🔍</span>
+        <input type="text" id="shopSearchInput" oninput="handleShopSearchTyping()" placeholder="आइटम या दुकान खोजें... (बोलें या लिखें)">
+        <button type="button" id="shopSearchClear" class="search-clear-btn" onclick="clearShopSearch()">✖</button>
+        <button type="button" id="shopMicBtn" class="mic-icon-btn" onclick="startSwiftVoiceInput('shopSearchInput', handleShopSearchTyping, 'shopMicBtn')" title="बोलकर खोजें">🎤</button>
+      `;
+      const catGrid = document.getElementById("shopCatGrid");
+      const feed = document.getElementById("shopsFeed");
+      if (catGrid && catGrid.parentNode) catGrid.parentNode.insertBefore(wrap, catGrid);
+      else if (feed && feed.parentNode) feed.parentNode.insertBefore(wrap, feed);
+      else sv.appendChild(wrap);
+    }
+
+    window.handleShopSearchTyping = () => {
+      const inp = document.getElementById("shopSearchInput");
+      const clr = document.getElementById("shopSearchClear");
+      if (clr && inp) clr.style.display = inp.value.trim() ? "inline-flex" : "none";
+      renderCustomerShopsMarketplace();
+    };
+
+    window.clearShopSearch = () => {
+      const inp = document.getElementById("shopSearchInput");
+      if (inp) inp.value = "";
+      handleShopSearchTyping();
+    };
+
+    // Build POS Thermal Receipt HTML
+    window.buildPosReceiptHTML = (o, showPrintBtn = true) => {
+      const dt = new Date(o.createdAt || Date.now()).toLocaleString("en-IN", {
+        day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+      });
+      const itemsRows = (o.items || []).map(i => `
+        <div class="pos-row">
+          <span style="flex:1;">${i.name || "Item"} × ${i.qty}</span>
+          <strong>₹${(i.price || 0) * (i.qty || 1)}</strong>
+        </div>
+      `).join("");
+
+      return `
+        <div class="pos-receipt-paper">
+          <div style="text-align:center;">
+            <div style="font-size:11px;font-weight:bold;letter-spacing:1px;">★ SWIFTCART POS RECEIPT ★</div>
+            <div style="font-size:16px;font-weight:900;margin-top:2px;">${o.merchantName || "Local Shop"}</div>
+            <div style="font-size:11px;opacity:0.8;">${dt}</div>
+          </div>
+
+          <div class="pos-token-banner">
+            <div style="font-size:11px;font-weight:bold;">ORDER NUMBER</div>
+            <div style="font-size:26px;font-weight:900;line-height:1.15;">#${o.tokenNumber}</div>
+            <div class="pos-pin-box">🔐 PICKUP PIN: ${o.pickupPin || "---"}</div>
+          </div>
+
+          <div class="pos-row"><span>ग्राहक (Name):</span><strong>${o.customerName || "Customer"}</strong></div>
+          ${o.customerPhone ? `<div class="pos-row"><span>मोबाइल (Phone):</span><strong>${o.customerPhone}</strong></div>` : ""}
+          <div class="pos-row"><span>पिकअप टाइम:</span><strong>${o.pickupTime || "अभी (ASAP)"}</strong></div>
+          ${o.txnRef ? `<div class="pos-row"><span>UPI Ref:</span><strong>${o.txnRef}</strong></div>` : ""}
+
+          <div class="pos-dash"></div>
+          <div class="pos-row" style="font-weight:bold;font-size:11px;"><span>ITEM × QTY</span><span>AMOUNT</span></div>
+          <div class="pos-dash"></div>
+          ${itemsRows}
+          <div class="pos-dash"></div>
+
+          <div class="pos-row" style="font-size:15px;font-weight:900;">
+            <span>TOTAL PAID</span>
+            <span>₹${o.totalAmount || 0}</span>
+          </div>
+
+          ${o.orderNote ? `<div class="pos-note-box"><strong>📝 नोट:</strong> ${o.orderNote}</div>` : ""}
+
+          <div style="text-align:center;font-size:10px;margin-top:10px;opacity:0.8;">
+            काउंटर पर ऑर्डर #${o.tokenNumber} और PIN ${o.pickupPin || "---"} दिखाकर सामान लें।
+          </div>
+          ${showPrintBtn ? `
+            <button type="button" onclick="printPosReceiptById('${o.id || ""}', ${o.tokenNumber || 0})" style="margin-top:10px;padding:10px;background:#0f172a;color:#fff !important;font-weight:bold;border-radius:8px;font-size:13px;font-family:sans-serif;">
+              🖨️ Print Slip (रसीद प्रिंट करें)
+            </button>
+          ` : ""}
+        </div>
+      `;
+    };
+
+    let lastCreatedOrderObj = null;
+
+    window.printPosReceiptById = (orderId, fallbackToken) => {
+      let ord = allSelfServiceOrders.find(x => x.id === orderId);
+      if (!ord && lastCreatedOrderObj && (!orderId || lastCreatedOrderObj.tokenNumber === fallbackToken)) {
+        ord = lastCreatedOrderObj;
+      }
+      if (!ord) return alert("रसीद का डेटा लोड हो रहा है, 2 सेकंड बाद फिर ट्राई करें।");
+      const pa = document.getElementById("posPrintArea");
+      if (pa) {
+        pa.innerHTML = buildPosReceiptHTML(ord, false);
+        window.print();
+      }
+    };
+
+    window.openPosReceiptModal = (orderId) => {
+      const ord = allSelfServiceOrders.find(x => x.id === orderId);
+      if (!ord) return;
+      const body = document.getElementById("posReceiptModalBody");
+      const modal = document.getElementById("posReceiptModal");
+      if (body && modal) {
+        body.innerHTML = buildPosReceiptHTML(ord, true);
+        modal.style.display = "block";
+        setBottomBarVisible(false);
+        pushSubScreenState("posreceipt");
+      }
+    };
+
+    // Include posReceiptModal in Native Mobile Back Handler
+    const _prevCloseModalsP2 = typeof closeAnyOpenModal === "function" ? closeAnyOpenModal : null;
+    closeAnyOpenModal = function() {
+      const pm = document.getElementById("posReceiptModal");
+      if (pm && pm.style.display && pm.style.display !== "none") {
+        pm.style.display = "none";
+        setBottomBarVisible(true);
+        return true;
+      }
+      return _prevCloseModalsP2 ? _prevCloseModalsP2() : false;
+    };
+
+    // Auto-fill Saved Customer Name & Phone when proceeding to QR Payment
+    const _prevProceedQrP2 = window.proceedToQrPayment;
+    window.proceedToQrPayment = () => {
+      if (_prevProceedQrP2) _prevProceedQrP2();
+      const savedCust = JSON.parse(localStorage.getItem("swiftcart_cust_profile") || "{}");
+      const nameInp = document.getElementById("ssCustNameInp");
+      const phoneInp = document.getElementById("ssCustPhoneInp");
+      const noteInp = document.getElementById("ssOrderNoteInp");
+      if (nameInp && !nameInp.value) {
+        nameInp.value = savedCust.name || (typeof userProfile !== "undefined" && userProfile.name ? userProfile.name : "");
+      }
+      if (phoneInp && !phoneInp.value) {
+        phoneInp.value = savedCust.phone || "";
+      }
+      if (noteInp) noteInp.value = "";
+    };
+
+    // Upgrade confirmSelfServiceOrder: Save Customer Profile + Save Pickup Time & Note + Show POS Receipt
+    window.confirmSelfServiceOrder = async () => {
+      const total = updateSsTotal();
+      const items = (activeSelfServiceMerchant.menuItems && activeSelfServiceMerchant.menuItems.length > 0)
+        ? activeSelfServiceMerchant.menuItems : [{ name: "Special Combo", price: 50 }];
+      const orderedItems = [];
+      items.forEach((it, idx) => {
+        if ((ssCartQty[idx] || 0) > 0) orderedItems.push({ name: it.name || ("Item #" + (idx + 1)), price: it.price, qty: ssCartQty[idx] });
+      });
+
+      const custName = (document.getElementById("ssCustNameInp")?.value || "").trim()
+        || (typeof userProfile !== "undefined" && userProfile.name ? userProfile.name : "Customer");
+      const custPhone = (document.getElementById("ssCustPhoneInp")?.value || "").trim();
+      const pickupTime = document.getElementById("ssPickupTimeSel")?.value || "अभी (5-10 मिनट में)";
+      const orderNote = (document.getElementById("ssOrderNoteInp")?.value || "").trim();
+      const txnRef = (document.getElementById("ssTxnRefInp")?.value || "").trim();
+
+      // Auto-save Customer Name & Mobile for all future orders
+      localStorage.setItem("swiftcart_cust_profile", JSON.stringify({ name: custName, phone: custPhone }));
+
+      const existingCount = allSelfServiceOrders.filter(o => o.merchantId === activeSelfServiceMerchant.merchantId).length;
+      const tokenNumber = existingCount + 1;
+      const pickupPin = String(Math.floor(100 + Math.random() * 900));
+
+      const orderPayload = {
+        merchantId: activeSelfServiceMerchant.merchantId,
+        merchantName: activeSelfServiceMerchant.name,
+        customerId: deviceId,
+        customerName: custName,
+        customerPhone: custPhone,
+        pickupTime,
+        orderNote,
+        tokenNumber,
+        pickupPin,
+        items: orderedItems,
+        totalAmount: total,
+        txnRef,
+        status: "pending",
+        createdAt: Date.now()
+      };
+
+      const docRef = await addDoc(collection(db, "self_service_orders"), orderPayload);
+      lastCreatedOrderObj = { id: docRef.id, ...orderPayload };
+
+      document.getElementById("ssQrPayBox").style.display = "none";
+      const invBox = document.getElementById("ssGeneratedInvoiceBox");
+      invBox.style.display = "block";
+      invBox.innerHTML = buildPosReceiptHTML(lastCreatedOrderObj, true);
+    };
+
+    // Upgrade Customer Active Orders Banner with View POS Receipt / Print button
+    window.renderCustomerActiveInvoices = () => {
+      const box = document.getElementById("customerOrdersBanner");
+      if (!box) return;
+      const myOrders = allSelfServiceOrders.filter(o => o.customerId === deviceId).slice(0, 3);
+      if (myOrders.length === 0) { box.innerHTML = ""; return; }
+      box.innerHTML = myOrders.map(o => `
+        <div class="invoice-box" style="margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <div style="font-size:10px;font-weight:bold;opacity:0.8;">ORDER NUMBER</div>
+              <span class="big-token-num">#${o.tokenNumber}</span><br>
+              <span class="pickup-pin-pill">🔐 PIN: ${o.pickupPin || "---"}</span>
+            </div>
+            <div style="text-align:right;font-size:12px;">
+              <strong>${o.merchantName}</strong><br>
+              Total: <strong>₹${o.totalAmount}</strong><br>
+              <span style="font-size:11px;opacity:0.85;">⏱️ ${o.pickupTime || "ASAP"}</span><br>
+              <span style="color:${o.status === "completed" ? "#16a34a" : "#f59e0b"};font-weight:bold;">
+                ${o.status === "completed" ? "✅ Completed" : (o.status === "ready" ? "📦 Ready for Pickup!" : "🍳 Preparing...")}
+              </span>
+            </div>
+          </div>
+          <div style="margin-top:8px;display:flex;gap:6px;">
+            <button type="button" onclick="openPosReceiptModal('${o.id}')" style="flex:1;margin:0;padding:6px;background:#2563eb;color:#fff;border-radius:6px;font-size:12px;">🧾 रसीद देखें</button>
+            <button type="button" onclick="printPosReceiptById('${o.id}', ${o.tokenNumber})" style="flex:1;margin:0;padding:6px;background:#0f172a;color:#fff;border-radius:6px;font-size:12px;">🖨️ Print Slip</button>
+          </div>
+        </div>
+      `).join("");
+    };
+
+    // Upgrade Customer Shops Marketplace to filter cleanly by Voice/Text Search Bar
+    window.renderCustomerShopsMarketplace = () => {
+      ensureShopsSearchBar();
+      const sv = document.getElementById("shopsView");
+      if (!sv) return;
+
+      sv.querySelectorAll("button").forEach(b => {
+        const t = (b.innerText || "").trim();
+        if (t.includes("My Shop") || t.includes("Post Offer")) b.style.display = "none";
+      });
+
+      const feedBox = document.getElementById("shopsFeed");
+      if (!feedBox) return;
+
+      const searchQ = (document.getElementById("shopSearchInput")?.value || "").toLowerCase().trim();
+
+      const mixedCards = [];
+      allMerchantsList.forEach(m => {
+        const isWholesale = m.reachMode === "all_india_wholesaler";
+        if (isWholesale && m.wholesalerBlocked === true) return;
+        const inRange = isWholesale || !myLat || !m.lat || getDistanceKM(myLat, myLng, m.lat, m.lng) <= 3;
+        if (!inRange) return;
+
+        (m.menuItems || []).forEach((it, idx) => {
+          const itemCat = it.category || m.category || "Food";
+          if (selectedShopCategory !== "All" && itemCat !== selectedShopCategory) return;
+          if (searchQ) {
+            const hay = `${it.name || ""} ${m.name || ""} ${itemCat} ${it.price || ""}`.toLowerCase();
+            if (!hay.includes(searchQ)) return;
+          }
+          mixedCards.push({ merchant: m, item: it, itemIdx: idx, isWholesale });
+        });
+      });
+
+      const legacyBiz = allPosts.filter(p => {
+        if (p.type !== "Business") return false;
+        if (myLat && p.lat && getDistanceKM(myLat, myLng, p.lat, p.lng) > 3) return false;
+        if (selectedShopCategory !== "All" && (p.category || "Food") !== selectedShopCategory) return false;
+        if (searchQ) {
+          const hay = `${p.name || ""} ${p.text || ""} ${p.category || ""} ${p.price || ""}`.toLowerCase();
+          if (!hay.includes(searchQ)) return false;
+        }
+        return true;
+      });
+
+      let html = `<div id="customerOrdersBanner"></div>`;
+      if (mixedCards.length === 0 && legacyBiz.length === 0) {
+        html += `<div class="box" style="text-align:center;margin-top:10px;">
+          ${searchQ ? `🔍 "<strong>${searchQ}</strong>" से जुड़ा कोई आइटम 3 KM में नहीं मिला।` : `No items in <strong>${selectedShopCategory}</strong> within 3 KM yet.`}
+        </div>`;
+      } else {
+        html += `<div class="noon-square-grid">`;
+        mixedCards.forEach(entry => {
+          const m = entry.merchant;
+          const it = entry.item;
+          const imgHtml = it.photoUrl ? `<img src="${it.photoUrl}" loading="lazy">` : `<span style="font-size:42px;">🛍️</span>`;
+          html += `
+            <div class="noon-sq-card" onclick="openShopStorefront('${m.merchantId}')">
+              <div class="noon-sq-img-box">
+                ${imgHtml}
+                ${entry.isWholesale ? `<span class="wholesale-badge" style="position:absolute;top:6px;left:6px;">ALL-INDIA</span>` : ""}
+              </div>
+              <div class="noon-sq-info">
+                <div class="noon-sq-price">₹${it.price}</div>
+                ${it.name ? `<div class="noon-sq-name">${it.name}</div>` : ""}
+                <div class="noon-sq-shop">🏪 ${m.name}</div>
+              </div>
+            </div>
+          `;
+        });
+        legacyBiz.forEach(p => {
+          const imgHtml = p.imageUrl ? `<img src="${p.imageUrl}" loading="lazy">` : `<span style="font-size:40px;">🏪</span>`;
+          html += `
+            <div class="noon-sq-card" onclick="openChatWith('${p.deviceId}', '${(p.name || "Shop").replace(/'/g, "")}', 'business')">
+              <div class="noon-sq-img-box">${imgHtml}</div>
+              <div class="noon-sq-info">
+                <div class="noon-sq-price">${p.price ? "₹" + p.price : "Offer"}</div>
+                <div class="noon-sq-name">${p.text || "Local Offer"}</div>
+                <div class="noon-sq-shop">🏪 ${p.name || "Shop"}</div>
+              </div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+      }
+
+      feedBox.innerHTML = html;
+      renderCustomerActiveInvoices();
+    };
+
+    // Enhance Merchant Pending/Closed Order Cards with Pickup Time, Phone, Note & Print Slip
+    const _prevRenderMerchantP2 = window.renderMerchantDashboard;
+    window.renderMerchantDashboard = () => {
+      if (_prevRenderMerchantP2) _prevRenderMerchantP2();
+      const slot = document.getElementById("merchantBodySlot");
+      if (!slot) return;
+      allSelfServiceOrders.forEach(o => {
+        const det = document.getElementById("ord_det_" + o.id) || document.getElementById("cls_det_" + o.id);
+        if (det && !det.dataset.posEnhanced) {
+          det.dataset.posEnhanced = "1";
+          const extra = document.createElement("div");
+          extra.style.cssText = "font-size:12px;margin-bottom:8px;padding:6px 8px;border-radius:6px;background:rgba(37,99,235,0.09);";
+          extra.innerHTML = `
+            ${o.customerPhone ? `<div>📞 <strong>${o.customerPhone}</strong></div>` : ""}
+            <div>⏱️ पिकअप टाइम: <strong>${o.pickupTime || "अभी (ASAP)"}</strong></div>
+            ${o.orderNote ? `<div style="color:#d97706;">📝 नोट: <strong>${o.orderNote}</strong></div>` : ""}
+            <button type="button" onclick="event.stopPropagation();printPosReceiptById('${o.id}', ${o.tokenNumber})" style="margin-top:6px;padding:6px 10px;background:#0f172a;color:#fff;border-radius:6px;font-size:11px;width:auto;">🖨️ Print POS Slip</button>
+          `;
+          det.prepend(extra);
+        }
+      });
+    };
+
+    setTimeout(ensureShopsSearchBar, 600);
+
     // Initialize everything cleanly
     applyLang();
     loadProfileUI();
@@ -6785,7 +7322,10 @@
         <input type="file" id="mItemGalFile" accept="image/*" style="display:none;" onchange="handleMerchantItemPhoto(this)">
 
         <input type="number" id="mItemPriceBox" placeholder="₹ Enter Price (Required, e.g. 50)" style="margin-bottom:8px;font-size:16px;font-weight:bold;">
-        <input type="text" id="mItemNameBox" placeholder="Item Name (Optional)" style="margin-bottom:8px;">
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;">
+          <input type="text" id="mItemNameBox" placeholder="आइटम का नाम बोलें या लिखें (Item Name)" style="margin:0;flex:1;">
+          <button type="button" id="mItemMicBtn" class="mic-icon-btn" onclick="startSwiftVoiceInput('mItemNameBox', null, 'mItemMicBtn')" title="बोलकर नाम लिखें">🎤</button>
+        </div>
         <select id="mItemCatBox" style="margin-bottom:10px;">
           <option value="Food">🍔 Food / Hotel / Mithai</option>
           <option value="Grocery">🥦 Grocery / Kirana</option>
@@ -6824,9 +7364,28 @@
       <div style="font-weight:bold;font-size:15px;margin-bottom:6px;">📲 Scan &amp; Pay via UPI / Bank QR</div>
       <div id="ssQrImgHolder" style="margin:10px auto;"></div>
       <div id="ssPaySummary" style="font-size:14px;font-weight:bold;color:#16a34a;margin-bottom:8px;"></div>
-      <input type="text" id="ssCustNameInp" placeholder="Your Name" style="margin-bottom:6px;">
-      <input type="text" id="ssTxnRefInp" placeholder="UPI Ref / Last 4 digits (Optional)" style="margin-bottom:8px;">
-      <button type="button" onclick="confirmSelfServiceOrder()" style="background:#16a34a;color:#fff;font-weight:bold;padding:11px;border-radius:8px;">✅ Payment Done — Generate Invoice &amp; PIN</button>
+
+      <div style="text-align:left;font-size:11px;font-weight:bold;opacity:0.85;margin-bottom:3px;">👤 ग्राहक की जानकारी (एक बार डालने पर अपने आप सेव होगी)</div>
+      <input type="text" id="ssCustNameInp" placeholder="आपका नाम (Your Name)" style="margin:0 0 6px 0;">
+      <input type="tel" id="ssCustPhoneInp" placeholder="मोबाइल नंबर (Mobile Number)" style="margin:0 0 6px 0;">
+
+      <div style="text-align:left;font-size:11px;font-weight:bold;opacity:0.85;margin-bottom:3px;">⏱️ पिकअप टाइम (कब लेने आएंगे?)</div>
+      <select id="ssPickupTimeSel" style="margin:0 0 6px 0;">
+        <option value="अभी (5-10 मिनट में)">⚡ अभी (5-10 मिनट में / ASAP)</option>
+        <option value="15 मिनट बाद">⏱️ 15 मिनट बाद</option>
+        <option value="30 मिनट बाद">⏱️ 30 मिनट बाद</option>
+        <option value="45 मिनट बाद">⏱️ 45 मिनट बाद</option>
+        <option value="1 घंटे बाद">⏱️ 1 घंटे बाद</option>
+      </select>
+
+      <div style="text-align:left;font-size:11px;font-weight:bold;opacity:0.85;margin-bottom:3px;">📝 स्पेशल नोट (वैकल्पिक — बोलकर भी लिख सकते हैं)</div>
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+        <input type="text" id="ssOrderNoteInp" placeholder="जैसे: कम तीखा, बिना प्याज, अलग पैक करें..." style="margin:0;flex:1;">
+        <button type="button" id="ssNoteMicBtn" class="mic-icon-btn" onclick="startSwiftVoiceInput('ssOrderNoteInp', null, 'ssNoteMicBtn')" title="बोलकर नोट लिखें">🎤</button>
+      </div>
+
+      <input type="text" id="ssTxnRefInp" placeholder="UPI Ref / आखिरी 4 अंक (Optional)" style="margin:0 0 10px 0;">
+      <button type="button" onclick="confirmSelfServiceOrder()" style="background:#16a34a;color:#fff;font-weight:bold;padding:11px;border-radius:8px;margin:0;">✅ Payment Done — POS रसीद व PIN बनाएँ</button>
     </div>
 
     <div id="ssGeneratedInvoiceBox" style="display:none;"></div>
@@ -6843,5 +7402,16 @@
     <div style="font-weight:bold;margin-bottom:6px;">📋 Recent Posts Moderation</div>
     <div id="adminPostsList"></div>
   </div>
+  <!-- POS RECEIPT VIEWER MODAL (PHASE 2) -->
+  <div id="posReceiptModal" class="full-page-modal" style="z-index:9975;">
+    <div style="max-width:420px;margin:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="font-size:16px;">🧾 POS रसीद (Invoice)</strong>
+        <button type="button" onclick="document.getElementById('posReceiptModal').style.display='none';setBottomBarVisible(true);" style="width:auto;margin:0;padding:6px 12px;background:#334155;color:#fff;border-radius:8px;font-size:12px;">✖ बंद करें</button>
+      </div>
+      <div id="posReceiptModalBody"></div>
+    </div>
+  </div>
+  <div id="posPrintArea"></div>
 </body>
 </html>
