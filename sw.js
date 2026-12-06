@@ -1,4 +1,4 @@
-const CACHE_NAME = "swiftcart-pwa-v3";
+const CACHE_NAME = "swiftcart-pwa-v5";
 const CORE_ASSETS = [
   "./",
   "./index.html",

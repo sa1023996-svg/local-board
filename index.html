@@ -1929,8 +1929,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="SwiftCart">
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=5">
+  <link rel="apple-touch-icon" href="icon-192.png?v=5">
 </head>
 <body>
   <!-- MANDATORY 3 KM GPS LOCATION GATE (PHASE 1) -->
@@ -11706,7 +11706,7 @@
         try {
           await updateDoc(doc(db, "self_service_orders", orderId), { readyAt: Date.now() });
         } catch (e) {}
-        if (ord.customerId && typeof sendSwiftAlertToUser === "function") {
+        if (false && ord.customerId && typeof sendSwiftAlertToUser === "function") {
           const itemsSummary = (typeof dedupeMenuItems === "function" ? dedupeMenuItems(ord.items || []) : (ord.items || []))
             .map(i => `${i.qty || 1}× ${i.name || "Item"}`)
             .join(", ");
@@ -13152,6 +13152,64 @@
         customerReadyBooted = true;
       });
     } catch (e) {}
+
+
+    // === REMOVE ORDER READY ALERTS FROM FRIENDS & LOCALIZE FRIENDS ALERTS ===
+    function isOrderReadyAlertItem(a) {
+      const txt = `${(a && a.title) || ""} ${(a && a.message) || ""}`.toLowerCase();
+      return txt.includes("order ready") || txt.includes("ऑर्डर तैयार");
+    }
+
+    renderSwiftAlertsInFriends = function() {
+      const fv = document.getElementById("friendsView");
+      if (!fv) return;
+      let box = document.getElementById("swiftAlertsInboxBox");
+      const list = (window.allUserAlerts || []).filter(a => !isOrderReadyAlertItem(a)).slice(0, 5);
+      if (list.length === 0) {
+        if (box) box.remove();
+        return;
+      }
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "swiftAlertsInboxBox";
+        const bar = document.getElementById("inboxFolderBar");
+        if (bar) bar.insertAdjacentElement("afterend", box);
+        else fv.prepend(box);
+      }
+      const hi = typeof window.isSwiftHindi === "function" ? window.isSwiftHindi() : false;
+      box.innerHTML = list.map(a => `
+        <div class="swift-alert-card" style="opacity:${a.read ? "0.75" : "1"};">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong style="font-size:13px;color:#dc2626;">${a.title || "🛡️ SwiftCart Alert"}</strong>
+            ${!a.read
+              ? `<button type="button" onclick="markSwiftAlertRead('${a.id}')" style="width:auto;margin:0;padding:3px 8px;background:#ef4444;color:#fff;border-radius:6px;font-size:10px;">${T("Mark Read ✓", "पढ़ लिया ✓")}</button>`
+              : `<span style="font-size:10px;opacity:0.7;">${T("Read", "पढ़ा हुआ")}</span>`}
+          </div>
+          <div style="font-size:12px;margin-top:4px;line-height:1.4;">${a.message || ""}</div>
+          <div style="font-size:10px;opacity:0.65;margin-top:3px;">🕒 ${new Date(a.createdAt || Date.now()).toLocaleString(hi ? "hi-IN" : "en-IN")}</div>
+        </div>
+      `).join("");
+    };
+
+    // Also keep Friends red badge clean (never count Order Ready alerts in Friends badge)
+    const _prevGetNotifCntFriends = typeof getSwiftNotificationCount === "function" ? getSwiftNotificationCount : null;
+    if (_prevGetNotifCntFriends) {
+      getSwiftNotificationCount = function() {
+        const origAlerts = window.allUserAlerts || [];
+        const filtered = origAlerts.filter(a => !isOrderReadyAlertItem(a));
+        window.allUserAlerts = filtered;
+        const cnt = _prevGetNotifCntFriends();
+        return cnt;
+      };
+    }
+
+    setTimeout(() => {
+      if (Array.isArray(window.allUserAlerts)) {
+        window.allUserAlerts = window.allUserAlerts.filter(a => !isOrderReadyAlertItem(a));
+      }
+      renderSwiftAlertsInFriends();
+      if (typeof updateHomeNotifBadge === "function") updateHomeNotifBadge();
+    }, 1000);
 
     // Initialize everything cleanly
     applyLang();
