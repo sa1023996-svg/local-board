@@ -1,6 +1,166 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+    (function setupSwiftSmartGPS() {
+      if (!navigator || !navigator.geolocation) return;
+      const geo = navigator.geolocation;
+      const origGet = geo.getCurrentPosition ? geo.getCurrentPosition.bind(geo) : null;
+      const origWatch = geo.watchPosition ? geo.watchPosition.bind(geo) : null;
+      if (!origGet) return;
+
+      const CACHE_KEY = "swiftcart_last_gps";
+      const FRESH_MS = 15 * 60 * 1000;   // 15 minutes
+      const MIN_MOVE_KM = 0.30;          // 300 meters
+
+      function readSavedGps() {
+        try {
+          const d = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+          if (d && typeof d.lat === "number" && typeof d.lng === "number") return d;
+        } catch (e) {}
+        return null;
+      }
+
+      function writeSavedGps(lat, lng) {
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify({ lat, lng, t: Date.now() }));
+        } catch (e) {}
+      }
+
+      function distKm(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+          Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function makePosObj(saved) {
+        return {
+          coords: {
+            latitude: saved.lat,
+            longitude: saved.lng,
+            accuracy: 45,
+            altitude: null,
+            altitudeAccuracy: null,
+            heading: null,
+            speed: null
+          },
+          timestamp: saved.t || Date.now()
+        };
+      }
+
+      // Detect manual user click on explicit "Location / GPS / Map" buttons
+      window.__swiftForceGpsUntil = 0;
+      document.addEventListener("click", (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest("button, a") : null;
+        if (!btn) return;
+        const txt = ((btn.innerText || "") + " " + (btn.getAttribute("onclick") || "")).toLowerCase();
+        if (txt.includes("location") || txt.includes("gps") || txt.includes("लोकेशन") || txt.includes("confirmSelfServiceOrder".toLowerCase())) {
+          window.__swiftForceGpsUntil = Date.now() + 4000;
+        }
+      }, true);
+
+      let bgRefreshing = false;
+
+      function smartGetCurrentPosition(success, error, opts) {
+        const saved = readSavedGps();
+        const isForced = Date.now() < (window.__swiftForceGpsUntil || 0);
+        const fastOpts = {
+          enableHighAccuracy: isForced ? true : false,
+          timeout: 5000,
+          maximumAge: isForced ? 0 : 600000
+        };
+
+        // 1) Instant 0ms boot with saved location (never hang on refresh!)
+        if (saved && !isForced) {
+          setTimeout(() => {
+            if (typeof success === "function") success(makePosObj(saved));
+          }, 0);
+
+          const age = Date.now() - (saved.t || 0);
+          if (age > FRESH_MS && !bgRefreshing) {
+            bgRefreshing = true;
+            origGet(
+              (realPos) => {
+                bgRefreshing = false;
+                const nLat = realPos.coords.latitude;
+                const nLng = realPos.coords.longitude;
+                const moved = distKm(saved.lat, saved.lng, nLat, nLng);
+                writeSavedGps(nLat, nLng);
+                // Re-trigger UI ONLY if user actually moved > 300 meters
+                if (moved >= MIN_MOVE_KM && typeof success === "function") {
+                  success(realPos);
+                }
+              },
+              () => { bgRefreshing = false; },
+              fastOpts
+            );
+          }
+          return;
+        }
+
+        // 2) First-time visit or explicit manual refresh -> fast 5s timeout with safe fallback
+        origGet(
+          (realPos) => {
+            writeSavedGps(realPos.coords.latitude, realPos.coords.longitude);
+            if (typeof success === "function") success(realPos);
+          },
+          (err) => {
+            if (saved && typeof success === "function") {
+              success(makePosObj(saved));
+            } else if (typeof error === "function") {
+              error(err);
+            }
+          },
+          fastOpts
+        );
+      }
+
+      function smartWatchPosition(success, error, opts) {
+        let lastSent = readSavedGps();
+        let lastSentTime = 0;
+        if (lastSent) {
+          setTimeout(() => {
+            if (typeof success === "function") success(makePosObj(lastSent));
+          }, 0);
+          lastSentTime = Date.now();
+        }
+        if (!origWatch) return 0;
+        return origWatch(
+          (realPos) => {
+            const nLat = realPos.coords.latitude;
+            const nLng = realPos.coords.longitude;
+            const now = Date.now();
+            const moved = lastSent ? distKm(lastSent.lat, lastSent.lng, nLat, nLng) : 999;
+            if (!lastSent || (moved >= MIN_MOVE_KM && (now - lastSentTime) >= 60000)) {
+              lastSent = { lat: nLat, lng: nLng, t: now };
+              lastSentTime = now;
+              writeSavedGps(nLat, nLng);
+              if (typeof success === "function") success(realPos);
+            }
+          },
+          (err) => {
+            if (!lastSent && typeof error === "function") error(err);
+          },
+          { enableHighAccuracy: false, timeout: 6000, maximumAge: 600000 }
+        );
+      }
+
+      try {
+        Object.defineProperty(geo, "getCurrentPosition", { value: smartGetCurrentPosition, configurable: true });
+        if (origWatch) Object.defineProperty(geo, "watchPosition", { value: smartWatchPosition, configurable: true });
+      } catch (e) {
+        try {
+          geo.getCurrentPosition = smartGetCurrentPosition;
+          if (origWatch) geo.watchPosition = smartWatchPosition;
+        } catch (e2) {}
+      }
+    })();
+  </script>
+
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SwiftCart</title>
@@ -1997,6 +2157,45 @@
     }
     .full-page-modal, #homeView, #shopsView, #buySellView, #merchantView, #friendsView, #profileView {
       overscroll-behavior-y: contain !important;
+    }
+
+  
+    /* === APP SPEED GPU OPTIMIZATION & SINGLE-LINE MERCHANT PILLS === */
+    .post {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 260px;
+    }
+
+    /* Keep QR & Staff + Today's Earning cleanly on ONE single line on Mobile & Laptop */
+    .m-pills-one-line-row {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 6px !important;
+      width: 100% !important;
+      margin-top: 8px !important;
+      padding-top: 8px !important;
+      border-top: 1px solid rgba(148, 163, 184, 0.24);
+      box-sizing: border-box !important;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .m-pills-one-line-row::-webkit-scrollbar {
+      display: none;
+    }
+    .m-pills-one-line-row .m-shop-settings-pill,
+    .m-pills-one-line-row .m-earning-pill {
+      margin: 0 !important;
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
+      font-size: clamp(10px, 2.9vw, 11.5px) !important;
+      padding: 4px 9px !important;
+      line-height: 1.25 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 4px !important;
     }
 
   </style>
@@ -13804,6 +14003,178 @@
       if (_origRenderPostsSmart) _origRenderPostsSmart();
     };
     renderPosts = window.renderPosts;
+
+
+    // === APP SPEED ENGINE: SMART GPS, ACTIVE-TAB PRIORITY & SINGLE-LINE MERCHANT PILLS ===
+
+    const SWIFT_VIEWS = ["homeView", "shopsView", "buySellView", "merchantView", "friendsView", "profileView"];
+    const dirtyRenderMap = new Map();     // viewId -> Set of fn keys waiting to render
+    const pendingTimerMap = new Map();    // fnKey -> timeout/raf handle
+    const rawRenderFns = {};
+
+    function isSwiftViewVisible(viewId) {
+      let el = document.getElementById(viewId);
+      if (!el) return false;
+      while (el && el !== document.body) {
+        const cs = window.getComputedStyle(el);
+        if (cs.display === "none" || cs.visibility === "hidden") return false;
+        el = el.parentElement;
+      }
+      return true;
+    }
+
+    // Optimize images inside a container (lazy-load off-screen images, async decode)
+    function optimizeImagesInContainer(rootEl) {
+      if (!rootEl) return;
+      const imgs = rootEl.querySelectorAll("img");
+      imgs.forEach((img, idx) => {
+        if (!img.getAttribute("decoding")) img.setAttribute("decoding", "async");
+        if (idx >= 3 && !img.getAttribute("loading")) {
+          img.setAttribute("loading", "lazy");
+        }
+      });
+    }
+
+    // Align Merchant "QR & Staff" and "Today's Earning" into ONE crisp horizontal line
+    window.alignMerchantPillsSingleLine = () => {
+      const mv = document.getElementById("merchantView");
+      if (!mv) return;
+      const setupPill = mv.querySelector(".m-shop-settings-pill");
+      const earnPill = mv.querySelector(".m-earning-pill");
+      if (!setupPill || !earnPill) return;
+
+      const headerBox = setupPill.closest(".box");
+      if (!headerBox) return;
+
+      let row = headerBox.querySelector(".m-pills-one-line-row");
+      if (!row) {
+        row = document.createElement("div");
+        row.className = "m-pills-one-line-row";
+        headerBox.appendChild(row);
+      }
+      if (setupPill.parentElement !== row) row.appendChild(setupPill);
+      if (earnPill.parentElement !== row) row.appendChild(earnPill);
+    };
+
+    // Wrap a heavy render function so it ONLY renders if its tab is currently active on screen!
+    // If hidden -> pauses & marks dirty. If visible -> batches rapid Firestore updates smoothly.
+    function makeViewPriorityRender(fnName, viewId, afterHook) {
+      if (typeof window[fnName] !== "function") return;
+      const origFn = window[fnName];
+      rawRenderFns[fnName] = { origFn, viewId, afterHook };
+
+      const wrapped = function(...args) {
+        // If this tab is NOT currently on screen -> pause & remember to render when user opens it!
+        if (!isSwiftViewVisible(viewId)) {
+          if (!dirtyRenderMap.has(viewId)) dirtyRenderMap.set(viewId, new Set());
+          dirtyRenderMap.get(viewId).add(fnName);
+          if (pendingTimerMap.has(fnName)) {
+            clearTimeout(pendingTimerMap.get(fnName));
+            pendingTimerMap.delete(fnName);
+          }
+          return;
+        }
+
+        // If tab IS visible -> coalesce rapid back-to-back updates into 1 smooth paint
+        if (pendingTimerMap.has(fnName)) {
+          clearTimeout(pendingTimerMap.get(fnName));
+        }
+        const tId = setTimeout(() => {
+          pendingTimerMap.delete(fnName);
+          // Re-check visibility right before painting (user may have already switched to another tab!)
+          if (!isSwiftViewVisible(viewId)) {
+            if (!dirtyRenderMap.has(viewId)) dirtyRenderMap.set(viewId, new Set());
+            dirtyRenderMap.get(viewId).add(fnName);
+            return;
+          }
+          requestAnimationFrame(() => {
+            try { origFn.apply(this, args); } catch (e) {}
+            if (typeof afterHook === "function") {
+              try { afterHook(); } catch (e) {}
+            }
+            optimizeImagesInContainer(document.getElementById(viewId));
+          });
+        }, 60);
+        pendingTimerMap.set(fnName, tId);
+      };
+
+      window[fnName] = wrapped;
+    }
+
+    // Flush ONLY the newly opened screen immediately & cancel queued background renders
+    function flushActiveVisibleView() {
+      // Cancel any pending render timers belonging to hidden tabs immediately
+      for (const [fnName, tId] of pendingTimerMap.entries()) {
+        const meta = rawRenderFns[fnName];
+        if (meta && !isSwiftViewVisible(meta.viewId)) {
+          clearTimeout(tId);
+          pendingTimerMap.delete(fnName);
+          if (!dirtyRenderMap.has(meta.viewId)) dirtyRenderMap.set(meta.viewId, new Set());
+          dirtyRenderMap.get(meta.viewId).add(fnName);
+        }
+      }
+
+      // Immediately render whichever tab just became visible if it had pending updates
+      SWIFT_VIEWS.forEach((vid) => {
+        if (!isSwiftViewVisible(vid)) return;
+        const set = dirtyRenderMap.get(vid);
+        if (set && set.size > 0) {
+          const toRun = Array.from(set);
+          set.clear();
+          requestAnimationFrame(() => {
+            toRun.forEach((fnName) => {
+              const meta = rawRenderFns[fnName];
+              if (meta) {
+                try { meta.origFn(); } catch (e) {}
+                if (typeof meta.afterHook === "function") {
+                  try { meta.afterHook(); } catch (e) {}
+                }
+              }
+            });
+            optimizeImagesInContainer(document.getElementById(vid));
+          });
+        }
+        if (vid === "merchantView") {
+          setTimeout(alignMerchantPillsSingleLine, 20);
+        }
+      });
+    }
+
+    // Apply priority wrappers to all main tab renderers safely
+    makeViewPriorityRender("renderPosts", "homeView");
+    try { if (typeof window.renderPosts === "function") renderPosts = window.renderPosts; } catch (e) {}
+
+    makeViewPriorityRender("renderCustomerShopsMarketplace", "shopsView");
+    makeViewPriorityRender("renderMerchantDashboard", "merchantView", alignMerchantPillsSingleLine);
+    makeViewPriorityRender("renderBuySell", "buySellView");
+    makeViewPriorityRender("renderClassifieds", "buySellView");
+    makeViewPriorityRender("renderSwiftAlertsInFriends", "friendsView");
+
+    // Watch tab switches instantly (both DOM attribute changes and bottom-nav taps)
+    const tabObs = new MutationObserver(() => {
+      flushActiveVisibleView();
+    });
+    SWIFT_VIEWS.forEach((vid) => {
+      const el = document.getElementById(vid);
+      if (el) {
+        tabObs.observe(el, { attributes: true, attributeFilter: ["style", "class"] });
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (e.target && e.target.closest && e.target.closest("nav, .bottom-nav, .nav-btn, [onclick*='Tab'], [onclick*='View']")) {
+        setTimeout(flushActiveVisibleView, 15);
+      }
+    }, { passive: true });
+
+    // Run once after initial load for visible screen + merchant alignment
+    setTimeout(() => {
+      flushActiveVisibleView();
+      alignMerchantPillsSingleLine();
+      SWIFT_VIEWS.forEach((vid) => {
+        if (isSwiftViewVisible(vid)) optimizeImagesInContainer(document.getElementById(vid));
+      });
+    }, 500);
 
     // Initialize everything cleanly
     applyLang();
