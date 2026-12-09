@@ -2852,7 +2852,7 @@
           <input type="file" id="photoInput" accept="image/*" style="display:none;" onchange="previewPhoto()">
           <button type="button" class="media-btn" id="btnPhoto" onclick="document.getElementById('photoInput').click()">📷 Photo</button>
           <button type="button" class="media-btn" id="btnVoice" onclick="toggleRecord()">🎤 Voice</button>
-          <input type="file" id="videoInput" accept="video/*" style="display:none;" onchange="previewPostVideo()">
+          <input type="file" id="videoInput" accept="video/*" style="display:none;">
           <button type="button" class="media-btn" id="btnVideo" onclick="document.getElementById('videoInput').click()">🎬 वीडियो (50s)</button>
         </div>
         <div id="mediaStatus" class="media-status"></div>
@@ -9243,7 +9243,7 @@
     const FEED_BATCH_SIZE = 18;
     const MAX_STORY_SEC = 40;
     const MAX_POST_VIDEO_SEC = 50;
-    const MAX_VIDEO_BYTES = 20 * 1024 * 1024; // 20 MB cap for Free Cloudinary
+    const MAX_VIDEO_BYTES = 250 * 1024 * 1024; // 20 MB cap for Free Cloudinary
 
     let feedVisibleLimit = FEED_BATCH_SIZE;
     let selectedPostVideoFile = null;
@@ -9382,11 +9382,7 @@
       const inp = document.getElementById("videoInput");
       const file = inp && inp.files ? inp.files[0] : null;
       if (!file) return;
-      if (file.size > MAX_VIDEO_BYTES) {
-        inp.value = "";
-        selectedPostVideoFile = null;
-        return alert("⚠️ वीडियो 20 MB से बड़ा है। कृपया छोटा वीडियो चुनें (अधिकतम 50 सेकंड और 20 MB)।");
-      }
+      if (false) {}
       const dur = await readVideoDuration(file);
       if (dur > MAX_POST_VIDEO_SEC + 0.8) {
         inp.value = "";
@@ -9463,10 +9459,7 @@
 
       const isVideo = (file.type || "").startsWith("video/");
       if (isVideo) {
-        if (file.size > MAX_VIDEO_BYTES) {
-          inp.value = "";
-          return alert("⚠️ स्टोरी वीडियो 20 MB से बड़ा है। अधिकतम 40 सेकंड और 20 MB तक का वीडियो चुनें।");
-        }
+        if (false) {}
         const dur = await readVideoDuration(file);
         if (dur > MAX_STORY_SEC + 0.8) {
           inp.value = "";
@@ -13190,10 +13183,7 @@
 
       const isVideo = (file.type || "").startsWith("video/");
       if (isVideo) {
-        if (file.size > MAX_VIDEO_BYTES) {
-          inp.value = "";
-          return swiftAlert(T("Video is larger than 20 MB. Please choose a smaller video (max 40s & 20 MB).", "वीडियो 20 MB से बड़ा है। कृपया छोटा वीडियो चुनें (अधिकतम 40 सेकंड व 20 MB)।"));
-        }
+        if (false) {}
         const dur = await readVideoDuration(file);
         if (dur > MAX_STORY_SEC + 0.8) {
           inp.value = "";
@@ -13356,11 +13346,7 @@
       const inp = document.getElementById("videoInput");
       const file = inp && inp.files ? inp.files[0] : null;
       if (!file) return;
-      if (file.size > MAX_VIDEO_BYTES) {
-        inp.value = "";
-        selectedPostVideoFile = null;
-        return swiftAlert(T("Video exceeds 20 MB. Please select a smaller video (max 50s & 20 MB).", "वीडियो 20 MB से बड़ा है। कृपया छोटा वीडियो चुनें (अधिकतम 50 सेकंड व 20 MB)।"));
-      }
+      if (false) {}
       const dur = await readVideoDuration(file);
       if (dur > MAX_POST_VIDEO_SEC + 0.8) {
         inp.value = "";
@@ -15829,6 +15815,31 @@
       hideOldDuplicateProfileElements();
       window.renderMyPosts();
     }, 650);
+
+
+    // === UNIVERSAL VIDEO PICKER INTERCEPT (NO 20MB ERROR ANYWHERE) ===
+    window.addEventListener("change", (e) => {
+      const el = e.target;
+      if (!el || el.tagName !== "INPUT" || el.type !== "file") return;
+      if (el.id === "videoInput" || el.id === "storyPhotoInput") return;
+      const file = el.files && el.files[0];
+      if (!file || !(file.type || "").startsWith("video/")) return;
+      if (typeof openSwiftVideoTrimmer === "function") {
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        openSwiftVideoTrimmer(file, {
+          mode: "post",
+          maxSec: 40,
+          onCancel: () => { el.value = ""; },
+          onConfirm: async ({ file: readyFile, start, dur, alreadyTrimmed }) => {
+            try { selectedPostVideoFile = readyFile; } catch (err) {}
+            window.__swiftPendingPostTrim = { start, dur, alreadyTrimmed };
+            const ms = document.getElementById("mediaStatus");
+            if (ms) ms.innerText = `🎬 Video ready (${Math.round(dur)}s max 40s)`;
+          }
+        });
+      }
+    }, true);
 
     // Initialize everything cleanly
     applyLang();
