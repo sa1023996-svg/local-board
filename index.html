@@ -1989,6 +1989,16 @@
       display: block !important;
     }
 
+  
+    /* === DISABLE ACCIDENTAL PULL-TO-REFRESH ON MOBILE === */
+    html, body {
+      overscroll-behavior-y: none !important;
+      overscroll-behavior: none !important;
+    }
+    .full-page-modal, #homeView, #shopsView, #buySellView, #merchantView, #friendsView, #profileView {
+      overscroll-behavior-y: contain !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -13594,6 +13604,206 @@
       syncMerchantSwitchesDOM();
       applyClosedBadgesToShopsView();
     }, 950);
+
+
+    // === NO PULL-TO-REFRESH, SAFE PROFILE & IN-PLACE LIVE COUNTS ===
+
+    // 1) Extra Mobile Touch Guard: Stop accidental downward pull-to-refresh at top of page
+    (function lockPullToRefresh() {
+      let startY = 0;
+      let startX = 0;
+      let allowBlock = false;
+
+      function hasScrolledAncestor(el) {
+        let cur = el;
+        while (cur && cur !== document.body && cur !== document.documentElement) {
+          if (cur.scrollTop > 0) return true;
+          cur = cur.parentElement;
+        }
+        return false;
+      }
+
+      document.addEventListener("touchstart", (e) => {
+        if (!e.touches || e.touches.length !== 1) { allowBlock = false; return; }
+        startY = e.touches[0].clientY;
+        startX = e.touches[0].clientX;
+        const winY = window.scrollY || document.documentElement.scrollTop || 0;
+        allowBlock = (winY <= 0 && !hasScrolledAncestor(e.target));
+      }, { passive: true });
+
+      document.addEventListener("touchmove", (e) => {
+        if (!allowBlock || !e.touches || e.touches.length !== 1) return;
+        const dy = e.touches[0].clientY - startY;
+        const dx = Math.abs(e.touches[0].clientX - startX);
+        if (dy > 8 && dy > dx && (window.scrollY || 0) <= 0) {
+          if (e.cancelable) e.preventDefault();
+        }
+      }, { passive: false });
+    })();
+
+    // 2) Restore Last Known GPS Immediately so Feed & Profile Posts NEVER flash blank on reload
+    (function restoreLastLocationFast() {
+      try {
+        const savedLoc = JSON.parse(localStorage.getItem("swiftcart_last_gps") || "null");
+        if (savedLoc && savedLoc.lat && savedLoc.lng && !myLat) {
+          myLat = savedLoc.lat;
+          myLng = savedLoc.lng;
+        }
+      } catch (e) {}
+
+      setInterval(() => {
+        if (myLat && myLng) {
+          try {
+            localStorage.setItem("swiftcart_last_gps", JSON.stringify({ lat: myLat, lng: myLng, t: Date.now() }));
+          } catch (e) {}
+        }
+      }, 4000);
+    })();
+
+    // 3) Protect Profile Data & Uploaded DP/Cover Photo from ever being wiped on reload
+    function saveProfileSafelyLocalAndCloud(extraPatch = {}) {
+      try {
+        const stored = JSON.parse(localStorage.getItem("swiftcart_profile_safe") || "{}");
+        const cur = (typeof userProfile === "object" && userProfile) ? userProfile : {};
+        const merged = {
+          ...stored,
+          ...cur,
+          ...extraPatch
+        };
+        // Never allow empty string to erase an already saved name or uploaded photo!
+        ["name", "avatarUrl", "coverUrl", "bio", "phone"].forEach((k) => {
+          if (!merged[k] && stored[k]) merged[k] = stored[k];
+          if (!merged[k] && cur[k]) merged[k] = cur[k];
+        });
+        if (typeof userProfile === "object" && userProfile) {
+          Object.assign(userProfile, merged);
+        }
+        localStorage.setItem("swiftcart_profile_safe", JSON.stringify(merged));
+        localStorage.setItem("userProfile", JSON.stringify(merged));
+        if (localStorage.getItem("localBoardProfile")) {
+          localStorage.setItem("localBoardProfile", JSON.stringify(merged));
+        }
+        if (typeof db !== "undefined" && typeof deviceId !== "undefined" && deviceId) {
+          setDoc(doc(db, "users", deviceId), {
+            ...merged,
+            deviceId,
+            updatedAt: Date.now()
+          }, { merge: true }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    // Restore safe profile on boot immediately
+    (function restoreSafeProfileOnBoot() {
+      try {
+        const safe = JSON.parse(localStorage.getItem("swiftcart_profile_safe") || "{}");
+        if (typeof userProfile === "object" && userProfile) {
+          ["name", "avatarUrl", "coverUrl", "bio", "phone"].forEach((k) => {
+            if (!userProfile[k] && safe[k]) userProfile[k] = safe[k];
+          });
+          saveProfileSafelyLocalAndCloud();
+        }
+      } catch (e) {}
+    })();
+
+    // Watch profile sync continuously so newly uploaded avatar/cover is immediately locked in
+    setInterval(() => {
+      if (typeof userProfile === "object" && userProfile && (userProfile.name || userProfile.avatarUrl || userProfile.coverUrl)) {
+        saveProfileSafelyLocalAndCloud();
+      }
+    }, 3000);
+
+    // 4) Smart In-Place Feed Update: Update ONLY Likes, Dislikes & Comments without reloading photos!
+    let lastFeedRenderSig = "";
+    const _origRenderPostsSmart = window.renderPosts;
+
+    window.renderPosts = function() {
+      const feed = document.getElementById("feed");
+      if (!feed || !myLat) {
+        if (_origRenderPostsSmart) _origRenderPostsSmart();
+        return;
+      }
+
+      const t = translations[currentLang] || translations.en;
+      const customDate = document.getElementById("datePicker")?.value || "";
+      const now = Date.now();
+
+      const filtered = (allPosts || []).filter((p) => {
+        if (p.type === "Business" || p.type === "Classified") return false;
+        const dist = getDistanceKM(myLat, myLng, p.lat, p.lng);
+        if (dist > 3) return false;
+        if (now - (p.createdAt || 0) > SIXTY_DAYS_MS) return false;
+        const diff = getDayDiff(p.createdAt);
+        if (currentFilter === "today" && diff !== 0) return false;
+        if (currentFilter === "yesterday" && diff !== 1) return false;
+        if (currentFilter === "beforeYesterday" && diff !== 2) return false;
+        if (currentFilter === "custom" && customDate && formatDateYYYYMMDD(p.createdAt) !== customDate) return false;
+        return true;
+      });
+
+      const sliceLimit = (currentFilter === "all") ? feedVisibleLimit : filtered.length;
+      const visibleList = filtered.slice(0, sliceLimit);
+      const newSig = [
+        currentLang,
+        currentFilter,
+        customDate,
+        visibleList.length,
+        filtered.length,
+        visibleList.map(p => `${p.id}:${p.imageUrl || ""}:${p.videoUrl || ""}:${(p.text || "").length}`).join("|")
+      ].join("::");
+
+      // If the EXACT same posts are already rendered on screen -> patch ONLY likes/dislikes/comments in-place!
+      if (newSig === lastFeedRenderSig && visibleList.length > 0 && feed.querySelector(".post")) {
+        let allPatched = true;
+        for (const p of visibleList) {
+          const cbox = document.getElementById("cbox-" + p.id);
+          const card = cbox ? cbox.closest(".post") : null;
+          if (!card) { allPatched = false; break; }
+
+          const likeBtn = card.querySelector(`button[onclick*="reactPost('${p.id}', 'likes')"]`);
+          if (likeBtn) {
+            likeBtn.innerText = `👍 ${p.likes || 0}`;
+            const liked = (p.likedBy || []).includes(deviceId);
+            likeBtn.style.background = liked ? "#d0e6ff" : "";
+            likeBtn.style.color = liked ? "#1877f2" : "";
+            likeBtn.style.fontWeight = liked ? "bold" : "";
+          }
+
+          const dislikeBtn = card.querySelector(`button[onclick*="reactPost('${p.id}', 'dislikes')"]`);
+          if (dislikeBtn) {
+            dislikeBtn.innerText = `👎 ${p.dislikes || 0}`;
+            const disliked = (p.dislikedBy || []).includes(deviceId);
+            dislikeBtn.style.background = disliked ? "#ffd6d6" : "";
+            dislikeBtn.style.color = disliked ? "#d93025" : "";
+            dislikeBtn.style.fontWeight = disliked ? "bold" : "";
+          }
+
+          const comments = p.comments || [];
+          const cBtn = card.querySelector(`button[onclick*="toggleComments('${p.id}')"]`);
+          if (cBtn) {
+            cBtn.innerText = `💬 ${t.commentBtn} (${comments.length})`;
+          }
+
+          // Update comments list without disturbing comment input typing
+          const listWrap = cbox.firstElementChild;
+          if (listWrap) {
+            const newCommentsHtml = comments.map(c =>
+              `<div class="comment-item"><div class="comment-meta"><strong>${c.name}</strong><span>${new Date(c.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span></div><div>${c.text}</div></div>`
+            ).join("");
+            if (listWrap.dataset.cHash !== String(comments.length) + "_" + (comments[comments.length - 1]?.createdAt || 0)) {
+              listWrap.innerHTML = newCommentsHtml;
+              listWrap.dataset.cHash = String(comments.length) + "_" + (comments[comments.length - 1]?.createdAt || 0);
+            }
+          }
+        }
+        if (allPatched) return;
+      }
+
+      // Full render ONLY when new post added, filter changed, or language switched
+      lastFeedRenderSig = newSig;
+      if (_origRenderPostsSmart) _origRenderPostsSmart();
+    };
+    renderPosts = window.renderPosts;
 
     // Initialize everything cleanly
     applyLang();
