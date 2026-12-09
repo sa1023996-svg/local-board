@@ -2303,6 +2303,51 @@
       box-sizing: border-box !important;
     }
 
+  
+    /* === SMART IN-APP PULL-TO-REFRESH PILL === */
+    #swiftCustomPtrPill {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translate(-50%, -64px);
+      z-index: 10950;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 12.5px;
+      font-weight: 800;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.22);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      pointer-events: none;
+      opacity: 0;
+      transition: transform 0.22s ease, opacity 0.2s ease;
+      white-space: nowrap;
+    }
+    body.dark-mode #swiftCustomPtrPill {
+      background: #1e293b !important;
+      color: #f8fafc !important;
+      border-color: #475569 !important;
+    }
+    #swiftCustomPtrPill.dragging {
+      transition: none;
+    }
+    .swift-ptr-spinner {
+      display: inline-block;
+      font-size: 14px;
+      line-height: 1;
+    }
+    #swiftCustomPtrPill.spinning .swift-ptr-spinner {
+      animation: swiftPtrSpin 0.7s linear infinite;
+    }
+    @keyframes swiftPtrSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -14522,6 +14567,238 @@
       _mapCleanObs.observe(document.body, { childList: true, subtree: true });
     }
     setTimeout(cleanEmbeddedMapCardsToNavOnly, 400);
+
+
+    // === SMART IN-APP PULL-TO-REFRESH (NO PAGE RELOAD, FEED ROTATION & LIVE SYNC) ===
+    (function initSwiftSmartPullToRefresh() {
+      const _T = (en, hi) => (typeof T === "function" ? T(en, hi) : en);
+
+      let pill = document.getElementById("swiftCustomPtrPill");
+      if (!pill) {
+        pill = document.createElement("div");
+        pill.id = "swiftCustomPtrPill";
+        pill.innerHTML = `<span class="swift-ptr-spinner" id="swiftPtrIcon">↓</span><span id="swiftPtrText"></span>`;
+        document.body.appendChild(pill);
+      }
+
+      const iconEl = () => document.getElementById("swiftPtrIcon");
+      const textEl = () => document.getElementById("swiftPtrText");
+
+      function isElActuallyVisible(el) {
+        if (!el) return false;
+        let cur = el;
+        while (cur && cur !== document.body) {
+          const cs = window.getComputedStyle(cur);
+          if (cs.display === "none" || cs.visibility === "hidden") return false;
+          cur = cur.parentElement;
+        }
+        return true;
+      }
+
+      function hasAnyScrolledAncestor(target) {
+        let cur = target;
+        while (cur && cur !== document.body && cur !== document.documentElement) {
+          if (cur.scrollTop > 2) return true;
+          cur = cur.parentElement;
+        }
+        return false;
+      }
+
+      function getTopmostOpenModal() {
+        const modals = Array.from(document.querySelectorAll(".full-page-modal, [id$='Modal']"))
+          .filter(m => isElActuallyVisible(m));
+        return modals.length ? modals[modals.length - 1] : null;
+      }
+
+      // Rotate Home feed posts cleanly (bring lower / yesterday's posts up without re-uploading or reloading images)
+      function rotateHomeFeedSmartly() {
+        if (typeof allPosts === "undefined" || !Array.isArray(allPosts) || allPosts.length < 2) {
+          if (typeof window.renderPosts === "function") window.renderPosts();
+          return false;
+        }
+
+        const now = Date.now();
+        const maxAge = (typeof SIXTY_DAYS_MS === "number") ? SIXTY_DAYS_MS : (60 * 24 * 60 * 60 * 1000);
+        const homeIndices = [];
+
+        for (let i = 0; i < allPosts.length; i++) {
+          const p = allPosts[i];
+          if (!p || p.type === "Business" || p.type === "Classified") continue;
+          if (now - (p.createdAt || 0) > maxAge) continue;
+          if (typeof myLat === "number" && typeof myLng === "number" && typeof getDistanceKM === "function") {
+            if (getDistanceKM(myLat, myLng, p.lat, p.lng) > 3) continue;
+          }
+          homeIndices.push(i);
+        }
+
+        let rotated = false;
+        if (homeIndices.length >= 2) {
+          const homeItems = homeIndices.map(idx => allPosts[idx]);
+          // Bring 2-3 lower / yesterday posts up to the top so every pull feels fresh
+          const shift = Math.min(3, Math.max(1, Math.floor(homeItems.length / 2)));
+          const newOrder = homeItems.slice(homeItems.length - shift).concat(homeItems.slice(0, homeItems.length - shift));
+          for (let k = 0; k < homeIndices.length; k++) {
+            allPosts[homeIndices[k]] = newOrder[k];
+          }
+          rotated = true;
+        }
+
+        // Force renderPosts cleanly (images come straight from MEDIA_CACHE with zero re-download)
+        if (typeof lastFeedRenderSig !== "undefined") {
+          try { lastFeedRenderSig = ""; } catch (e) {}
+        }
+        if (typeof window.renderPosts === "function") {
+          window.renderPosts();
+        }
+        return rotated;
+      }
+
+      async function runSwiftSmartRefresh() {
+        let doneMsg = _T("Updated!", "अपडेट हो गया!");
+
+        // Optional quick background check for latest orders if getDocs is available
+        try {
+          if (typeof getDocs === "function" && typeof collection === "function" && typeof db !== "undefined") {
+            const ordSnap = await getDocs(collection(db, "self_service_orders"));
+            if (ordSnap && ordSnap.docs && typeof allSelfServiceOrders !== "undefined" && Array.isArray(allSelfServiceOrders)) {
+              allSelfServiceOrders.length = 0;
+              ordSnap.docs.forEach(d => allSelfServiceOrders.push({ id: d.id, ...d.data() }));
+            }
+          }
+        } catch (e) {}
+
+        const openModal = getTopmostOpenModal();
+
+        if (openModal) {
+          // If My Orders / Activity or another modal is open -> refresh its live content without closing it
+          const activeTabBtn = openModal.querySelector("button[style*='#2563eb'], button.active");
+          if (activeTabBtn && typeof activeTabBtn.click === "function") {
+            activeTabBtn.click();
+          } else if (typeof window.renderMerchantDashboard === "function" && isElActuallyVisible(document.getElementById("merchantView"))) {
+            window.renderMerchantDashboard();
+          }
+          doneMsg = _T("Orders & status updated!", "ऑर्डर स्टेटस अपडेट हो गया!");
+        } else if (isElActuallyVisible(document.getElementById("homeView"))) {
+          const rotated = rotateHomeFeedSmartly();
+          doneMsg = rotated
+            ? _T("Feed refreshed (more posts on top)!", "फीड रिफ्रेश हो गया (नीचे के पोस्ट ऊपर आए)!")
+            : _T("Feed is up to date!", "फीड अपडेट हो गया!");
+        } else if (isElActuallyVisible(document.getElementById("shopsView"))) {
+          if (typeof window.renderCustomerShopsMarketplace === "function") window.renderCustomerShopsMarketplace();
+          if (typeof window.applyClosedBadgesToShopsView === "function") window.applyClosedBadgesToShopsView();
+          doneMsg = _T("Shops updated!", "दुकानें अपडेट हो गईं!");
+        } else if (isElActuallyVisible(document.getElementById("merchantView"))) {
+          if (typeof window.renderMerchantDashboard === "function") window.renderMerchantDashboard();
+          if (typeof window.alignMerchantPillsSingleLine === "function") setTimeout(window.alignMerchantPillsSingleLine, 60);
+          doneMsg = _T("Merchant orders updated!", "मर्चेंट ऑर्डर अपडेट हो गए!");
+        } else if (isElActuallyVisible(document.getElementById("buySellView"))) {
+          if (typeof window.renderBuySell === "function") window.renderBuySell();
+          if (typeof window.renderClassifieds === "function") window.renderClassifieds();
+          doneMsg = _T("Listings updated!", "लिस्टिंग अपडेट हो गई!");
+        } else if (isElActuallyVisible(document.getElementById("friendsView"))) {
+          if (typeof window.renderSwiftAlertsInFriends === "function") window.renderSwiftAlertsInFriends();
+          doneMsg = _T("Chats updated!", "चैट्स अपडेट हो गईं!");
+        } else if (isElActuallyVisible(document.getElementById("profileView"))) {
+          if (typeof saveProfileSafelyLocalAndCloud === "function") saveProfileSafelyLocalAndCloud();
+          doneMsg = _T("Profile synced!", "प्रोफ़ाइल सिंक हो गई!");
+        }
+
+        return doneMsg;
+      }
+
+      let startY = 0;
+      let startX = 0;
+      let tracking = false;
+      let pulledDist = 0;
+      let isRefreshing = false;
+      const TRIGGER_PX = 68;
+
+      function hidePill() {
+        pill.classList.remove("dragging", "spinning");
+        pill.style.transform = "translate(-50%, -64px)";
+        pill.style.opacity = "0";
+      }
+
+      document.addEventListener("touchstart", (e) => {
+        if (isRefreshing || !e.touches || e.touches.length !== 1) { tracking = false; return; }
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") { tracking = false; return; }
+
+        const winY = window.scrollY || document.documentElement.scrollTop || 0;
+        if (winY <= 2 && !hasAnyScrolledAncestor(e.target)) {
+          startY = e.touches[0].clientY;
+          startX = e.touches[0].clientX;
+          pulledDist = 0;
+          tracking = true;
+        } else {
+          tracking = false;
+        }
+      }, { passive: true });
+
+      document.addEventListener("touchmove", (e) => {
+        if (!tracking || isRefreshing || !e.touches || e.touches.length !== 1) return;
+        const dy = e.touches[0].clientY - startY;
+        const dx = Math.abs(e.touches[0].clientX - startX);
+
+        if (dy <= 10 || dy < dx * 1.35) {
+          if (pulledDist > 0) {
+            pulledDist = 0;
+            hidePill();
+          }
+          return;
+        }
+
+        // Smooth rubber-band pull capped at 88px
+        pulledDist = Math.min(88, dy * 0.55);
+        pill.classList.add("dragging");
+        pill.classList.remove("spinning");
+        pill.style.opacity = String(Math.min(1, pulledDist / 38));
+        pill.style.transform = `translate(-50%, ${Math.round(pulledDist - 26)}px)`;
+
+        if (pulledDist >= TRIGGER_PX) {
+          if (iconEl()) iconEl().innerText = "↻";
+          if (textEl()) textEl().innerText = _T("Release to refresh", "छोड़ें — रिफ्रेश होगा");
+        } else {
+          if (iconEl()) iconEl().innerText = "↓";
+          if (textEl()) textEl().innerText = _T("Pull to refresh", "रिफ्रेश के लिए नीचे खींचें");
+        }
+      }, { passive: true });
+
+      document.addEventListener("touchend", async () => {
+        if (!tracking || isRefreshing) return;
+        tracking = false;
+
+        if (pulledDist < TRIGGER_PX) {
+          pulledDist = 0;
+          hidePill();
+          return;
+        }
+
+        isRefreshing = true;
+        pill.classList.remove("dragging");
+        pill.classList.add("spinning");
+        pill.style.opacity = "1";
+        pill.style.transform = "translate(-50%, 16px)";
+        if (iconEl()) iconEl().innerText = "↻";
+        if (textEl()) textEl().innerText = _T("Updating...", "अपडेट हो रहा है...");
+
+        let msg = _T("Updated!", "अपडेट हो गया!");
+        try {
+          msg = await runSwiftSmartRefresh();
+        } catch (e) {}
+
+        setTimeout(() => {
+          pill.classList.remove("spinning");
+          if (iconEl()) iconEl().innerText = "✅";
+          if (textEl()) textEl().innerText = msg;
+          setTimeout(() => {
+            hidePill();
+            pulledDist = 0;
+            isRefreshing = false;
+          }, 700);
+        }, 320);
+      }, { passive: true });
+    })();
 
     // Initialize everything cleanly
     applyLang();
