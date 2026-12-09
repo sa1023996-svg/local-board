@@ -2639,6 +2639,33 @@
 
   
     #profileView .profile-card { display: none !important; }
+  
+    /* === DIRECT UPLOAD (NO PRE-BOX) & STORY LINEAR PROGRESS + AUTO-NEXT === */
+    #swiftVideoTrimmerModal,
+    #swiftTrimPreviewVid {
+      display: none !important;
+    }
+
+    #swiftStoryProgressTrack {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.25);
+      z-index: 10999;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    #swiftStoryProgressFill {
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+      border-radius: 0 999px 999px 0;
+      transition: none;
+      will-change: width;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -2853,7 +2880,7 @@
           <button type="button" class="media-btn" id="btnPhoto" onclick="document.getElementById('photoInput').click()">📷 Photo</button>
           <button type="button" class="media-btn" id="btnVoice" onclick="toggleRecord()">🎤 Voice</button>
           <input type="file" id="videoInput" accept="video/*" style="display:none;">
-          <button type="button" class="media-btn" id="btnVideo" onclick="document.getElementById('videoInput').click()">🎬 वीडियो (50s)</button>
+          <button type="button" class="media-btn" id="btnVideo" onclick="document.getElementById('videoInput').click()">🎬 वीडियो (40s)</button>
         </div>
         <div id="mediaStatus" class="media-status"></div>
         <div id="profPreviewBox" style="display:none;margin-top:8px;text-align:center;background:#f8f9fa;padding:8px;border-radius:8px;border:1px solid #ddd;">
@@ -10765,7 +10792,7 @@
 
       // Video post button
       const vBtn = document.getElementById("btnVideo");
-      if (vBtn) vBtn.innerText = T("🎬 Video (50s)", "🎬 वीडियो (50s)");
+      if (vBtn) vBtn.innerText = T("🎬 Video (40s)", "🎬 वीडियो (40s)");
 
       // GPS Gate text
       const gGate = document.getElementById("mandatoryGpsGate");
@@ -15840,6 +15867,262 @@
         });
       }
     }, true);
+
+
+    // === DIRECT UPLOAD (NO PRE-BOX) & STORY LINEAR PROGRESS + AUTO-NEXT ===
+    const SWIFT_STORY_MAX_SEC = 40;
+    const SWIFT_PHOTO_STORY_MS = 12000; // 12 seconds for photo story
+
+    // Override trimmer opener so NO modal/box ever appears before post/story upload
+    window.openSwiftVideoTrimmer = (file, opts = {}) => {
+      if (typeof opts.onConfirm === "function") {
+        opts.onConfirm({
+          file,
+          start: 0,
+          dur: SWIFT_STORY_MAX_SEC,
+          alreadyTrimmed: false,
+          setStatus: () => {}
+        });
+      }
+    };
+
+    // Direct Story Upload (Photo or up to 40s Video — NO prompt box, NO trimmer box)
+    window.uploadNewStory = async () => {
+      const _T = (en, hi) => (typeof T === "function" ? T(en, hi) : en);
+      if (typeof checkSocialRestriction === "function" && checkSocialRestriction()) {
+        if (document.getElementById("storyPhotoInput")) document.getElementById("storyPhotoInput").value = "";
+        return;
+      }
+      const inp = document.getElementById("storyPhotoInput");
+      const file = inp && inp.files ? inp.files[0] : null;
+      if (!file) return;
+      if (!myLat) {
+        inp.value = "";
+        return alert(_T("Please enable GPS Location first.", "कृपया पहले GPS Location चालू करें।"));
+      }
+
+      const isVideo = (file.type || "").startsWith("video/");
+      let imageUrl = "", videoUrl = "", thumbUrl = "";
+
+      if (isVideo) {
+        const rawVid = await uploadSwiftMedia(file, "video", "swiftcart_daily_stories");
+        inp.value = "";
+        if (!rawVid) return alert(_T("Video story upload failed.", "वीडियो स्टोरी अपलोड नहीं हो सकी।"));
+        videoUrl = toCompressedVideoUrl(rawVid).replace("/video/upload/", "/video/upload/so_0,du_40/");
+        thumbUrl = toVideoPosterUrl(rawVid);
+      } else {
+        const rawImg = await uploadSwiftMedia(file, "image", "swiftcart_daily_stories");
+        inp.value = "";
+        if (!rawImg) return alert(_T("Photo story upload failed.", "फोटो स्टोरी अपलोड नहीं हो सकी।"));
+        imageUrl = rawImg.replace("/upload/", "/upload/e_improve,q_auto/");
+      }
+
+      await addDoc(collection(db, "stories"), {
+        name: userProfile.name || "Local User",
+        avatarUrl: userProfile.avatarUrl || "",
+        mediaType: isVideo ? "video" : "image",
+        imageUrl,
+        videoUrl,
+        thumbUrl,
+        caption: "",
+        lat: myLat,
+        lng: myLng,
+        deviceId,
+        createdAt: Date.now()
+      });
+
+      if (typeof swiftToast === "function") {
+        swiftToast(_T("✅ Story uploaded!", "✅ स्टोरी अपलोड हो गई!"));
+      }
+    };
+
+    // Direct Normal Post Video Selection (NO popup box — sets file directly for Post)
+    window.addEventListener("change", (e) => {
+      const el = e.target;
+      if (!el || el.tagName !== "INPUT" || el.type !== "file") return;
+      const file = el.files && el.files[0];
+      if (!file) return;
+
+      if (el.id === "storyPhotoInput") {
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        window.uploadNewStory();
+        return;
+      }
+
+      if (el.id === "videoInput" || (file.type || "").startsWith("video/")) {
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        try { selectedPostVideoFile = file; } catch (err) {}
+        window.__swiftPendingPostTrim = { start: 0, dur: SWIFT_STORY_MAX_SEC, alreadyTrimmed: false };
+        const ms = document.getElementById("mediaStatus");
+        if (ms) ms.innerText = "🎬 " + file.name;
+      }
+    }, true);
+
+    // Straight Linear Progress Line + Auto-Advance to Next Story
+    (function initStoryLinearProgressAndAutoNext() {
+      let rafId = null;
+      let timerId = null;
+      let currentStoryIdx = -1;
+      let activeQueue = [];
+
+      function ensureProgressBar() {
+        const modal = document.getElementById("storyModal");
+        if (!modal) return null;
+        let track = document.getElementById("swiftStoryProgressTrack");
+        if (!track) {
+          track = document.createElement("div");
+          track.id = "swiftStoryProgressTrack";
+          track.innerHTML = `<div id="swiftStoryProgressFill"></div>`;
+          modal.appendChild(track);
+        }
+        return document.getElementById("swiftStoryProgressFill");
+      }
+
+      function stopStoryProgress() {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        if (timerId) { clearTimeout(timerId); timerId = null; }
+        const fill = document.getElementById("swiftStoryProgressFill");
+        if (fill) fill.style.width = "0%";
+      }
+
+      function getOrderedValidStories() {
+        const now = Date.now();
+        const seenMap = (typeof getSeenStoriesMap === "function") ? getSeenStoriesMap() : {};
+        const list = (typeof allStories !== "undefined" && Array.isArray(allStories) ? allStories : []).filter(st => {
+          if (!st || (now - (st.createdAt || 0)) > 86400000) return false;
+          if (!myLat) return false;
+          if (typeof getDistanceKM === "function" && getDistanceKM(myLat, myLng, st.lat, st.lng) > 3) return false;
+          return true;
+        });
+        const unseen = list.filter(st => !seenMap[st.id]);
+        const seen = list.filter(st => !!seenMap[st.id]);
+        return unseen.concat(seen);
+      }
+
+      function startLinearBar(durationMs, onComplete) {
+        stopStoryProgress();
+        const fill = ensureProgressBar();
+        if (!fill) return;
+        const startTs = performance.now();
+        const safeDur = Math.max(2000, durationMs);
+
+        function tick(nowTs) {
+          const pct = Math.min(100, ((nowTs - startTs) / safeDur) * 100);
+          fill.style.width = pct.toFixed(2) + "%";
+          if (pct >= 100) {
+            rafId = null;
+            if (typeof onComplete === "function") onComplete();
+            return;
+          }
+          rafId = requestAnimationFrame(tick);
+        }
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function advanceToNextStory() {
+        stopStoryProgress();
+        const nextIdx = currentStoryIdx + 1;
+        if (activeQueue && nextIdx < activeQueue.length) {
+          const nextSt = activeQueue[nextIdx];
+          if (nextSt && nextSt.id) {
+            window.openStoryViewer(nextSt.id);
+            return;
+          }
+        }
+        if (typeof window.closeStoryViewer === "function") {
+          window.closeStoryViewer();
+        } else {
+          const m = document.getElementById("storyModal");
+          if (m) m.style.display = "none";
+        }
+      }
+
+      const _origOpen = window.openStoryViewer;
+      window.openStoryViewer = (id) => {
+        stopStoryProgress();
+        activeQueue = getOrderedValidStories();
+        currentStoryIdx = activeQueue.findIndex(x => x.id === id);
+        if (currentStoryIdx === -1) {
+          const found = (typeof allStories !== "undefined" ? allStories : []).find(x => x.id === id);
+          if (found) {
+            activeQueue = [found];
+            currentStoryIdx = 0;
+          }
+        }
+
+        if (typeof markStorySeenLocal === "function") markStorySeenLocal(id);
+        if (_origOpen) _origOpen(id);
+
+        const st = activeQueue[currentStoryIdx] || (typeof allStories !== "undefined" ? allStories.find(x => x.id === id) : null);
+        if (!st) return;
+
+        // If story is a video, attach/play video inside storyModal and sync bar with video length (up to 40s)
+        const modal = document.getElementById("storyModal");
+        const imgEl = document.getElementById("stViewImg");
+        let vidEl = document.getElementById("swiftStoryPlayerVid");
+
+        if (st.videoUrl) {
+          if (imgEl) imgEl.style.display = "none";
+          if (!vidEl && modal) {
+            vidEl = document.createElement("video");
+            vidEl.id = "swiftStoryPlayerVid";
+            vidEl.playsInline = true;
+            vidEl.controls = false;
+            vidEl.autoplay = true;
+            vidEl.style.cssText = "max-width:100%;max-height:78vh;border-radius:12px;background:#000;";
+            if (imgEl && imgEl.parentNode) {
+              imgEl.parentNode.insertBefore(vidEl, imgEl.nextSibling);
+            } else {
+              modal.appendChild(vidEl);
+            }
+          }
+          if (vidEl) {
+            vidEl.style.display = "block";
+            vidEl.src = st.videoUrl;
+            vidEl.currentTime = 0;
+            vidEl.play().catch(() => {});
+
+            const launchVidProgress = () => {
+              const rawSec = (isFinite(vidEl.duration) && vidEl.duration > 0) ? vidEl.duration : SWIFT_STORY_MAX_SEC;
+              const playMs = Math.min(SWIFT_STORY_MAX_SEC, rawSec) * 1000;
+              startLinearBar(playMs, advanceToNextStory);
+              timerId = setTimeout(advanceToNextStory, playMs + 150);
+            };
+
+            if (vidEl.readyState >= 1) launchVidProgress();
+            else {
+              vidEl.onloadedmetadata = launchVidProgress;
+              startLinearBar(SWIFT_STORY_MAX_SEC * 1000, advanceToNextStory);
+            }
+            vidEl.onended = advanceToNextStory;
+          }
+        } else {
+          if (vidEl) {
+            try { vidEl.pause(); } catch (e) {}
+            vidEl.style.display = "none";
+          }
+          if (imgEl) imgEl.style.display = "block";
+          startLinearBar(SWIFT_PHOTO_STORY_MS, advanceToNextStory);
+          timerId = setTimeout(advanceToNextStory, SWIFT_PHOTO_STORY_MS + 150);
+        }
+
+        if (typeof window.applySeenStoryOrderAndStyle === "function") {
+          setTimeout(window.applySeenStoryOrderAndStyle, 50);
+        }
+      };
+
+      const _origClose = window.closeStoryViewer;
+      window.closeStoryViewer = () => {
+        stopStoryProgress();
+        const vidEl = document.getElementById("swiftStoryPlayerVid");
+        if (vidEl) {
+          try { vidEl.pause(); vidEl.src = ""; } catch (e) {}
+        }
+        if (_origClose) _origClose();
+      };
+    })();
 
     // Initialize everything cleanly
     applyLang();
