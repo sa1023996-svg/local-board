@@ -1915,6 +1915,80 @@
       to { transform: scale(1); opacity: 1; }
     }
 
+  
+    /* === SHOP CLOSED BADGE & COMPACT UNIFORM PRODUCT CARDS === */
+    .shop-closed-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #ef4444 !important;
+      color: #ffffff !important;
+      font-size: 10px !important;
+      font-weight: 900 !important;
+      letter-spacing: 0.2px;
+      box-shadow: 0 2px 6px rgba(239, 68, 68, 0.35);
+    }
+    .shop-card-is-closed {
+      position: relative;
+      opacity: 0.78 !important;
+      filter: grayscale(0.28);
+    }
+    .shop-closed-banner-box {
+      background: #fee2e2 !important;
+      color: #991b1b !important;
+      border: 1.5px solid #fca5a5 !important;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 13px;
+    }
+    body.dark-mode .shop-closed-banner-box {
+      background: rgba(153, 27, 27, 0.32) !important;
+      color: #fecaca !important;
+      border-color: #ef4444 !important;
+    }
+
+    /* Uniform 1:1 Square Product Photos & Compact 3-Col Grid for 12-16+ Photos */
+    .m-auto-grid .noon-sq-img,
+    .m-auto-grid .noon-sq-card img,
+    #shopStorefrontBody .noon-sq-img,
+    #shopStorefrontBody .noon-sq-card img {
+      width: 100% !important;
+      height: auto !important;
+      aspect-ratio: 1 / 1 !important;
+      object-fit: cover !important;
+      display: block !important;
+    }
+    #shopStorefrontBody .noon-square-grid {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 7px !important;
+    }
+    #shopStorefrontBody .noon-sq-info {
+      padding: 5px 6px !important;
+    }
+    #shopStorefrontBody .noon-sq-price {
+      font-size: 12.5px !important;
+    }
+    #shopStorefrontBody .noon-sq-name {
+      font-size: 10.5px !important;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #shopsView .noon-sq-img,
+    #shopsView .noon-sq-card img {
+      width: 100% !important;
+      height: auto !important;
+      aspect-ratio: 1 / 1 !important;
+      object-fit: cover !important;
+      display: block !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -13210,6 +13284,316 @@
       renderSwiftAlertsInFriends();
       if (typeof updateHomeNotifBadge === "function") updateHomeNotifBadge();
     }, 1000);
+
+
+    // === FIX SHOP OFF ORDER BLOCK, DELIVERY PERSIST & COMPACT 3-COL CARDS ===
+
+    // Helper: Check if a merchant is currently open (explicit false = CLOSED)
+    window.isMerchantCurrentlyOpen = (mObj) => {
+      if (!mObj) return true;
+      return mObj.isShopOpen !== false;
+    };
+
+    // Initialize local shop open state cleanly from saved shopProfile
+    (function initShopOpenAndDeliveryState() {
+      if (typeof shopProfile === "object" && shopProfile) {
+        if (typeof shopProfile.isShopOpen === "boolean") {
+          window.swiftShopSoundOn = shopProfile.isShopOpen;
+        } else {
+          // Match Firestore default (open until merchant explicitly flips OFF)
+          shopProfile.isShopOpen = true;
+          window.swiftShopSoundOn = true;
+        }
+        if (typeof shopProfile.deliveryAvailable !== "boolean") {
+          shopProfile.deliveryAvailable = false;
+        }
+        if (typeof persistShopProfileLocal === "function") persistShopProfileLocal();
+      }
+    })();
+
+    // Helper: Sync Shop & Delivery Switch UI visually (supports both sliding capsule & pill button)
+    function syncMerchantSwitchesDOM() {
+      const mv = document.getElementById("merchantView");
+      if (!mv) return;
+      const myEmail = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.email || "").toLowerCase() : "";
+      const ownerId = (typeof getActiveOwnerMerchantId === "function") ? getActiveOwnerMerchantId() : deviceId;
+      const kitEmp = allMerchantsList.find(m => Array.isArray(m.kitchenStaffEmails) && myEmail && m.kitchenStaffEmails.includes(myEmail));
+      const isKitchenMode = !!kitEmp && kitEmp.merchantId !== ownerId;
+
+      const shopIsOn = isKitchenMode ? !!window.swiftShopSoundOn : (shopProfile.isShopOpen !== false);
+      const delivIsOn = !!shopProfile.deliveryAvailable;
+
+      mv.querySelectorAll('[onclick*="toggleShopSoundMode"]').forEach(el => {
+        const track = el.querySelector(".shop-switch-track");
+        const txt = el.querySelector(".shop-switch-txt");
+        if (track && txt) {
+          track.classList.toggle("on", shopIsOn);
+          txt.innerText = shopIsOn ? "ON" : "OFF";
+        } else if (el.tagName === "BUTTON") {
+          el.style.background = shopIsOn ? "#16a34a" : "#ef4444";
+          el.innerText = `🏪 Shop: ${shopIsOn ? "ON" : "OFF"}`;
+        }
+      });
+
+      mv.querySelectorAll('[onclick*="toggleMerchantDelivery"]').forEach(el => {
+        const track = el.querySelector(".shop-switch-track");
+        const txt = el.querySelector(".shop-switch-txt");
+        if (track && txt) {
+          track.classList.toggle("on", delivIsOn);
+          txt.innerText = delivIsOn ? "ON" : "OFF";
+        } else if (el.tagName === "BUTTON") {
+          el.style.background = delivIsOn ? "#16a34a" : "#475569";
+          el.innerText = `🚚 Delivery: ${delivIsOn ? "ON" : "OFF"}`;
+        }
+      });
+    }
+
+    // 1) REAL Shop ON / OFF Switch (Saves isShopOpen to Firestore + Blocks/Allows Customer Orders + Sound)
+    window.toggleShopSoundMode = async () => {
+      const myEmail = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.email || "").toLowerCase() : "";
+      const ownerId = (typeof getActiveOwnerMerchantId === "function") ? getActiveOwnerMerchantId() : deviceId;
+      const kitEmp = allMerchantsList.find(m => Array.isArray(m.kitchenStaffEmails) && myEmail && m.kitchenStaffEmails.includes(myEmail));
+      const isKitchenMode = !!kitEmp && kitEmp.merchantId !== ownerId;
+
+      if (isKitchenMode) {
+        // Kitchen staff only toggles local KOT alert sound
+        window.swiftShopSoundOn = !window.swiftShopSoundOn;
+        if (window.swiftShopSoundOn && typeof ringMerchantOrderBell === "function") ringMerchantOrderBell();
+        renderMerchantDashboard();
+        return;
+      }
+
+      const nextOpen = !(shopProfile.isShopOpen !== false);
+      shopProfile.isShopOpen = nextOpen;
+      window.swiftShopSoundOn = nextOpen;
+      if (typeof persistShopProfileLocal === "function") persistShopProfileLocal();
+
+      // Update local allMerchantsList immediately for instant UI feedback
+      const localM = allMerchantsList.find(m => m.merchantId === ownerId);
+      if (localM) localM.isShopOpen = nextOpen;
+
+      syncMerchantSwitchesDOM();
+
+      if (nextOpen) {
+        if (typeof unlockSwiftAudio === "function") unlockSwiftAudio();
+        if (typeof ringMerchantOrderBell === "function") ringMerchantOrderBell();
+        if (typeof swiftToast === "function") {
+          swiftToast(T("🟢 Shop is now OPEN! Customers can place orders.", "🟢 दुकान चालू हो गई! अब ग्राहक ऑर्डर कर सकते हैं।"));
+        }
+        setTimeout(() => {
+          if (typeof speakSwiftHindi === "function") {
+            speakSwiftHindi(T("Shop is now open. Ready for new orders.", "दुकान चालू हो गई है। अब नए ऑर्डर आ सकते हैं।"));
+          }
+        }, 350);
+      } else {
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        if (typeof swiftToast === "function") {
+          swiftToast(T("🔴 Shop is now CLOSED! New orders are paused.", "🔴 दुकान बंद कर दी गई! अब कोई नया ऑर्डर नहीं आएगा।"));
+        }
+      }
+
+      try {
+        await setDoc(doc(db, "merchants", ownerId), {
+          merchantId: ownerId,
+          isShopOpen: nextOpen,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (e) {}
+
+      renderMerchantDashboard();
+    };
+
+    // 2) FIXED Delivery ON / OFF Switch (Persists reliably to localStorage + Firestore with correct Merchant ID)
+    window.toggleMerchantDelivery = async () => {
+      const ownerId = (typeof getActiveOwnerMerchantId === "function") ? getActiveOwnerMerchantId() : deviceId;
+      const nextDeliv = !shopProfile.deliveryAvailable;
+      shopProfile.deliveryAvailable = nextDeliv;
+      if (typeof persistShopProfileLocal === "function") persistShopProfileLocal();
+
+      const localM = allMerchantsList.find(m => m.merchantId === ownerId);
+      if (localM) localM.deliveryAvailable = nextDeliv;
+
+      syncMerchantSwitchesDOM();
+
+      if (typeof swiftToast === "function") {
+        swiftToast(nextDeliv
+          ? T("🚚 Delivery is now ON! Customer map enabled on orders.", "🚚 डिलीवरी चालू हो गई! अब ऑर्डर में ग्राहक की लोकेशन दिखेगी।")
+          : T("🚚 Delivery is now OFF (Self-Pickup only).", "🚚 डिलीवरी बंद कर दी गई (सिर्फ दुकान से पिकअप)।")
+        );
+      }
+
+      try {
+        await setDoc(doc(db, "merchants", ownerId), {
+          merchantId: ownerId,
+          deliveryAvailable: nextDeliv,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (e) {}
+
+      renderMerchantDashboard();
+    };
+
+    // 3) Include isShopOpen & deliveryAvailable in saveMerchantConfiguration
+    const _prevSaveMerchConfOpen = window.saveMerchantConfiguration;
+    window.saveMerchantConfiguration = async (silent = false) => {
+      if (_prevSaveMerchConfOpen) await _prevSaveMerchConfOpen(silent);
+      const ownerId = (typeof getActiveOwnerMerchantId === "function") ? getActiveOwnerMerchantId() : deviceId;
+      try {
+        await setDoc(doc(db, "merchants", ownerId), {
+          isShopOpen: shopProfile.isShopOpen !== false,
+          deliveryAvailable: !!shopProfile.deliveryAvailable
+        }, { merge: true });
+      } catch (e) {}
+    };
+
+    // 4) Sync isShopOpen & deliveryAvailable from Firestore in Real-Time
+    try {
+      onSnapshot(collection(db, "merchants"), (snap) => {
+        const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const ownerId = (typeof getActiveOwnerMerchantId === "function") ? getActiveOwnerMerchantId() : deviceId;
+        const myEmail = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.email || "").toLowerCase() : "";
+        const myUid = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.uid || "") : "";
+        const mine = list.find(m =>
+          m.merchantId === ownerId
+          || m.merchantId === deviceId
+          || (myUid && m.ownerUid === myUid)
+          || (myEmail && m.ownerEmail && m.ownerEmail.toLowerCase() === myEmail)
+        );
+        if (mine) {
+          if (typeof mine.isShopOpen === "boolean") {
+            shopProfile.isShopOpen = mine.isShopOpen;
+            window.swiftShopSoundOn = mine.isShopOpen;
+          }
+          if (typeof mine.deliveryAvailable === "boolean") {
+            shopProfile.deliveryAvailable = mine.deliveryAvailable;
+          }
+          if (typeof persistShopProfileLocal === "function") persistShopProfileLocal();
+        }
+        syncMerchantSwitchesDOM();
+        applyClosedBadgesToShopsView();
+      });
+    } catch (e) {}
+
+    // 5) Mark Closed Shops visually on Customer Shops Marketplace
+    window.applyClosedBadgesToShopsView = () => {
+      const sv = document.getElementById("shopsView");
+      if (!sv) return;
+      sv.querySelectorAll('[onclick*="openShopStorefront("], [onclick*="openCustomerSelfService("]').forEach(card => {
+        const oc = card.getAttribute("onclick") || "";
+        const mMatch = oc.match(/open(?:ShopStorefront|CustomerSelfService)\(['"]([^'"]+)['"]\)/);
+        if (!mMatch) return;
+        const mId = mMatch[1];
+        const mObj = allMerchantsList.find(x => x.merchantId === mId);
+        const isClosed = !!(mObj && mObj.isShopOpen === false);
+
+        card.classList.toggle("shop-card-is-closed", isClosed);
+        const oldBadge = card.querySelector(".shop-closed-badge");
+        if (isClosed) {
+          if (!oldBadge) {
+            const b = document.createElement("span");
+            b.className = "shop-closed-badge";
+            b.style.position = "absolute";
+            b.style.top = "6px";
+            b.style.left = "6px";
+            b.style.zIndex = "3";
+            b.innerText = `🔴 ${T("Closed", "बंद है")}`;
+            if (getComputedStyle(card).position === "static") card.style.position = "relative";
+            card.appendChild(b);
+          }
+        } else if (oldBadge) {
+          oldBadge.remove();
+        }
+      });
+    };
+
+    const _prevRenderShopsClosed = window.renderCustomerShopsMarketplace;
+    window.renderCustomerShopsMarketplace = () => {
+      if (_prevRenderShopsClosed) _prevRenderShopsClosed();
+      applyClosedBadgesToShopsView();
+    };
+
+    // 6) Block Ordering on Storefront when Shop is OFF (Browse allowed, Order locked!)
+    const _prevOpenStorefrontClosed = window.openShopStorefront;
+    window.openShopStorefront = (merchantId) => {
+      if (_prevOpenStorefrontClosed) _prevOpenStorefrontClosed(merchantId);
+      const m = allMerchantsList.find(x => x.merchantId === merchantId);
+      const body = document.getElementById("shopStorefrontBody");
+      if (!body || !m || m.isShopOpen !== false) return;
+
+      if (!body.querySelector(".shop-closed-banner-box")) {
+        body.insertAdjacentHTML("afterbegin", `
+          <div class="shop-closed-banner-box">
+            🔴 ${T(`${m.name || "This shop"} is currently CLOSED.`, `${m.name || "यह दुकान"} अभी बंद है।`)}<br>
+            <span style="font-size:11px;font-weight:600;opacity:0.9;">
+              ${T("Ordering is paused right now. Please try again when the shop opens.", "अभी ऑर्डर बंद हैं। दुकान खुलने पर दोबारा कोशिश करें।")}
+            </span>
+          </div>
+        `);
+      }
+
+      body.querySelectorAll('button[onclick*="openCustomerSelfService"]').forEach(btn => {
+        btn.disabled = true;
+        btn.style.background = "#94a3b8";
+        btn.style.cursor = "not-allowed";
+        btn.innerText = `🔴 ${T("Shop Closed — Ordering Paused", "दुकान बंद है — ऑर्डर बंद")}`;
+      });
+    };
+
+    // 7) Hard-Block Self-Service Order Screen & Checkout if Shop is OFF (even if turned off mid-order)
+    const _prevOpenSsClosed = window.openCustomerSelfService;
+    window.openCustomerSelfService = (merchantId) => {
+      const m = allMerchantsList.find(x => x.merchantId === merchantId);
+      if (m && m.isShopOpen === false) {
+        alert(T(
+          `🔴 ${m.name || "This shop"} is currently CLOSED. You can place an order once the shop turns ON.`,
+          `🔴 ${m.name || "यह दुकान"} अभी बंद है। दुकान खुलने के बाद ही ऑर्डर किया जा सकता है।`
+        ));
+        return;
+      }
+      if (_prevOpenSsClosed) _prevOpenSsClosed(merchantId);
+    };
+
+    const _prevProceedClosed = window.proceedToQrPayment;
+    window.proceedToQrPayment = () => {
+      const liveM = activeSelfServiceMerchant
+        ? allMerchantsList.find(x => x.merchantId === activeSelfServiceMerchant.merchantId)
+        : null;
+      if (liveM && liveM.isShopOpen === false) {
+        alert(T(
+          `🔴 ${liveM.name || "This shop"} just closed and is not accepting orders right now.`,
+          `🔴 ${liveM.name || "यह दुकान"} अभी बंद हो गई है, इसलिए ऑर्डर नहीं लिया जा सकता।`
+        ));
+        return;
+      }
+      if (_prevProceedClosed) _prevProceedClosed();
+    };
+
+    const _prevConfirmClosed = window.confirmSelfServiceOrder;
+    window.confirmSelfServiceOrder = async () => {
+      const liveM = activeSelfServiceMerchant
+        ? allMerchantsList.find(x => x.merchantId === activeSelfServiceMerchant.merchantId)
+        : null;
+      if (liveM && liveM.isShopOpen === false) {
+        alert(T(
+          `🔴 ${liveM.name || "This shop"} is currently CLOSED. Order cannot be placed.`,
+          `🔴 ${liveM.name || "यह दुकान"} अभी बंद है। ऑर्डर कन्फर्म नहीं हो सकता।`
+        ));
+        return;
+      }
+      if (_prevConfirmClosed) await _prevConfirmClosed();
+    };
+
+    // 8) Always sync Merchant switches after renderMerchantDashboard runs
+    const _prevRenderMerchSwitchSync = window.renderMerchantDashboard;
+    window.renderMerchantDashboard = () => {
+      if (_prevRenderMerchSwitchSync) _prevRenderMerchSwitchSync();
+      syncMerchantSwitchesDOM();
+    };
+
+    setTimeout(() => {
+      syncMerchantSwitchesDOM();
+      applyClosedBadgesToShopsView();
+    }, 950);
 
     // Initialize everything cleanly
     applyLang();
