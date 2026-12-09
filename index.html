@@ -2272,6 +2272,37 @@
       border-left-color: #475569 !important;
     }
 
+  
+    /* === REMOVE EMBEDDED GOOGLE MAP, KEEP NAVIGATE BUTTON ONLY === */
+    iframe[src*="google.com/maps"],
+    iframe[src*="maps.google"],
+    iframe[src*="output=embed"] {
+      display: none !important;
+      height: 0 !important;
+    }
+    .swift-nav-only-wrap {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      margin: 10px 0 4px 0 !important;
+      overflow: visible !important;
+    }
+    .swift-nav-only-btn {
+      display: flex !important;
+      width: 100% !important;
+      justify-content: center !important;
+      align-items: center !important;
+      gap: 6px !important;
+      padding: 12px 14px !important;
+      margin: 0 !important;
+      border-radius: 10px !important;
+      font-size: 14px !important;
+      font-weight: 800 !important;
+      text-decoration: none !important;
+      box-sizing: border-box !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -14427,6 +14458,70 @@
       cleanCheckoutFormDOM();
       lockMerchantPaymentBannerDOM();
     }, 600);
+
+
+    // === REMOVE EMBEDDED GOOGLE MAP, KEEP NAVIGATE BUTTON ONLY ===
+    function cleanEmbeddedMapCardsToNavOnly() {
+      // Fallback: if any map iframe was injected dynamically, replace it with marker immediately
+      document.querySelectorAll('iframe[src*="google.com/maps"], iframe[src*="maps.google"], iframe[src*="output=embed"]').forEach(fr => {
+        const mk = document.createElement("span");
+        mk.className = "swift-removed-map-marker";
+        mk.style.display = "none";
+        if (fr.parentNode) fr.parentNode.replaceChild(mk, fr);
+      });
+
+      document.querySelectorAll(".swift-removed-map-marker").forEach(marker => {
+        if (marker.dataset.done === "1") return;
+
+        let mapCard = marker.parentElement;
+        let navBtn = null;
+
+        for (let depth = 0; depth < 4 && mapCard && mapCard !== document.body; depth++) {
+          if (
+            mapCard.querySelector(".pos-receipt-paper")
+            || mapCard.id === "ssGeneratedInvoiceBox"
+            || mapCard.id === "posReceiptModal"
+            || mapCard.id === "selfServiceOrderModal"
+            || mapCard.id === "merchantView"
+          ) {
+            mapCard = null;
+            break;
+          }
+
+          navBtn = mapCard.querySelector(
+            'a[href*="google.com/maps"], a[href*="maps.google"], button[onclick*="google.com/maps"], button[onclick*="maps.google"], a[href*="geo:"]'
+          );
+          if (!navBtn) {
+            navBtn = Array.from(mapCard.querySelectorAll("a, button")).find(el =>
+              /navigate|रास्ता|दिशा/i.test(el.textContent || "")
+            );
+          }
+          if (navBtn) break;
+          mapCard = mapCard.parentElement;
+        }
+
+        marker.dataset.done = "1";
+        if (!mapCard || !navBtn) return;
+
+        if (navBtn.parentElement !== mapCard) {
+          mapCard.appendChild(navBtn);
+        }
+        Array.from(mapCard.children).forEach(ch => {
+          if (ch !== navBtn) ch.style.display = "none";
+        });
+
+        mapCard.classList.add("swift-nav-only-wrap");
+        navBtn.classList.add("swift-nav-only-btn");
+      });
+    }
+
+    const _mapCleanObs = new MutationObserver(() => {
+      cleanEmbeddedMapCardsToNavOnly();
+    });
+    if (document.body) {
+      _mapCleanObs.observe(document.body, { childList: true, subtree: true });
+    }
+    setTimeout(cleanEmbeddedMapCardsToNavOnly, 400);
 
     // Initialize everything cleanly
     applyLang();
