@@ -2348,6 +2348,19 @@
       to { transform: rotate(360deg); }
     }
 
+  
+    /* === SEEN STORY GRAY RING & CLEAN ORDER === */
+    .story-card.story-seen .story-av {
+      border: 3px solid #cbd5e1 !important;
+      border-color: #cbd5e1 !important;
+      box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.55) !important;
+      background: #e2e8f0 !important;
+      color: #475569 !important;
+    }
+    .story-card.story-seen {
+      opacity: 0.9;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -14800,6 +14813,139 @@
       }, { passive: true });
     })();
 
+
+    // === SEEN STORIES GRAY+END, NO CAPTION PROMPT & POS MODAL LANG ===
+    const SEEN_STORIES_KEY = "swiftcart_seen_stories_v1";
+
+    function getSeenStoriesMap() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(SEEN_STORIES_KEY) || "{}");
+        const now = Date.now();
+        let dirty = false;
+        Object.keys(raw).forEach(k => {
+          if (!raw[k] || (now - raw[k]) > 48 * 60 * 60 * 1000) {
+            delete raw[k];
+            dirty = true;
+          }
+        });
+        if (dirty) localStorage.setItem(SEEN_STORIES_KEY, JSON.stringify(raw));
+        return raw;
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function markStorySeenLocal(storyId) {
+      if (!storyId) return;
+      try {
+        const map = getSeenStoriesMap();
+        map[storyId] = Date.now();
+        localStorage.setItem(SEEN_STORIES_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    let _storyReorderBusy = false;
+    window.applySeenStoryOrderAndStyle = () => {
+      if (_storyReorderBusy) return;
+      const bar = document.getElementById("storyBar");
+      if (!bar) return;
+
+      const seenMap = getSeenStoriesMap();
+      const children = Array.from(bar.children);
+      const addCard = children.find(el => el.classList && el.classList.contains("story-add"));
+      const storyCards = children.filter(el => el.classList && el.classList.contains("story-card") && !el.classList.contains("story-add"));
+      if (storyCards.length === 0) return;
+
+      const unseen = [];
+      const seen = [];
+
+      storyCards.forEach(card => {
+        const oc = card.getAttribute("onclick") || "";
+        const m = oc.match(/openStoryViewer\(['"]([^'"]+)['"]\)/);
+        const sid = m ? m[1] : "";
+        const isSeen = !!(sid && seenMap[sid]);
+        card.classList.toggle("story-seen", isSeen);
+        if (isSeen) seen.push(card);
+        else unseen.push(card);
+      });
+
+      const desiredOrder = [];
+      if (addCard) desiredOrder.push(addCard);
+      unseen.forEach(c => desiredOrder.push(c));
+      seen.forEach(c => desiredOrder.push(c));
+
+      const needsReorder = desiredOrder.some((el, idx) => bar.children[idx] !== el);
+      if (needsReorder) {
+        _storyReorderBusy = true;
+        desiredOrder.forEach(el => bar.appendChild(el));
+        setTimeout(() => { _storyReorderBusy = false; }, 20);
+      }
+    };
+
+    // Mark story as seen on open & immediately move it behind unseen stories with gray ring
+    const _prevOpenStorySeen = window.openStoryViewer;
+    window.openStoryViewer = (id) => {
+      markStorySeenLocal(id);
+      if (_prevOpenStorySeen) _prevOpenStorySeen(id);
+      setTimeout(() => applySeenStoryOrderAndStyle(), 60);
+    };
+
+    const _prevCloseStorySeen = window.closeStoryViewer;
+    window.closeStoryViewer = () => {
+      if (_prevCloseStorySeen) _prevCloseStorySeen();
+      setTimeout(() => applySeenStoryOrderAndStyle(), 30);
+    };
+
+    const _storyBarEl = document.getElementById("storyBar");
+    if (_storyBarEl) {
+      const _storyBarObs = new MutationObserver(() => {
+        if (!_storyReorderBusy) applySeenStoryOrderAndStyle();
+      });
+      _storyBarObs.observe(_storyBarEl, { childList: true });
+    }
+
+    // Sync POS Receipt Modal Title & Close Button cleanly with active EN / HI language
+    window.syncPosReceiptModalLang = () => {
+      const isHi = (typeof currentLang !== "undefined" && currentLang === "hi");
+      const titleEl = document.getElementById("posReceiptModalTitle")
+        || document.querySelector("#posReceiptModal strong");
+      const closeBtn = document.getElementById("posReceiptModalCloseBtn")
+        || document.querySelector("#posReceiptModal button[onclick*='posReceiptModal']");
+
+      if (titleEl) {
+        titleEl.innerText = isHi ? "🧾 POS रसीद (इनवॉइस)" : "🧾 POS Receipt (Invoice)";
+      }
+      if (closeBtn) {
+        closeBtn.innerText = isHi ? "✖ बंद करें" : "✖ Close";
+      }
+    };
+
+    const _posModalEl = document.getElementById("posReceiptModal");
+    if (_posModalEl) {
+      const _posModalObs = new MutationObserver(() => syncPosReceiptModalLang());
+      _posModalObs.observe(_posModalEl, { attributes: true, attributeFilter: ["style"] });
+    }
+
+    const _prevApplyLangPos = window.applyLang;
+    if (typeof _prevApplyLangPos === "function") {
+      window.applyLang = (...args) => {
+        const r = _prevApplyLangPos(...args);
+        syncPosReceiptModalLang();
+        return r;
+      };
+    }
+
+    document.addEventListener("click", (e) => {
+      if (e.target && e.target.closest && e.target.closest("button")) {
+        setTimeout(syncPosReceiptModalLang, 60);
+      }
+    }, { passive: true });
+
+    setTimeout(() => {
+      applySeenStoryOrderAndStyle();
+      syncPosReceiptModalLang();
+    }, 500);
+
     // Initialize everything cleanly
     applyLang();
     loadProfileUI();
@@ -15184,8 +15330,8 @@
   <div id="posReceiptModal" class="full-page-modal" style="z-index:9975;">
     <div style="max-width:420px;margin:auto;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <strong style="font-size:16px;">🧾 POS रसीद (Invoice)</strong>
-        <button type="button" onclick="document.getElementById('posReceiptModal').style.display='none';setBottomBarVisible(true);" style="width:auto;margin:0;padding:6px 12px;background:#334155;color:#fff;border-radius:8px;font-size:12px;">✖ बंद करें</button>
+        <strong id="posReceiptModalTitle" style="font-size:16px;">🧾 POS Receipt (Invoice)</strong>
+        <button type="button" id="posReceiptModalCloseBtn" onclick="document.getElementById('posReceiptModal').style.display='none';setBottomBarVisible(true);" style="width:auto;margin:0;padding:6px 12px;background:#334155;color:#fff;border-radius:8px;font-size:12px;">✖ Close</button>
       </div>
       <div id="posReceiptModalBody"></div>
     </div>
