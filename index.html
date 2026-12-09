@@ -2198,6 +2198,80 @@
       gap: 4px !important;
     }
 
+  
+    /* === CLEAN CHECKOUT, NO UPI REF & SIDE UNIT QTY BOX === */
+    #ssTxnRefInp {
+      display: none !important;
+    }
+    .ss-qty-unit-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .ss-qty-step-btn {
+      width: 28px !important;
+      height: 32px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border-radius: 7px !important;
+      font-size: 16px !important;
+      font-weight: 900 !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ss-qty-input-group {
+      display: inline-flex;
+      align-items: center;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      background: #ffffff;
+      overflow: hidden;
+      height: 32px;
+    }
+    body.dark-mode .ss-qty-input-group {
+      background: #0f172a !important;
+      border-color: #475569 !important;
+    }
+    .ss-qty-num-box {
+      width: 48px !important;
+      height: 30px !important;
+      margin: 0 !important;
+      padding: 0 4px !important;
+      border: none !important;
+      outline: none !important;
+      text-align: center;
+      font-size: 13px !important;
+      font-weight: 800;
+      background: transparent !important;
+      -moz-appearance: textfield;
+    }
+    .ss-qty-num-box::-webkit-outer-spin-button,
+    .ss-qty-num-box::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .ss-unit-side-select {
+      width: auto !important;
+      height: 30px !important;
+      margin: 0 !important;
+      padding: 0 5px !important;
+      border: none !important;
+      border-left: 1px solid #cbd5e1 !important;
+      border-radius: 0 !important;
+      background: #f1f5f9 !important;
+      color: #0f172a !important;
+      font-size: 11px !important;
+      font-weight: 800 !important;
+      cursor: pointer;
+    }
+    body.dark-mode .ss-unit-side-select {
+      background: #1e293b !important;
+      color: #f8fafc !important;
+      border-left-color: #475569 !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -10353,9 +10427,9 @@
       const cPhone = document.getElementById("ssCustPhoneInp");
       if (cPhone) cPhone.placeholder = T("Mobile Number", "मोबाइल नंबर");
       const cNote = document.getElementById("ssOrderNoteInp");
-      if (cNote) cNote.placeholder = T("Special note (e.g. less spicy, pack separately...)", "स्पेशल नोट (जैसे: कम तीखा, अलग पैक करें...)");
+      if (cNote) cNote.placeholder = "";
       const cRef = document.getElementById("ssTxnRefInp");
-      if (cRef) cRef.placeholder = T("UPI Ref / Last 4 digits (Optional)", "UPI Ref / आखिरी 4 अंक (वैकल्पिक)");
+      if (cRef) { cRef.value = ""; cRef.style.display = "none"; }
 
       if (typeof applyLang === "function") applyLang();
       if (typeof renderSwiftTopHeader === "function") renderSwiftTopHeader(typeof getActuallyVisibleTab === "function" ? getActuallyVisibleTab() : "home");
@@ -11766,8 +11840,10 @@
           const safeCust = (o.customerName || "Customer").replace(/'/g, "");
 
           const payBannerText = isCash
-            ? (o.paymentVerified ? T("💵 Cash Payment — Confirmed", "💵 कैश पेमेंट है — कन्फ़र्म") : T("💵 Cash Payment (Tap to switch Online)", "💵 कैश पेमेंट है (ऑनलाइन के लिए टच करें)"))
-            : (o.paymentVerified ? T("📲 Online Payment — Confirmed", "📲 ऑनलाइन पेमेंट है — कन्फ़र्म") : T("📲 Online Payment (Tap to switch Cash)", "📲 ऑनलाइन पेमेंट है (कैश के लिए टच करें)"));
+            ? T("💵 Cash Payment (Customer will pay Cash)", "💵 कैश पेमेंट (ग्राहक कैश देगा)")
+            : (isAccepted || o.paymentVerified
+                ? T("📲 Online Payment — Checked", "📲 ऑनलाइन पेमेंट — चेक किया गया")
+                : T("📲 Online Paid (Check UPI / Bank)", "📲 ऑनलाइन पेमेंट हो चुका है (अकाउंट चेक करें)"));
 
           const stText = isReady
             ? T("📦 READY", "📦 तैयार है")
@@ -14176,6 +14252,182 @@
       });
     }, 500);
 
+
+    // === CLEAN CHECKOUT, READ-ONLY MERCHANT PAY & SIDE UNIT QTY BOX ===
+
+    window.ssCartUnit = {};
+    window.ssCartRawVal = {};
+
+    // 1) Completely lock Merchant Payment Mode (Merchant can NEVER switch Customer's Cash/Online choice)
+    window.toggleOrderPaymentMode = () => {};
+    window.switchOrderPaymentMode = () => {};
+
+    function lockMerchantPaymentBannerDOM() {
+      const mv = document.getElementById("merchantView");
+      if (!mv) return;
+      mv.querySelectorAll('[onclick*="PaymentMode"], [onclick*="paymentMode"], [onclick*="toggleOrderPay"]').forEach(el => {
+        el.removeAttribute("onclick");
+        el.style.cursor = "default";
+      });
+    }
+
+    const _prevRenderMerchPayLock = window.renderMerchantDashboard;
+    window.renderMerchantDashboard = () => {
+      if (_prevRenderMerchPayLock) _prevRenderMerchPayLock();
+      lockMerchantPaymentBannerDOM();
+    };
+
+    // 2) Clean Checkout Inputs: Remove UPI Ref box & remove placeholder inside Special Note box
+    function cleanCheckoutFormDOM() {
+      const refInp = document.getElementById("ssTxnRefInp");
+      if (refInp) {
+        refInp.value = "";
+        refInp.style.display = "none";
+      }
+      const noteInp = document.getElementById("ssOrderNoteInp");
+      if (noteInp) {
+        noteInp.placeholder = "";
+      }
+      const qrBox = document.getElementById("ssQrPayBox");
+      if (qrBox) {
+        qrBox.querySelectorAll("label, div, span").forEach(el => {
+          if (el.children.length === 0 && /upi ref|last 4 digits/i.test(el.textContent || "")) {
+            el.style.display = "none";
+          }
+        });
+      }
+    }
+
+    const _prevProceedCleanUi = window.proceedToQrPayment;
+    window.proceedToQrPayment = () => {
+      if (_prevProceedCleanUi) _prevProceedCleanUi();
+      cleanCheckoutFormDOM();
+    };
+
+    // 3) Clean Buy Screen: Blank numeric input box (no text inside) + side Unit selector (kg / gm / pcs)
+    window.syncSsItemQtyFromInput = (idx) => {
+      const inp = document.getElementById("ssQtyInp_" + idx);
+      const unitSel = document.getElementById("ssUnitSel_" + idx);
+      const unit = unitSel ? unitSel.value : "kg";
+      window.ssCartUnit[idx] = unit;
+
+      const rawStr = inp ? inp.value.trim() : "";
+      const rawNum = parseFloat(rawStr);
+      if (!rawStr || isNaN(rawNum) || rawNum <= 0) {
+        window.ssCartRawVal[idx] = 0;
+        ssCartQty[idx] = 0;
+      } else {
+        window.ssCartRawVal[idx] = rawNum;
+        ssCartQty[idx] = (unit === "gm") ? (rawNum / 1000) : rawNum;
+      }
+      if (typeof updateSsTotal === "function") updateSsTotal();
+    };
+
+    window.stepSsUnitQty = (idx, dir) => {
+      const inp = document.getElementById("ssQtyInp_" + idx);
+      const unitSel = document.getElementById("ssUnitSel_" + idx);
+      const unit = unitSel ? unitSel.value : "kg";
+      const step = (unit === "gm") ? 250 : 1;
+      const cur = parseFloat(inp ? inp.value : "") || 0;
+      const next = Math.max(0, +(cur + dir * step).toFixed(2));
+      if (inp) inp.value = next > 0 ? String(next) : "";
+      syncSsItemQtyFromInput(idx);
+    };
+
+    const _prevOpenSsSideUnit = window.openCustomerSelfService;
+    window.openCustomerSelfService = (merchantId) => {
+      if (_prevOpenSsSideUnit) _prevOpenSsSideUnit(merchantId);
+      const modal = document.getElementById("selfServiceOrderModal");
+      if (!modal || modal.style.display === "none") return;
+
+      const m = activeSelfServiceMerchant || allMerchantsList.find(x => x.merchantId === merchantId);
+      if (!m) return;
+      window.ssCartUnit = {};
+      window.ssCartRawVal = {};
+
+      const items = (m.menuItems && m.menuItems.length > 0) ? m.menuItems : [{ name: "Special Combo", price: 50 }];
+      const listEl = document.getElementById("ssMenuItemsList");
+      if (!listEl) return;
+
+      listEl.innerHTML = items.map((it, i) => `
+        <div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+            ${it.photoUrl ? `<img src="${it.photoUrl}" style="width:44px;height:44px;border-radius:8px;object-fit:cover;flex-shrink:0;">` : ""}
+            <div style="min-width:0;">
+              <strong style="display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.name || "Item #" + (i + 1)}</strong>
+              <div style="font-size:13px;color:#16a34a;font-weight:bold;">₹${it.price}</div>
+            </div>
+          </div>
+          <div class="ss-qty-unit-wrap">
+            <button type="button" class="ss-qty-step-btn" onclick="stepSsUnitQty(${i}, -1)" style="background:#334155;color:#fff;">-</button>
+            <div class="ss-qty-input-group">
+              <input type="number" inputmode="decimal" min="0" step="any" id="ssQtyInp_${i}" class="ss-qty-num-box" value="" placeholder="" oninput="syncSsItemQtyFromInput(${i})">
+              <select id="ssUnitSel_${i}" class="ss-unit-side-select" onchange="syncSsItemQtyFromInput(${i})">
+                <option value="kg">kg</option>
+                <option value="gm">gm</option>
+                <option value="pcs">pcs</option>
+              </select>
+            </div>
+            <button type="button" class="ss-qty-step-btn" onclick="stepSsUnitQty(${i}, 1)" style="background:#2563eb;color:#fff;">+</button>
+          </div>
+        </div>
+      `).join("");
+
+      if (typeof updateSsTotal === "function") updateSsTotal();
+      cleanCheckoutFormDOM();
+    };
+
+    // Save exact kg / gm / pcs label & rounded total on confirmed order so Merchant sees exact weight
+    const _prevConfirmUnitOrder = window.confirmSelfServiceOrder;
+    window.confirmSelfServiceOrder = async () => {
+      const mSnap = activeSelfServiceMerchant;
+      const itemsSnap = (mSnap && mSnap.menuItems && mSnap.menuItems.length > 0)
+        ? mSnap.menuItems
+        : [{ name: "Special Combo", price: 50 }];
+      const rawSnap = { ...(window.ssCartRawVal || {}) };
+      const unitSnap = { ...(window.ssCartUnit || {}) };
+      const qtySnap = { ...(ssCartQty || {}) };
+
+      cleanCheckoutFormDOM();
+      if (_prevConfirmUnitOrder) await _prevConfirmUnitOrder();
+
+      if (lastCreatedOrderObj && lastCreatedOrderObj.id) {
+        const formattedItems = [];
+        let exactTotal = 0;
+        itemsSnap.forEach((it, idx) => {
+          const q = qtySnap[idx] || 0;
+          if (q <= 0) return;
+          const unit = unitSnap[idx] || "kg";
+          const rawVal = rawSnap[idx] || q;
+          const lineAmt = Math.round((parseFloat(it.price) || 0) * q);
+          exactTotal += lineAmt;
+          formattedItems.push({
+            name: `${it.name || "Item"} (${rawVal} ${unit})`,
+            qty: 1,
+            price: lineAmt
+          });
+        });
+
+        if (formattedItems.length > 0) {
+          lastCreatedOrderObj.items = formattedItems;
+          lastCreatedOrderObj.totalAmount = exactTotal;
+          lastCreatedOrderObj.txnRef = "";
+          try {
+            await updateDoc(doc(db, "self_service_orders", lastCreatedOrderObj.id), {
+              items: formattedItems,
+              totalAmount: exactTotal,
+              txnRef: ""
+            });
+          } catch (e) {}
+        }
+      }
+    };
+
+    setTimeout(() => {
+      cleanCheckoutFormDOM();
+      lockMerchantPaymentBannerDOM();
+    }, 600);
+
     // Initialize everything cleanly
     applyLang();
     loadProfileUI();
@@ -14522,7 +14774,7 @@
 
       <div style="text-align:left;font-size:11px;font-weight:bold;opacity:0.85;margin-bottom:3px;">📝 स्पेशल नोट (वैकल्पिक — बोलकर भी लिख सकते हैं)</div>
       <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
-        <input type="text" id="ssOrderNoteInp" placeholder="जैसे: कम तीखा, बिना प्याज, अलग पैक करें..." style="margin:0;flex:1;">
+        <input type="text" id="ssOrderNoteInp" placeholder="" style="margin:0;flex:1;">
         <button type="button" id="ssNoteMicBtn" class="mic-icon-btn" onclick="startSwiftVoiceInput('ssOrderNoteInp', null, 'ssNoteMicBtn')" title="बोलकर नोट लिखें">🎤</button>
       </div>
 
