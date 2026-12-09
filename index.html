@@ -2666,6 +2666,32 @@
       will-change: width;
     }
 
+  
+    /* === FIX DOUBLE VIDEO IN STORY VIEWER === */
+    #swiftStoryProgressTrack {
+      top: 8px !important;
+      left: 10px !important;
+      right: 10px !important;
+      height: 4px !important;
+      border-radius: 999px !important;
+      background: rgba(255, 255, 255, 0.28) !important;
+      z-index: 10999 !important;
+    }
+    #swiftStoryProgressFill {
+      border-radius: 999px !important;
+      background: #ffffff !important;
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.65);
+    }
+    #swiftStoryPlayerVid {
+      width: 100% !important;
+      max-width: 440px !important;
+      max-height: 76vh !important;
+      object-fit: contain !important;
+      border-radius: 12px !important;
+      background: #000000 !important;
+      margin: 0 auto !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -16122,6 +16148,109 @@
         }
         if (_origClose) _origClose();
       };
+    })();
+
+
+    // === FIX DOUBLE VIDEO IN STORY VIEWER (SINGLE CLEAN PLAYER) ===
+    (function enforceSingleCleanStoryViewer() {
+      function cleanStoryModalDuplicates(isVideoStory) {
+        const modal = document.getElementById("storyModal");
+        if (!modal) return;
+
+        const keepVid = document.getElementById("swiftStoryPlayerVid");
+        const keepImg = document.getElementById("stViewImg");
+        const keepCap = document.getElementById("stViewCap");
+        const keepTrack = document.getElementById("swiftStoryProgressTrack");
+        const nameEl = document.getElementById("stViewName");
+
+        // 1) Pause and hide any secondary <video> inside #storyModal
+        modal.querySelectorAll("video").forEach(v => {
+          if (v !== keepVid) {
+            try { v.pause(); v.src = ""; } catch (e) {}
+            v.style.display = "none";
+          }
+        });
+
+        // 2) Hide any legacy "Tap to Play" / duplicate video card inside #storyModal
+        const mediaParent = (keepImg && keepImg.parentElement) ? keepImg.parentElement : modal;
+        Array.from(mediaParent.children).forEach(ch => {
+          if (
+            ch === keepVid ||
+            ch === keepImg ||
+            ch === keepCap ||
+            ch === keepTrack ||
+            (nameEl && (ch === nameEl || ch.contains(nameEl))) ||
+            (keepVid && ch.contains(keepVid)) ||
+            (keepImg && ch.contains(keepImg)) ||
+            (keepTrack && ch.contains(keepTrack))
+          ) {
+            return;
+          }
+          if (ch.querySelector && ch.querySelector("[onclick*='closeStoryViewer']")) return;
+
+          const txt = (ch.textContent || "").trim();
+          if (
+            /tap to play|video story/i.test(txt) ||
+            (ch.querySelector && ch.querySelector("video, img, [onclick*='play']")) ||
+            /vid|video|player|story/i.test(ch.id || "")
+          ) {
+            ch.style.display = "none";
+          }
+        });
+
+        // Deep fallback scan for any nested "Tap to Play" overlay card
+        modal.querySelectorAll("div").forEach(d => {
+          if (d === modal || d === keepCap || d === keepTrack) return;
+          if (nameEl && (d === nameEl || d.contains(nameEl))) return;
+          if (keepVid && (d === keepVid || d.contains(keepVid))) return;
+          if (keepImg && (d === keepImg || d.contains(keepImg))) return;
+          if (d.querySelector && d.querySelector("[onclick*='closeStoryViewer']")) return;
+          if (/tap to play/i.test(d.textContent || "")) {
+            d.style.display = "none";
+          }
+        });
+
+        if (isVideoStory) {
+          if (keepImg) keepImg.style.display = "none";
+          if (keepVid) {
+            keepVid.style.display = "block";
+            keepVid.muted = false;
+            keepVid.play().catch(() => {
+              // Safe fallback if browser blocks unmuted autoplay on auto-next story
+              keepVid.muted = true;
+              keepVid.play().catch(() => {});
+            });
+          }
+        } else {
+          if (keepVid) {
+            try { keepVid.pause(); keepVid.src = ""; } catch (e) {}
+            keepVid.style.display = "none";
+          }
+          if (keepImg) keepImg.style.display = "block";
+        }
+      }
+
+      const _prevOpenSingle = window.openStoryViewer;
+      window.openStoryViewer = (id) => {
+        if (_prevOpenSingle) _prevOpenSingle(id);
+        const st = (typeof allStories !== "undefined" && Array.isArray(allStories))
+          ? allStories.find(x => x.id === id)
+          : null;
+        const isVid = !!(st && st.videoUrl);
+        cleanStoryModalDuplicates(isVid);
+        setTimeout(() => cleanStoryModalDuplicates(isVid), 40);
+      };
+
+      const modalEl = document.getElementById("storyModal");
+      if (modalEl) {
+        const obs = new MutationObserver(() => {
+          if (modalEl.style.display === "none") return;
+          const keepVid = document.getElementById("swiftStoryPlayerVid");
+          const isVid = !!(keepVid && keepVid.style.display !== "none" && keepVid.src);
+          cleanStoryModalDuplicates(isVid);
+        });
+        obs.observe(modalEl, { childList: true, subtree: true });
+      }
     })();
 
     // Initialize everything cleanly
