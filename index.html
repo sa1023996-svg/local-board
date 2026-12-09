@@ -2692,6 +2692,79 @@
       margin: 0 auto !important;
     }
 
+  
+    /* === ADMIN MERCHANT CATEGORY MANAGER & PREVIEW MODE === */
+    .adm-merch-banner {
+      background: linear-gradient(135deg, #1d4ed8, #0f172a);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+    }
+    .adm-cat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      margin-top: 8px;
+    }
+    .adm-cat-chip {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    body.dark-mode .adm-cat-chip {
+      background: #1e293b !important;
+      color: #f8fafc !important;
+      border-color: #475569 !important;
+    }
+    .adm-cat-chip.selected {
+      border-color: #2563eb !important;
+      background: #eff6ff !important;
+      color: #1d4ed8 !important;
+    }
+    body.dark-mode .adm-cat-chip.selected {
+      background: #1e3a8a !important;
+      color: #ffffff !important;
+    }
+    .adm-merch-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 11px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+    body.dark-mode .adm-merch-card {
+      background: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f8fafc !important;
+    }
+    .adm-merch-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .adm-merch-row select,
+    .adm-merch-card input {
+      margin: 0 !important;
+      padding: 7px 8px !important;
+      font-size: 12px !important;
+      border-radius: 8px !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -16252,6 +16325,318 @@
         obs.observe(modalEl, { childList: true, subtree: true });
       }
     })();
+
+
+    // === ADMIN MERCHANT CATEGORY MANAGER & NEW-MERCHANT PREVIEW MODE ===
+    const SWIFT_MERCHANT_CATEGORIES = [
+      { id: "Grocery", icon: "🥦", label: "Grocery" },
+      { id: "Fashion", icon: "👕", label: "Fashion" },
+      { id: "Mobiles", icon: "📱", label: "Mobiles" },
+      { id: "Food", icon: "🍔", label: "Food / Hotel" },
+      { id: "Medical", icon: "💊", label: "Medical" },
+      { id: "Electronics", icon: "🎧", label: "Electronics" },
+      { id: "Services", icon: "🛠️", label: "Services" },
+      { id: "Jobs", icon: "💼", label: "Jobs" }
+    ];
+
+    window.__adminPreviewNewMerchant = false;
+    window.__adminPreviewSelectedCat = "";
+
+    // Open New-Merchant Onboarding & Categories Inspector safely without wiping Admin's own shop
+    window.adminOpenMerchantOnboardingPreview = () => {
+      window.__adminPreviewNewMerchant = true;
+      window.__adminPreviewSelectedCat = (typeof shopProfile === "object" && shopProfile && shopProfile.category)
+        ? shopProfile.category
+        : "Grocery";
+
+      const adminModal = document.getElementById("swiftAdminModal");
+      if (adminModal) adminModal.style.display = "none";
+      if (typeof setBottomBarVisible === "function") setBottomBarVisible(true);
+
+      if (typeof switchToMainTab === "function") {
+        switchToMainTab("merchant", false);
+      } else {
+        const mv = document.getElementById("merchantView");
+        if (mv) mv.style.display = "block";
+      }
+      if (typeof renderMerchantDashboard === "function") renderMerchantDashboard();
+    };
+
+    window.adminExitMerchantOnboardingPreview = () => {
+      window.__adminPreviewNewMerchant = false;
+      if (typeof renderMerchantDashboard === "function") renderMerchantDashboard();
+    };
+
+    window.adminPickPreviewCategory = (catId) => {
+      window.__adminPreviewSelectedCat = catId;
+      document.querySelectorAll(".adm-cat-chip").forEach(el => {
+        el.classList.toggle("selected", el.getAttribute("data-cat") === catId);
+      });
+    };
+
+    window.adminApplyPreviewToOwnShop = async (bizMode, reachMode) => {
+      const cat = window.__adminPreviewSelectedCat || (shopProfile && shopProfile.category) || "Food";
+      const ok = confirm(`Apply "${cat}" (${reachMode === "all_india_wholesaler" ? "All-India Wholesaler" : bizMode}) to YOUR own shop? Existing items & orders will stay safe.`);
+      if (!ok) return;
+
+      if (typeof shopProfile === "object" && shopProfile) {
+        shopProfile.bizMode = bizMode;
+        shopProfile.reachMode = reachMode;
+        shopProfile.category = cat;
+        shopProfile.cat = cat;
+        shopProfile.rolePicked = true;
+        try {
+          localStorage.setItem("shopProfile", JSON.stringify(shopProfile));
+          localStorage.setItem("localShopProfile", JSON.stringify(shopProfile));
+        } catch (e) {}
+      }
+
+      try {
+        await setDoc(doc(db, "merchants", deviceId), {
+          merchantId: deviceId,
+          bizMode,
+          reachMode,
+          category: cat,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (e) {}
+
+      window.__adminPreviewNewMerchant = false;
+      if (typeof renderMerchantDashboard === "function") renderMerchantDashboard();
+      if (typeof renderCustomerShopsMarketplace === "function") renderCustomerShopsMarketplace();
+      alert(`✅ Updated! Category set to "${cat}".`);
+    };
+
+    // Wrap selectMerchantInitialRole so clicking cards during Admin Preview never overwrites shop accidentally
+    const _origSelectMerchantRole = window.selectMerchantInitialRole;
+    window.selectMerchantInitialRole = (bizMode, reachMode) => {
+      if (window.__adminPreviewNewMerchant) {
+        window.adminApplyPreviewToOwnShop(bizMode, reachMode);
+        return;
+      }
+      if (_origSelectMerchantRole) return _origSelectMerchantRole(bizMode, reachMode);
+    };
+
+    // Wrap renderMerchantDashboard to render full New-Merchant + 8-Categories Inspector when Admin Preview is ON
+    const _origRenderMerchantDashAdmin = window.renderMerchantDashboard;
+    window.renderMerchantDashboard = () => {
+      if (window.__adminPreviewNewMerchant) {
+        const mv = document.getElementById("merchantView");
+        if (!mv) return;
+        const curCat = window.__adminPreviewSelectedCat || (shopProfile && shopProfile.category) || "Grocery";
+
+        mv.innerHTML = `
+          <div class="adm-merch-banner">
+            <div style="font-size:12px;line-height:1.35;">
+              <strong>🧪 Admin Onboarding &amp; Category Inspector</strong><br>
+              <span style="opacity:0.9;">New merchants see this setup. Your own shop data is 100% safe.</span>
+            </div>
+            <button type="button" onclick="adminExitMerchantOnboardingPreview()" style="width:auto;margin:0;padding:7px 11px;background:#ef4444;color:#fff;border-radius:8px;font-size:11.5px;font-weight:800;flex-shrink:0;">✖ Exit</button>
+          </div>
+
+          <div class="box" style="margin-bottom:10px;">
+            <strong style="font-size:15px;">📂 All 8 Shop Categories (Tap to Test / Select)</strong>
+            <div style="font-size:11.5px;opacity:0.78;margin-top:2px;">Tap any category below, then tap a Business Type card to test or apply to your shop.</div>
+            <div class="adm-cat-grid">
+              ${SWIFT_MERCHANT_CATEGORIES.map(c => `
+                <div class="adm-cat-chip ${curCat === c.id ? "selected" : ""}" data-cat="${c.id}" onclick="adminPickPreviewCategory('${c.id}')">
+                  <span>${c.icon} ${c.label}</span>
+                  <span style="font-size:11px;opacity:0.75;">✓</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="box" style="text-align:center;margin-bottom:10px;">
+            <strong style="font-size:16px;">🏪 New Merchant Business Types (3 Modes)</strong>
+            <div style="font-size:11.5px;opacity:0.8;margin-top:3px;">Hidden automatically for regular merchants after first setup</div>
+          </div>
+
+          <div class="role-pick-card" onclick="selectMerchantInitialRole('hotel_selfservice', 'local_3km')">
+            <div style="font-size:34px;">🍽️</div>
+            <div>
+              <strong style="font-size:15px;">Hotel / Fast-Food / Tea Stall</strong>
+              <div style="font-size:12px;opacity:0.8;">Self-Service QR Payment + Big Order Number + Secret Pickup PIN + Phone Ring</div>
+            </div>
+          </div>
+          <div class="role-pick-card" onclick="selectMerchantInitialRole('shopping_grocery', 'local_3km')">
+            <div style="font-size:34px;">🏪</div>
+            <div>
+              <strong style="font-size:15px;">Local Retail Shop (3 KM)</strong>
+              <div style="font-size:12px;opacity:0.8;">Grocery, Fashion, Mobiles, Medical — Photo &amp; Price Cards</div>
+            </div>
+          </div>
+          <div class="role-pick-card" onclick="selectMerchantInitialRole('shopping_grocery', 'all_india_wholesaler')">
+            <div style="font-size:34px;">🏭</div>
+            <div>
+              <strong style="font-size:15px;">Wholesaler / Factory (All-India)</strong>
+              <div style="font-size:12px;opacity:0.8;">Show bulk items across all of India to shopkeepers &amp; buyers</div>
+            </div>
+          </div>
+
+          <button type="button" onclick="openSwiftAdminPanel()" style="margin-top:8px;background:#334155;color:#fff;padding:10px;border-radius:10px;font-weight:800;">🛡️ Back to Admin Panel</button>
+        `;
+        return;
+      }
+
+      if (_origRenderMerchantDashAdmin) return _origRenderMerchantDashAdmin();
+    };
+
+    // Save edited merchant name, category & business mode directly from Admin Panel
+    window.adminSaveMerchantChanges = async (merchantId) => {
+      const nameInp = document.getElementById(`admMName_${merchantId}`);
+      const catSel = document.getElementById(`admMCat_${merchantId}`);
+      const modeSel = document.getElementById(`admMMode_${merchantId}`);
+      if (!catSel || !modeSel) return;
+
+      const newName = (nameInp ? nameInp.value : "").trim() || "Local Shop";
+      const newCat = catSel.value || "Grocery";
+      const modeVal = modeSel.value || "shopping_grocery|local_3km";
+      const parts = modeVal.split("|");
+      const newBizMode = parts[0] || "shopping_grocery";
+      const newReachMode = parts[1] || "local_3km";
+
+      try {
+        await setDoc(doc(db, "merchants", merchantId), {
+          name: newName,
+          category: newCat,
+          bizMode: newBizMode,
+          reachMode: newReachMode,
+          updatedAt: Date.now()
+        }, { merge: true });
+
+        // If Admin edited their own shop, sync localStorage & shopProfile immediately
+        if (merchantId === deviceId && typeof shopProfile === "object" && shopProfile) {
+          shopProfile.name = newName;
+          shopProfile.category = newCat;
+          shopProfile.cat = newCat;
+          shopProfile.bizMode = newBizMode;
+          shopProfile.reachMode = newReachMode;
+          try {
+            localStorage.setItem("shopProfile", JSON.stringify(shopProfile));
+            localStorage.setItem("localShopProfile", JSON.stringify(shopProfile));
+          } catch (e) {}
+          if (typeof renderMerchantDashboard === "function") renderMerchantDashboard();
+        }
+
+        if (typeof renderCustomerShopsMarketplace === "function") renderCustomerShopsMarketplace();
+        if (typeof swiftToast === "function") swiftToast(`✅ Saved: ${newName} (${newCat})`);
+        else alert(`✅ Saved: ${newName} (${newCat})`);
+      } catch (e) {
+        alert("⚠️ Could not save merchant changes. Check internet connection.");
+      }
+    };
+
+    // Suspend / Restore any faulty merchant shop directly from Admin Panel
+    window.adminToggleMerchantSuspend = async (merchantId, suspendFlag) => {
+      try {
+        await setDoc(doc(db, "merchants", merchantId), {
+          adminSuspended: !!suspendFlag,
+          isShopOpen: suspendFlag ? false : true,
+          updatedAt: Date.now()
+        }, { merge: true });
+        if (typeof renderAdminMerchantManager === "function") {
+          setTimeout(renderAdminMerchantManager, 250);
+        }
+        if (typeof swiftToast === "function") {
+          swiftToast(suspendFlag ? "🚫 Shop suspended" : "✅ Shop restored active");
+        }
+      } catch (e) {}
+    };
+
+    window.renderAdminMerchantManager = () => {
+      const modal = document.getElementById("swiftAdminModal");
+      if (!modal) return;
+
+      // Ensure close button exists at top of Admin Panel
+      if (!document.getElementById("adminTopCloseBtn")) {
+        const topRow = modal.querySelector("div");
+        if (topRow) {
+          topRow.style.display = "flex";
+          topRow.style.justifyContent = "space-between";
+          topRow.style.alignItems = "center";
+          const btn = document.createElement("button");
+          btn.id = "adminTopCloseBtn";
+          btn.type = "button";
+          btn.innerText = "✖ Close";
+          btn.style.cssText = "width:auto;margin:0;padding:6px 11px;background:#334155;color:#fff;border-radius:8px;font-size:12px;font-weight:800;";
+          btn.onclick = () => {
+            modal.style.display = "none";
+            if (typeof setBottomBarVisible === "function") setBottomBarVisible(true);
+          };
+          topRow.appendChild(btn);
+        }
+      }
+
+      // Inject dedicated Merchant & Category Control block right after #adminStatsGrid
+      let slot = document.getElementById("adminMerchantCategoryMgr");
+      if (!slot) {
+        slot = document.createElement("div");
+        slot.id = "adminMerchantCategoryMgr";
+        slot.style.marginBottom = "14px";
+        const statsGrid = document.getElementById("adminStatsGrid");
+        if (statsGrid && statsGrid.parentNode) {
+          statsGrid.parentNode.insertBefore(slot, statsGrid.nextSibling);
+        } else {
+          modal.appendChild(slot);
+        }
+      }
+
+      const list = (typeof allMerchantsList !== "undefined" && Array.isArray(allMerchantsList)) ? allMerchantsList : [];
+
+      const cardsHtml = list.length === 0
+        ? `<div class="box" style="font-size:12px;">No registered shops found yet.</div>`
+        : list.map(m => {
+            const mid = (m.merchantId || m.id || "").replace(/'/g, "");
+            const mName = (m.name || "Local Shop").replace(/"/g, "&quot;");
+            const mCat = m.category || "Grocery";
+            const mModeKey = `${m.bizMode || "shopping_grocery"}|${m.reachMode || "local_3km"}`;
+            const isSusp = !!m.adminSuspended;
+            const isMine = (mid === deviceId);
+
+            return `
+              <div class="adm-merch-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+                  <span style="font-size:11px;font-weight:800;opacity:0.8;">
+                    ${isMine ? "⭐ My Shop" : "🏪 Shop"} • ${isSusp ? "🚫 Suspended" : "✅ Active"}
+                  </span>
+                  <button type="button" onclick="adminToggleMerchantSuspend('${mid}', ${!isSusp})" style="width:auto;margin:0;padding:4px 8px;background:${isSusp ? "#16a34a" : "#ef4444"};color:#fff;border-radius:6px;font-size:11px;font-weight:800;">
+                    ${isSusp ? "Restore" : "Suspend"}
+                  </button>
+                </div>
+                <input type="text" id="admMName_${mid}" value="${mName}" placeholder="Shop Name">
+                <div class="adm-merch-row">
+                  <select id="admMCat_${mid}">
+                    ${SWIFT_MERCHANT_CATEGORIES.map(c => `<option value="${c.id}" ${mCat === c.id ? "selected" : ""}>${c.icon} ${c.label}</option>`).join("")}
+                  </select>
+                  <select id="admMMode_${mid}">
+                    <option value="hotel_selfservice|local_3km" ${mModeKey === "hotel_selfservice|local_3km" ? "selected" : ""}>🍽️ Hotel / Self-Service</option>
+                    <option value="shopping_grocery|local_3km" ${mModeKey === "shopping_grocery|local_3km" ? "selected" : ""}>🏪 Local Retail (3 KM)</option>
+                    <option value="shopping_grocery|all_india_wholesaler" ${mModeKey === "shopping_grocery|all_india_wholesaler" ? "selected" : ""}>🏭 All-India Wholesaler</option>
+                  </select>
+                </div>
+                <button type="button" onclick="adminSaveMerchantChanges('${mid}')" style="margin:7px 0 0 0;padding:7px;background:#2563eb;color:#fff;border-radius:8px;font-size:12px;font-weight:800;">💾 Save Category &amp; Settings</button>
+              </div>
+            `;
+          }).join("");
+
+      slot.innerHTML = `
+        <div class="box" style="background:linear-gradient(135deg,#1e3a8a,#1d4ed8);color:#fff;margin-bottom:10px;">
+          <div style="font-weight:800;font-size:13.5px;margin-bottom:4px;">🧪 New Merchant Setup &amp; Categories Check</div>
+          <div style="font-size:11.5px;opacity:0.9;margin-bottom:8px;">Inspect all 8 categories &amp; onboarding cards safely without losing your own shop.</div>
+          <button type="button" onclick="adminOpenMerchantOnboardingPreview()" style="margin:0;padding:9px;background:#ffffff;color:#1e3a8a;border-radius:8px;font-weight:900;font-size:12.5px;">🔍 Open New Merchant Categories Screen</button>
+        </div>
+        <div style="font-weight:800;margin:8px 0 6px 0;font-size:14px;">🏪 All Merchants &amp; Category Control (${list.length})</div>
+        ${cardsHtml}
+      `;
+    };
+
+    // Hook into openSwiftAdminPanel so Merchant & Category Manager always renders automatically
+    const _origOpenAdminPanelMgr = window.openSwiftAdminPanel;
+    window.openSwiftAdminPanel = (...args) => {
+      if (_origOpenAdminPanelMgr) _origOpenAdminPanelMgr(...args);
+      renderAdminMerchantManager();
+    };
 
     // Initialize everything cleanly
     applyLang();
