@@ -2819,6 +2819,215 @@
       background: #1e3a8a !important;
     }
 
+  
+    /* === CART + UPI QR CHECKOUT + COLLAPSIBLE QR&STAFF + LOGOUT === */
+    .sc-card-cart-row {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sc-add-btn {
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 6px 8px !important;
+      border-radius: 8px !important;
+      background: #2563eb !important;
+      color: #ffffff !important;
+      font-size: 12px !important;
+      font-weight: 800 !important;
+      border: none !important;
+      cursor: pointer;
+    }
+    .sc-add-btn.closed-btn {
+      background: #94a3b8 !important;
+      cursor: not-allowed;
+    }
+    .sc-inline-qty {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+      background: #eff6ff;
+      border: 1.5px solid #2563eb;
+      border-radius: 8px;
+      padding: 2px;
+    }
+    body.dark-mode .sc-inline-qty {
+      background: #1e293b !important;
+      border-color: #3b82f6 !important;
+    }
+    .sc-inline-qty button {
+      width: 26px !important;
+      height: 26px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border-radius: 6px !important;
+      background: #2563eb !important;
+      color: #ffffff !important;
+      font-size: 15px !important;
+      font-weight: 900 !important;
+      border: none !important;
+      flex-shrink: 0;
+    }
+    .sc-inline-qty span {
+      font-size: 12px;
+      font-weight: 900;
+      text-align: center;
+      flex: 1;
+      color: #1e3a8a;
+    }
+    body.dark-mode .sc-inline-qty span {
+      color: #f8fafc !important;
+    }
+    .sc-unit-mini {
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 3px 5px !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      border-radius: 6px !important;
+      border: 1px solid #cbd5e1 !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+    }
+    body.dark-mode .sc-unit-mini {
+      background: #0f172a !important;
+      color: #f8fafc !important;
+      border-color: #475569 !important;
+    }
+    .sc-shop-link-chip {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 11px;
+      color: #2563eb;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    body.dark-mode .sc-shop-link-chip {
+      color: #60a5fa !important;
+    }
+
+    /* Sticky Bottom "Buy Continue" Cart Bar */
+    #swiftCartStickyBar {
+      display: none;
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: 66px;
+      z-index: 10940;
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: #ffffff;
+      border-radius: 13px;
+      padding: 10px 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-sizing: border-box;
+    }
+    body.hide-bottom-nav #swiftCartStickyBar {
+      bottom: 12px;
+    }
+    #swiftCartStickyBar .sc-bar-btn {
+      width: auto !important;
+      margin: 0 !important;
+      padding: 8px 14px !important;
+      border-radius: 9px !important;
+      background: #ffffff !important;
+      color: #15803d !important;
+      font-size: 13px !important;
+      font-weight: 900 !important;
+      border: none !important;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Dedicated Cart & UPI QR Checkout Modal + Collapsible QR & Staff Modal */
+    #swiftCartCheckoutModal,
+    #swiftMerchantQrStaffModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10988;
+      background: rgba(15, 23, 42, 0.78);
+      overflow-y: auto;
+      padding: 12px;
+      box-sizing: border-box;
+    }
+    .sc-modal-sheet {
+      max-width: 460px;
+      margin: 12px auto 36px auto;
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
+      box-sizing: border-box;
+    }
+    body.dark-mode .sc-modal-sheet {
+      background: #0f172a !important;
+      color: #f8fafc !important;
+      border: 1px solid #334155;
+    }
+    .sc-cart-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 11px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
+    }
+    body.dark-mode .sc-cart-item-row {
+      background: #1e293b !important;
+      border-color: #334155 !important;
+    }
+    .sc-qr-pay-card {
+      background: #ffffff;
+      border: 2px solid #2563eb;
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      margin: 12px 0;
+    }
+    body.dark-mode .sc-qr-pay-card {
+      background: #1e293b !important;
+      border-color: #3b82f6 !important;
+    }
+    .sc-qr-pay-card img {
+      max-width: 240px;
+      width: 100%;
+      max-height: 280px;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      padding: 6px;
+      cursor: pointer;
+    }
+    #swiftQrZoomOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10998;
+      background: rgba(0, 0, 0, 0.92);
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 16px;
+    }
+    #swiftQrZoomOverlay img {
+      max-width: 96vw;
+      max-height: 82vh;
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 12px;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -6007,7 +6216,7 @@
 
     function switchToMainTab(tab, pushHistory = true) {
       tab = (tab || "home").toLowerCase();
-      if (!["home", "shops", "buysell", "friends", "profile"].includes(tab)) tab = "home";
+      if (!["home", "shops", "buysell", "friends", "merchant", "profile"].includes(tab)) tab = "home";
 
       const prevTab = currentMainTab;
       currentMainTab = tab;
@@ -16953,6 +17162,892 @@
 
       return false;
     };
+
+
+    // === CART + UPI QR CHECKOUT + COLLAPSIBLE QR&STAFF + LOGOUT + BACK SYNC ===
+    const SWIFT_CART_UNITS = [
+      { id: "pcs", label: "pcs", mult: 1 },
+      { id: "kg", label: "kg", mult: 1 },
+      { id: "500g", label: "500g (½ kg)", mult: 0.5 },
+      { id: "250g", label: "250g (¼ kg)", mult: 0.25 },
+      { id: "L", label: "L", mult: 1 },
+      { id: "pkt", label: "pkt", mult: 1 }
+    ];
+
+    window.swiftCartState = {
+      merchantId: "",
+      merchantName: "",
+      items: [] // { key, itemIdx, name, price, photoUrl, qty, unit }
+    };
+
+    function scEsc(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function scUnitMult(unitId) {
+      const u = SWIFT_CART_UNITS.find(x => x.id === unitId);
+      return u ? u.mult : 1;
+    }
+
+    function scUnitLabel(unitId) {
+      const u = SWIFT_CART_UNITS.find(x => x.id === unitId);
+      return u ? u.label : "pcs";
+    }
+
+    function scLineTotal(ci) {
+      return Math.max(1, Math.round((Number(ci.price) || 0) * (Number(ci.qty) || 1) * scUnitMult(ci.unit)));
+    }
+
+    function scCartTotals() {
+      const items = window.swiftCartState.items || [];
+      let count = 0;
+      let total = 0;
+      items.forEach(ci => {
+        count += Number(ci.qty) || 1;
+        total += scLineTotal(ci);
+      });
+      return { count, total, uniqueCount: items.length };
+    }
+
+    function scGetMerchantById(mid) {
+      const list = (typeof allMerchantsList !== "undefined" && Array.isArray(allMerchantsList)) ? allMerchantsList : [];
+      const found = list.find(x => x.merchantId === mid || x.id === mid);
+      if (found) return found;
+      if (mid === deviceId && typeof shopProfile === "object" && shopProfile) {
+        return Object.assign({ merchantId: deviceId }, shopProfile);
+      }
+      return null;
+    }
+
+    function scResolveMerchantQrUrl(m) {
+      if (!m) return "";
+      let qr = m.qrCodeUrl || m.upiQrUrl || m.bankQrUrl || "";
+      if (!qr && m.merchantId === deviceId && typeof shopProfile === "object" && shopProfile) {
+        qr = shopProfile.qrCodeUrl || shopProfile.upiQrUrl || "";
+      }
+      return qr;
+    }
+
+    function scEnsureCartDOM() {
+      if (!document.getElementById("swiftCartStickyBar")) {
+        const bar = document.createElement("div");
+        bar.id = "swiftCartStickyBar";
+        bar.innerHTML = `
+          <div style="min-width:0;">
+            <div id="scBarSummary" style="font-size:13.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🛒 0 Items • ₹0</div>
+            <div id="scBarShopName" style="font-size:11px;opacity:0.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+          </div>
+          <button type="button" class="sc-bar-btn" onclick="openSwiftCartCheckout()">Buy Continue →</button>
+        `;
+        document.body.appendChild(bar);
+      }
+      if (!document.getElementById("swiftCartCheckoutModal")) {
+        const m = document.createElement("div");
+        m.id = "swiftCartCheckoutModal";
+        document.body.appendChild(m);
+      }
+      if (!document.getElementById("swiftMerchantQrStaffModal")) {
+        const qm = document.createElement("div");
+        qm.id = "swiftMerchantQrStaffModal";
+        document.body.appendChild(qm);
+      }
+      if (!document.getElementById("swiftQrZoomOverlay")) {
+        const zo = document.createElement("div");
+        zo.id = "swiftQrZoomOverlay";
+        zo.onclick = () => { zo.style.display = "none"; };
+        zo.innerHTML = `
+          <img id="swiftQrZoomImg" src="">
+          <div style="color:#fff;margin-top:10px;font-size:13px;font-weight:700;">Tap anywhere to close</div>
+        `;
+        document.body.appendChild(zo);
+      }
+    }
+
+    window.openSwiftQrZoom = (url) => {
+      scEnsureCartDOM();
+      const zo = document.getElementById("swiftQrZoomOverlay");
+      const img = document.getElementById("swiftQrZoomImg");
+      if (zo && img && url) {
+        img.src = url;
+        zo.style.display = "flex";
+      }
+    };
+
+    window.updateSwiftCartStickyBar = () => {
+      scEnsureCartDOM();
+      const bar = document.getElementById("swiftCartStickyBar");
+      if (!bar) return;
+      const { count, total, uniqueCount } = scCartTotals();
+      const sv = document.getElementById("shopsView");
+      const sfModal = document.getElementById("shopStorefrontModal");
+      const ckModal = document.getElementById("swiftCartCheckoutModal");
+      const onShopContext = (
+        (sv && sv.style.display !== "none") ||
+        (sfModal && sfModal.style.display && sfModal.style.display !== "none")
+      );
+      const ckOpen = ckModal && ckModal.style.display && ckModal.style.display !== "none";
+
+      if (uniqueCount > 0 && onShopContext && !ckOpen) {
+        document.getElementById("scBarSummary").innerText = `🛒 ${count} Item${count > 1 ? "s" : ""} • ₹${total}`;
+        document.getElementById("scBarShopName").innerText = `🏪 ${window.swiftCartState.merchantName || "Shop"}`;
+        bar.style.display = "flex";
+      } else {
+        bar.style.display = "none";
+      }
+    };
+
+    window.scRefreshActiveShopViews = () => {
+      const sv = document.getElementById("shopsView");
+      if (sv && sv.style.display !== "none" && typeof window.renderCustomerShopsMarketplace === "function") {
+        window.renderCustomerShopsMarketplace();
+      }
+      const sfModal = document.getElementById("shopStorefrontModal");
+      if (sfModal && sfModal.style.display && sfModal.style.display !== "none" && window.__activeStorefrontMerchantId) {
+        window.openShopStorefront(window.__activeStorefrontMerchantId, true);
+      }
+      const ckModal = document.getElementById("swiftCartCheckoutModal");
+      if (ckModal && ckModal.style.display && ckModal.style.display !== "none") {
+        window.renderSwiftCartCheckoutModal();
+      }
+      window.updateSwiftCartStickyBar();
+    };
+
+    window.scAddToCart = (merchantId, itemIdx) => {
+      const m = scGetMerchantById(merchantId);
+      if (!m) return;
+      if (m.isShopOpen === false || m.adminSuspended === true) {
+        if (typeof swiftToast === "function") swiftToast("🚫 This shop is currently closed.");
+        else alert("This shop is currently closed.");
+        return;
+      }
+      const items = m.menuItems || [];
+      const it = items[itemIdx];
+      if (!it) return;
+
+      // Single-shop cart rule so Bank UPI QR payment always matches the right shop
+      if (window.swiftCartState.merchantId && window.swiftCartState.merchantId !== merchantId && window.swiftCartState.items.length > 0) {
+        const ok = confirm(`Your cart has items from "${window.swiftCartState.merchantName}". Clear cart and add from "${m.name || "Shop"}"?`);
+        if (!ok) return;
+        window.swiftCartState.items = [];
+      }
+
+      window.swiftCartState.merchantId = merchantId;
+      window.swiftCartState.merchantName = m.name || "Local Shop";
+
+      const key = `${merchantId}__${itemIdx}`;
+      const existing = window.swiftCartState.items.find(x => x.key === key);
+      if (existing) {
+        existing.qty = (Number(existing.qty) || 1) + 1;
+      } else {
+        window.swiftCartState.items.push({
+          key,
+          itemIdx,
+          name: it.name || `Item #${itemIdx + 1}`,
+          price: Number(it.price) || 0,
+          photoUrl: it.photoUrl || "",
+          qty: 1,
+          unit: (m.category === "Grocery" || it.category === "Grocery") ? "kg" : "pcs"
+        });
+      }
+
+      if (typeof swiftToast === "function") swiftToast(`🛒 Added ${it.name || "Item"} to cart`);
+      window.scRefreshActiveShopViews();
+    };
+
+    window.scUpdateCartQty = (key, delta) => {
+      const idx = window.swiftCartState.items.findIndex(x => x.key === key);
+      if (idx === -1) return;
+      const next = (Number(window.swiftCartState.items[idx].qty) || 1) + delta;
+      if (next <= 0) {
+        window.swiftCartState.items.splice(idx, 1);
+        if (window.swiftCartState.items.length === 0) {
+          window.swiftCartState.merchantId = "";
+          window.swiftCartState.merchantName = "";
+        }
+      } else {
+        window.swiftCartState.items[idx].qty = next;
+      }
+      window.scRefreshActiveShopViews();
+    };
+
+    window.scUpdateCartUnit = (key, newUnit) => {
+      const ci = window.swiftCartState.items.find(x => x.key === key);
+      if (!ci) return;
+      ci.unit = newUnit;
+      window.scRefreshActiveShopViews();
+    };
+
+    window.scClearCart = () => {
+      window.swiftCartState = { merchantId: "", merchantName: "", items: [] };
+      window.scRefreshActiveShopViews();
+    };
+
+    function scRenderItemCartControlHtml(merchantId, itemIdx, isClosed) {
+      const key = `${merchantId}__${itemIdx}`;
+      const ci = window.swiftCartState.items.find(x => x.key === key);
+      if (!ci) {
+        if (isClosed) {
+          return `<div class="sc-card-cart-row"><button type="button" class="sc-add-btn closed-btn" onclick="event.stopPropagation();scAddToCart('${scEsc(merchantId)}',${itemIdx})">Closed</button></div>`;
+        }
+        return `<div class="sc-card-cart-row"><button type="button" class="sc-add-btn" onclick="event.stopPropagation();scAddToCart('${scEsc(merchantId)}',${itemIdx})">➕ Add to Cart</button></div>`;
+      }
+      return `
+        <div class="sc-card-cart-row" onclick="event.stopPropagation()">
+          <div class="sc-inline-qty">
+            <button type="button" onclick="scUpdateCartQty('${scEsc(key)}', -1)">−</button>
+            <span>${ci.qty}</span>
+            <button type="button" onclick="scUpdateCartQty('${scEsc(key)}', 1)">+</button>
+          </div>
+          <select class="sc-unit-mini" onchange="scUpdateCartUnit('${scEsc(key)}', this.value)">
+            ${SWIFT_CART_UNITS.map(u => `<option value="${u.id}" ${ci.unit === u.id ? "selected" : ""}>${u.label}</option>`).join("")}
+          </select>
+        </div>
+      `;
+    }
+
+    // 1) OVERRIDE Customer Shops Marketplace: One-Tap Add to Cart directly on each card (NO 2nd full-item list!)
+    window.renderCustomerShopsMarketplace = () => {
+      const sv = document.getElementById("shopsView");
+      if (!sv) return;
+
+      sv.querySelectorAll("button").forEach(b => {
+        const t = (b.innerText || "").trim();
+        if (t.includes("My Shop") || t.includes("Post Offer")) b.style.display = "none";
+      });
+
+      const feedBox = document.getElementById("shopsFeed");
+      if (!feedBox) return;
+
+      const list = (typeof allMerchantsList !== "undefined" && Array.isArray(allMerchantsList)) ? allMerchantsList : [];
+      const mixedCards = [];
+
+      list.forEach(m => {
+        const isWholesale = m.reachMode === "all_india_wholesaler";
+        if (isWholesale && m.wholesalerBlocked === true) return;
+        const inRange = isWholesale || !myLat || !m.lat || (typeof getDistanceKM === "function" ? getDistanceKM(myLat, myLng, m.lat, m.lng) <= 3 : true);
+        if (!inRange) return;
+
+        (m.menuItems || []).forEach((it, idx) => {
+          const itemCat = it.category || m.category || "Food";
+          if (typeof selectedShopCategory !== "undefined" && selectedShopCategory !== "All" && itemCat !== selectedShopCategory) return;
+          mixedCards.push({ merchant: m, item: it, itemIdx: idx, isWholesale });
+        });
+      });
+
+      const legacyBiz = (typeof allPosts !== "undefined" && Array.isArray(allPosts) ? allPosts : []).filter(p => {
+        if (p.type !== "Business") return false;
+        if (myLat && p.lat && typeof getDistanceKM === "function" && getDistanceKM(myLat, myLng, p.lat, p.lng) > 3) return false;
+        if (typeof selectedShopCategory !== "undefined" && selectedShopCategory !== "All" && (p.category || "Food") !== selectedShopCategory) return false;
+        return true;
+      });
+
+      let html = `<div id="customerOrdersBanner"></div>`;
+      if (mixedCards.length === 0 && legacyBiz.length === 0) {
+        html += `<div class="box" style="text-align:center;margin-top:10px;">No items in <strong>${typeof selectedShopCategory !== "undefined" ? selectedShopCategory : "All"}</strong> within 3 KM yet.</div>`;
+      } else {
+        html += `<div class="noon-square-grid" style="padding-bottom:78px;">`;
+        mixedCards.forEach(entry => {
+          const m = entry.merchant;
+          const it = entry.item;
+          const isClosed = (m.isShopOpen === false || m.adminSuspended === true);
+          const imgHtml = it.photoUrl ? `<img src="${it.photoUrl}" loading="lazy">` : `<span style="font-size:42px;">🛍️</span>`;
+          html += `
+            <div class="noon-sq-card" onclick="scAddToCart('${scEsc(m.merchantId)}', ${entry.itemIdx})">
+              <div class="noon-sq-img-box">
+                ${imgHtml}
+                ${isClosed ? `<span style="position:absolute;top:6px;left:6px;background:#ef4444;color:#fff;font-size:10px;font-weight:900;padding:2px 8px;border-radius:999px;">Closed</span>` : ""}
+                ${!isClosed && entry.isWholesale ? `<span class="wholesale-badge" style="position:absolute;top:6px;left:6px;">ALL-INDIA</span>` : ""}
+              </div>
+              <div class="noon-sq-info">
+                <div class="noon-sq-price">₹${it.price}</div>
+                ${it.name ? `<div class="noon-sq-name">${scEsc(it.name)}</div>` : ""}
+                <div class="sc-shop-link-chip" onclick="event.stopPropagation();openShopStorefront('${scEsc(m.merchantId)}')">🏪 ${scEsc(m.name || "Shop")}</div>
+                ${scRenderItemCartControlHtml(m.merchantId, entry.itemIdx, isClosed)}
+              </div>
+            </div>
+          `;
+        });
+        legacyBiz.forEach(p => {
+          const imgHtml = p.imageUrl ? `<img src="${p.imageUrl}" loading="lazy">` : `<span style="font-size:42px;">🏪</span>`;
+          html += `
+            <div class="noon-sq-card">
+              <div class="noon-sq-img-box">${imgHtml}</div>
+              <div class="noon-sq-info">
+                <div class="noon-sq-name">${scEsc(p.text || "Local Offer")}</div>
+                <div class="noon-sq-shop">🏪 ${scEsc(p.name || "Shop")}</div>
+              </div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+      }
+
+      feedBox.innerHTML = html;
+      if (typeof renderCustomerActiveInvoices === "function") renderCustomerActiveInvoices();
+      window.updateSwiftCartStickyBar();
+    };
+    try { renderCustomerShopsMarketplace = window.renderCustomerShopsMarketplace; } catch (e) {}
+
+    // 2) OVERRIDE Shop Storefront: Search bar + One-Tap Add to Cart (NO opening another all-items modal!)
+    window.__activeStorefrontMerchantId = "";
+    window.__storefrontSearchQuery = "";
+
+    window.filterStorefrontItems = (val) => {
+      window.__storefrontSearchQuery = (val || "").trim().toLowerCase();
+      if (window.__activeStorefrontMerchantId) {
+        window.openShopStorefront(window.__activeStorefrontMerchantId, true);
+      }
+    };
+
+    window.openShopStorefront = (merchantId, keepSearch = false) => {
+      const m = scGetMerchantById(merchantId);
+      if (!m) return;
+      window.__activeStorefrontMerchantId = merchantId;
+      if (!keepSearch) window.__storefrontSearchQuery = "";
+
+      const modal = document.getElementById("shopStorefrontModal");
+      const body = document.getElementById("shopStorefrontBody");
+      if (!modal || !body) return;
+
+      const safeName = (m.name || "Shop").replace(/'/g, "");
+      const isClosed = (m.isShopOpen === false || m.adminSuspended === true);
+      const shopAv = m.photoUrl
+        ? `<img src="${m.photoUrl}" style="width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #2563eb;">`
+        : `<div style="width:68px;height:68px;border-radius:50%;background:#2563eb;color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;margin:auto;">🏪</div>`;
+
+      const allItems = m.menuItems || [];
+      const q = window.__storefrontSearchQuery || "";
+      const filtered = allItems
+        .map((it, idx) => ({ it, idx }))
+        .filter(x => !q || (x.it.name || "").toLowerCase().includes(q) || String(x.it.price || "").includes(q));
+
+      body.innerHTML = `
+        <div class="box" style="text-align:center;">
+          ${shopAv}
+          <h2 style="margin:6px 0 2px 0;font-size:20px;">${scEsc(m.name || "Shop")}</h2>
+          ${isClosed ? `<div style="font-size:12px;color:#ef4444;font-weight:800;">🔴 Shop Currently Closed</div>` : ""}
+          ${m.deliveryAvailable ? `<div style="font-size:11.5px;color:#16a34a;font-weight:bold;margin-top:2px;">🚚 Delivery Available</div>` : ""}
+          <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;">
+            <button type="button" onclick="document.getElementById('shopStorefrontModal').style.display='none';if(typeof openChatWith==='function')openChatWith('${scEsc(m.merchantId)}', '${scEsc(safeName)}', 'business')" style="margin:0;padding:9px 14px;background:#2563eb;color:#fff;font-weight:bold;border-radius:8px;font-size:12.5px;">💬 Chat with Shop</button>
+          </div>
+        </div>
+
+        <input type="text" id="scStorefrontSearchInp" value="${scEsc(window.__storefrontSearchQuery)}" oninput="filterStorefrontItems(this.value)" placeholder="🔍 Search items in ${scEsc(m.name || "this shop")}..." style="margin:8px 0;padding:9px 12px;border-radius:10px;font-size:13px;">
+
+        <div style="font-weight:bold;margin:6px 0 6px 0;font-size:13.5px;">🛍️ Items (${filtered.length} of ${allItems.length}) — Tap to Add to Cart</div>
+        <div class="noon-square-grid" style="padding-bottom:84px;">
+          ${filtered.map(({ it, idx }) => `
+            <div class="noon-sq-card" onclick="scAddToCart('${scEsc(m.merchantId)}', ${idx})">
+              <div class="noon-sq-img-box">
+                ${it.photoUrl ? `<img src="${it.photoUrl}" loading="lazy">` : `<span style="font-size:40px;">📦</span>`}
+              </div>
+              <div class="noon-sq-info">
+                <div class="noon-sq-price">₹${it.price}</div>
+                ${it.name ? `<div class="noon-sq-name">${scEsc(it.name)}</div>` : ""}
+                ${scRenderItemCartControlHtml(m.merchantId, idx, isClosed)}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+
+      modal.style.display = "block";
+      if (!keepSearch && typeof pushSubScreenState === "function") pushSubScreenState("storefront");
+      window.updateSwiftCartStickyBar();
+
+      // Keep cursor inside search box when filtering
+      if (keepSearch && window.__storefrontSearchQuery) {
+        const inp = document.getElementById("scStorefrontSearchInp");
+        if (inp) {
+          inp.focus();
+          inp.setSelectionRange(inp.value.length, inp.value.length);
+        }
+      }
+    };
+    try { openShopStorefront = window.openShopStorefront; } catch (e) {}
+
+    // 3) CLEAN CART CHECKOUT MODAL (ONLY SELECTED ITEMS + BANK UPI QR CODE SCREENSHOT)
+    window.openSwiftCartCheckout = () => {
+      scEnsureCartDOM();
+      if (!window.swiftCartState.items.length) return;
+      const modal = document.getElementById("swiftCartCheckoutModal");
+      window.renderSwiftCartCheckoutModal();
+      modal.style.display = "block";
+      document.getElementById("swiftCartStickyBar").style.display = "none";
+      if (typeof pushSubScreenState === "function") pushSubScreenState("cart_checkout");
+    };
+
+    window.closeSwiftCartCheckout = () => {
+      const modal = document.getElementById("swiftCartCheckoutModal");
+      if (modal) modal.style.display = "none";
+      window.updateSwiftCartStickyBar();
+    };
+
+    window.renderSwiftCartCheckoutModal = () => {
+      scEnsureCartDOM();
+      const modal = document.getElementById("swiftCartCheckoutModal");
+      if (!modal) return;
+
+      const items = window.swiftCartState.items || [];
+      if (items.length === 0) {
+        modal.style.display = "none";
+        window.updateSwiftCartStickyBar();
+        return;
+      }
+
+      const m = scGetMerchantById(window.swiftCartState.merchantId) || {
+        merchantId: window.swiftCartState.merchantId,
+        name: window.swiftCartState.merchantName || "Shop"
+      };
+      const { total } = scCartTotals();
+      const qrUrl = scResolveMerchantQrUrl(m);
+      const defaultName = (typeof userProfile === "object" && userProfile && userProfile.name && userProfile.name !== "SwiftCart User")
+        ? userProfile.name
+        : "";
+      const prevNameVal = document.getElementById("scCheckoutCustName")?.value;
+      const custNameVal = prevNameVal !== undefined ? prevNameVal : defaultName;
+
+      modal.innerHTML = `
+        <div class="sc-modal-sheet">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div>
+              <strong style="font-size:16px;">🛒 Your Cart &amp; Checkout</strong>
+              <div style="font-size:11.5px;opacity:0.75;">🏪 ${scEsc(m.name || "Shop")}</div>
+            </div>
+            <button type="button" onclick="closeSwiftCartCheckout()" style="width:auto;margin:0;padding:6px 11px;background:#334155;color:#fff;border-radius:8px;font-size:12px;font-weight:800;">✖ Close</button>
+          </div>
+
+          <div style="font-size:12px;font-weight:800;margin-bottom:6px;opacity:0.85;">Selected Items (${items.length})</div>
+          ${items.map(ci => `
+            <div class="sc-cart-item-row">
+              <div style="flex:1;min-width:0;">
+                <strong style="font-size:13.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${scEsc(ci.name)}</strong>
+                <div style="font-size:11.5px;opacity:0.78;">₹${ci.price} × ${ci.qty} ${scEsc(scUnitLabel(ci.unit))} = <strong style="color:#16a34a;">₹${scLineTotal(ci)}</strong></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                <select class="sc-unit-mini" style="width:76px !important;" onchange="scUpdateCartUnit('${scEsc(ci.key)}', this.value)">
+                  ${SWIFT_CART_UNITS.map(u => `<option value="${u.id}" ${ci.unit === u.id ? "selected" : ""}>${u.label}</option>`).join("")}
+                </select>
+                <div class="sc-inline-qty" style="width:78px;">
+                  <button type="button" onclick="scUpdateCartQty('${scEsc(ci.key)}', -1)">−</button>
+                  <span>${ci.qty}</span>
+                  <button type="button" onclick="scUpdateCartQty('${scEsc(ci.key)}', 1)">+</button>
+                </div>
+              </div>
+            </div>
+          `).join("")}
+
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#ecfdf5;border:1px solid #86efac;border-radius:10px;margin:10px 0;color:#065f46;">
+            <strong style="font-size:14px;">Total Payable</strong>
+            <strong style="font-size:19px;">₹${total}</strong>
+          </div>
+
+          <label style="font-size:12px;font-weight:800;display:block;margin-bottom:4px;">Your Name</label>
+          <input type="text" id="scCheckoutCustName" value="${scEsc(custNameVal)}" placeholder="Enter your name" style="margin:0 0 10px 0;padding:9px 11px;border-radius:9px;">
+
+          ${qrUrl ? `
+            <div class="sc-qr-pay-card">
+              <div style="font-size:13.5px;font-weight:900;color:#1d4ed8;margin-bottom:4px;">📲 Scan Shop Bank / UPI QR to Pay ₹${total}</div>
+              <div style="font-size:11px;opacity:0.8;margin-bottom:8px;">Pay using PhonePe, Google Pay, Paytm or any UPI app, then tap confirm below.</div>
+              <img src="${scEsc(qrUrl)}" alt="Shop UPI QR Code" onclick="openSwiftQrZoom('${scEsc(qrUrl)}')">
+              <div style="font-size:11px;color:#2563eb;font-weight:700;margin-top:5px;">🔍 Tap QR image to enlarge</div>
+            </div>
+          ` : `
+            <div class="box" style="text-align:center;font-size:12px;margin:10px 0;">
+              💵 <strong>Pay at Shop / Cash on Delivery</strong><br>
+              <span style="opacity:0.75;">(This shop has not uploaded a Bank UPI QR code yet.)</span>
+            </div>
+          `}
+
+          <button type="button" id="scPlaceOrderConfirmBtn" onclick="placeSwiftCartOrder()" style="margin:6px 0 0 0;padding:12px;background:#16a34a;color:#fff;border-radius:11px;font-size:14.5px;font-weight:900;">
+            ${qrUrl ? `✅ I Paid ₹${total} — Place Order` : `✅ Place Order (₹${total})`}
+          </button>
+        </div>
+      `;
+    };
+
+    window.placeSwiftCartOrder = async () => {
+      const items = window.swiftCartState.items || [];
+      if (!items.length) return;
+      const btn = document.getElementById("scPlaceOrderConfirmBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.innerText = "Placing Order...";
+      }
+
+      const m = scGetMerchantById(window.swiftCartState.merchantId) || {
+        merchantId: window.swiftCartState.merchantId,
+        name: window.swiftCartState.merchantName || "Shop"
+      };
+      const { total } = scCartTotals();
+      const custName = (document.getElementById("scCheckoutCustName")?.value || (typeof userProfile === "object" && userProfile.name) || "Customer").trim();
+      const orderedItems = items.map(ci => ({
+        name: `${ci.name} (${ci.qty} ${scUnitLabel(ci.unit)})`,
+        qty: 1,
+        price: scLineTotal(ci),
+        rawQty: ci.qty,
+        unit: ci.unit,
+        unitPrice: ci.price
+      }));
+
+      const myOrdersForShop = (typeof allSelfServiceOrders !== "undefined" && Array.isArray(allSelfServiceOrders))
+        ? allSelfServiceOrders.filter(o => o.merchantId === m.merchantId)
+        : [];
+      const tokenNumber = myOrdersForShop.length + 1;
+      const pickupPin = String(Math.floor(100 + Math.random() * 900));
+
+      try {
+        await addDoc(collection(db, "self_service_orders"), {
+          merchantId: m.merchantId,
+          merchantName: m.name || "Shop",
+          customerId: deviceId,
+          customerName: custName,
+          tokenNumber,
+          pickupPin,
+          items: orderedItems,
+          totalAmount: total,
+          txnRef: scResolveMerchantQrUrl(m) ? "UPI_QR_PAID" : "PAY_AT_SHOP",
+          status: "pending",
+          createdAt: Date.now()
+        });
+
+        // Clear cart and display clean Invoice with Order Token + Pickup PIN
+        window.swiftCartState = { merchantId: "", merchantName: "", items: [] };
+        const modal = document.getElementById("swiftCartCheckoutModal");
+        if (modal) {
+          modal.innerHTML = `
+            <div class="sc-modal-sheet" style="text-align:center;">
+              <div style="font-size:13px;font-weight:900;color:#16a34a;">✅ ORDER CONFIRMED — INVOICE</div>
+              <div style="margin:10px 0;">
+                Order Number:<br>
+                <span class="big-token-num">#${tokenNumber}</span>
+              </div>
+              <div style="margin:8px 0;">
+                <span class="pickup-pin-pill" style="font-size:18px;padding:6px 14px;">🔐 Secret Pickup PIN: ${pickupPin}</span>
+                <div style="font-size:11.5px;opacity:0.8;margin-top:5px;">Show this PIN at counter to collect your order safely!</div>
+              </div>
+              <div style="font-weight:900;font-size:15px;margin-top:8px;">🏪 ${scEsc(m.name || "Shop")}</div>
+              <div style="text-align:left;margin:10px 0;font-size:13px;border-top:1px dashed #64748b;padding-top:8px;">
+                ${orderedItems.map(i => `• ${scEsc(i.name)} = <strong>₹${i.price}</strong>`).join("<br>")}
+              </div>
+              <div style="font-size:17px;font-weight:900;color:#16a34a;margin-bottom:12px;">Total: ₹${total}</div>
+              <button type="button" onclick="closeSwiftCartCheckout();scRefreshActiveShopViews();" style="margin:0;padding:11px;background:#2563eb;color:#fff;border-radius:10px;font-weight:800;">Done</button>
+            </div>
+          `;
+        }
+        window.updateSwiftCartStickyBar();
+      } catch (err) {
+        alert("Order could not be placed. Please check internet and try again.");
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = "✅ Retry Place Order";
+        }
+      }
+    };
+
+    // 4) COLLAPSIBLE "QR & STAFF" SETTINGS MODAL (ONLY "EDIT" + "LOGOUT" WHEN SAVED)
+    window.__qrStaffEditingMode = false;
+    window.__qrStaffTempQrUrl = "";
+
+    window.swiftMerchantLogout = async () => {
+      const ok = confirm("Log out from SwiftCart? Your saved shop in the cloud stays safe.");
+      if (!ok) return;
+      try {
+        if (typeof fbAuthInstance !== "undefined" && fbAuthInstance && typeof fbAuthInstance.signOut === "function") {
+          await fbAuthInstance.signOut();
+        }
+      } catch (e) {}
+      try {
+        localStorage.removeItem("shopProfile");
+        localStorage.removeItem("localShopProfile");
+        localStorage.removeItem("userProfile");
+        sessionStorage.removeItem("swiftcart_active_tab");
+      } catch (e) {}
+      location.hash = "#home";
+      location.reload();
+    };
+
+    window.openSwiftQrStaffModal = (startInEdit = false) => {
+      scEnsureCartDOM();
+      const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+      const cloudM = scGetMerchantById(deviceId);
+      if (cloudM) {
+        if (!sp.name && cloudM.name) sp.name = cloudM.name;
+        if (!sp.qrCodeUrl && cloudM.qrCodeUrl) sp.qrCodeUrl = cloudM.qrCodeUrl;
+        if (!sp.category && cloudM.category) sp.category = cloudM.category;
+        if (!sp.bizMode && cloudM.bizMode) sp.bizMode = cloudM.bizMode;
+        if (!sp.reachMode && cloudM.reachMode) sp.reachMode = cloudM.reachMode;
+        if (!sp.staffEmails && cloudM.staffEmails) sp.staffEmails = cloudM.staffEmails;
+      }
+
+      window.__qrStaffTempQrUrl = sp.qrCodeUrl || "";
+      // Once saved (shop has name), hide everything except Edit + Logout!
+      window.__qrStaffEditingMode = startInEdit || !sp.name;
+      window.renderSwiftQrStaffModal();
+
+      const modal = document.getElementById("swiftMerchantQrStaffModal");
+      if (modal) modal.style.display = "block";
+      if (typeof pushSubScreenState === "function") pushSubScreenState("qr_staff_settings");
+    };
+
+    window.closeSwiftQrStaffModal = () => {
+      const modal = document.getElementById("swiftMerchantQrStaffModal");
+      if (modal) modal.style.display = "none";
+      if (typeof renderMerchantDashboard === "function") renderMerchantDashboard();
+    };
+
+    window.toggleQrStaffEditMode = (editing) => {
+      window.__qrStaffEditingMode = !!editing;
+      window.renderSwiftQrStaffModal();
+    };
+
+    window.handleSwiftBankQrUpload = async (inp) => {
+      const file = inp && inp.files ? inp.files[0] : null;
+      if (!file) return;
+      const st = document.getElementById("scQrUploadStatus");
+      if (st) st.innerText = "⏳ Uploading Bank UPI QR...";
+      let url = "";
+      try {
+        if (typeof uploadToCloudinary === "function") url = await uploadToCloudinary(file, "image");
+        else if (typeof uploadSwiftMedia === "function") url = await uploadSwiftMedia(file, "image");
+      } catch (e) {}
+      if (!url) {
+        if (st) st.innerText = "❌ Upload failed. Please try again.";
+        return;
+      }
+      window.__qrStaffTempQrUrl = url;
+      if (st) st.innerText = "✅ Bank UPI QR Uploaded! Tap Save Settings below.";
+      const prev = document.getElementById("scQrPreviewBox");
+      if (prev) {
+        prev.innerHTML = `<img src="${scEsc(url)}" style="max-width:170px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;padding:4px;">`;
+      }
+    };
+
+    window.saveSwiftQrStaffSettings = async () => {
+      const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+      const nameVal = (document.getElementById("scSetShopName")?.value || "").trim() || sp.name || "Local Shop";
+      const catVal = document.getElementById("scSetShopCat")?.value || sp.category || "Grocery";
+      const modeCombined = document.getElementById("scSetOrderMode")?.value || "shopping_grocery|local_3km";
+      const [bizMode, reachMode] = modeCombined.split("|");
+      const staffRaw = (document.getElementById("scSetStaffEmails")?.value || "").trim();
+      const staffEmails = staffRaw ? staffRaw.split(",").map(x => x.trim().toLowerCase()).filter(Boolean) : [];
+      const qrCodeUrl = window.__qrStaffTempQrUrl || sp.qrCodeUrl || "";
+
+      sp.name = nameVal;
+      sp.category = catVal;
+      sp.cat = catVal;
+      sp.bizMode = bizMode || "shopping_grocery";
+      sp.reachMode = reachMode || "local_3km";
+      sp.staffEmails = staffEmails;
+      sp.qrCodeUrl = qrCodeUrl;
+      sp.rolePicked = true;
+
+      try {
+        localStorage.setItem("shopProfile", JSON.stringify(sp));
+        localStorage.setItem("localShopProfile", JSON.stringify(sp));
+      } catch (e) {}
+
+      const payload = {
+        merchantId: deviceId,
+        name: sp.name,
+        category: sp.category,
+        bizMode: sp.bizMode,
+        reachMode: sp.reachMode,
+        deliveryAvailable: !!sp.deliveryAvailable,
+        qrCodeUrl: sp.qrCodeUrl,
+        photoUrl: sp.photoUrl || "",
+        menuItems: sp.menuItems || [],
+        staffEmails: sp.staffEmails,
+        lat: sp.shopLat || myLat || 0,
+        lng: sp.shopLng || myLng || 0,
+        updatedAt: Date.now()
+      };
+
+      try {
+        await setDoc(doc(db, "merchants", deviceId), payload, { merge: true });
+      } catch (e) {}
+
+      // Sync in-memory allMerchantsList immediately so Checkout shows the new UPI QR right away
+      if (typeof allMerchantsList !== "undefined" && Array.isArray(allMerchantsList)) {
+        const idx = allMerchantsList.findIndex(x => x.merchantId === deviceId || x.id === deviceId);
+        if (idx >= 0) Object.assign(allMerchantsList[idx], payload);
+        else allMerchantsList.push(Object.assign({ id: deviceId }, payload));
+      }
+
+      // Collapse immediately so ONLY Edit + Logout are visible!
+      window.__qrStaffEditingMode = false;
+      window.renderSwiftQrStaffModal();
+      if (typeof renderMerchantDashboard === "function") renderMerchantDashboard();
+      if (typeof swiftToast === "function") swiftToast("✅ Shop & Bank UPI QR Saved!");
+    };
+
+    window.renderSwiftQrStaffModal = () => {
+      scEnsureCartDOM();
+      const modal = document.getElementById("swiftMerchantQrStaffModal");
+      if (!modal) return;
+      const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+      const curMode = `${sp.bizMode || "shopping_grocery"}|${sp.reachMode || "local_3km"}`;
+      const curCat = sp.category || sp.cat || "Grocery";
+      const curQr = window.__qrStaffTempQrUrl || sp.qrCodeUrl || "";
+      const staffStr = Array.isArray(sp.staffEmails) ? sp.staffEmails.join(", ") : "";
+      const cats = ["Grocery", "Fashion", "Mobiles", "Food", "Medical", "Electronics", "Services", "Jobs"];
+
+      if (!window.__qrStaffEditingMode) {
+        // CLEAN SAVED VIEW: Nothing visible except Edit + Logout!
+        modal.innerHTML = `
+          <div class="sc-modal-sheet">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <strong style="font-size:16px;">⚙️ QR &amp; Staff</strong>
+              <button type="button" onclick="closeSwiftQrStaffModal()" style="width:auto;margin:0;padding:6px 11px;background:#334155;color:#fff;border-radius:8px;font-size:12px;font-weight:800;">✖ Close</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <button type="button" onclick="toggleQrStaffEditMode(true)" style="margin:0;padding:12px;background:#2563eb;color:#fff;border-radius:10px;font-size:14.5px;font-weight:900;">✏️ Edit</button>
+              <button type="button" onclick="swiftMerchantLogout()" style="margin:0;padding:11px;background:#ef4444;color:#fff;border-radius:10px;font-size:14px;font-weight:800;">🚪 Logout</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // EXPANDED EDIT FORM (Shown ONLY after clicking Edit)
+      modal.innerHTML = `
+        <div class="sc-modal-sheet">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <strong style="font-size:16px;">✏️ Edit Shop, Order Mode &amp; Bank QR</strong>
+            <button type="button" onclick="${sp.name ? "toggleQrStaffEditMode(false)" : "closeSwiftQrStaffModal()"}" style="width:auto;margin:0;padding:6px 11px;background:#334155;color:#fff;border-radius:8px;font-size:12px;font-weight:800;">✖</button>
+          </div>
+
+          <label style="font-size:12px;font-weight:800;display:block;margin-bottom:4px;">Shop Name</label>
+          <input type="text" id="scSetShopName" value="${scEsc(sp.name || "")}" placeholder="Enter Shop Name" style="margin:0 0 10px 0;">
+
+          <label style="font-size:12px;font-weight:800;display:block;margin-bottom:4px;">Shop Category</label>
+          <select id="scSetShopCat" style="margin:0 0 10px 0;">
+            ${cats.map(c => `<option value="${c}" ${curCat === c ? "selected" : ""}>${c}</option>`).join("")}
+          </select>
+
+          <label style="font-size:12px;font-weight:800;display:block;margin-bottom:4px;">Order Mode / Business Type</label>
+          <select id="scSetOrderMode" style="margin:0 0 10px 0;">
+            <option value="hotel_selfservice|local_3km" ${curMode === "hotel_selfservice|local_3km" ? "selected" : ""}>🍽️ Hotel / Self-Service QR Orders</option>
+            <option value="shopping_grocery|local_3km" ${curMode === "shopping_grocery|local_3km" ? "selected" : ""}>🏪 Local Retail Shop (3 KM)</option>
+            <option value="shopping_grocery|all_india_wholesaler" ${curMode === "shopping_grocery|all_india_wholesaler" ? "selected" : ""}>🏭 All-India Wholesaler</option>
+          </select>
+
+          <label style="font-size:12px;font-weight:800;display:block;margin-bottom:4px;">🏦 Local Shop Bank / UPI QR Code Screenshot</label>
+          <input type="file" accept="image/*" onchange="handleSwiftBankQrUpload(this)" style="margin:0 0 6px 0;">
+          <div id="scQrUploadStatus" style="font-size:11.5px;font-weight:700;margin-bottom:6px;color:#2563eb;">
+            ${curQr ? "✅ Bank UPI QR Code active" : "⚠️ Upload your PhonePe / GPay / Bank QR screenshot"}
+          </div>
+          <div id="scQrPreviewBox" style="text-align:center;margin-bottom:10px;">
+            ${curQr ? `<img src="${scEsc(curQr)}" style="max-width:170px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;padding:4px;">` : ""}
+          </div>
+
+          <label style="font-size:12px;font-weight:800;display:block;margin-bottom:4px;">👥 Staff Emails (optional, comma-separated)</label>
+          <input type="text" id="scSetStaffEmails" value="${scEsc(staffStr)}" placeholder="staff1@gmail.com, staff2@gmail.com" style="margin:0 0 12px 0;">
+
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button type="button" onclick="saveSwiftQrStaffSettings()" style="margin:0;padding:11px;background:#16a34a;color:#fff;border-radius:10px;font-size:14px;font-weight:900;">💾 Save Settings</button>
+            <button type="button" onclick="swiftMerchantLogout()" style="margin:0;padding:10px;background:#ef4444;color:#fff;border-radius:10px;font-size:13px;font-weight:800;">🚪 Logout</button>
+          </div>
+        </div>
+      `;
+    };
+
+    // Intercept clicks on "QR & Staff" button inside Merchant Dashboard to open our clean collapsible modal
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("button, .m-shop-settings-pill");
+      if (!btn) return;
+      const mv = document.getElementById("merchantView");
+      if (!mv || !mv.contains(btn)) return;
+      const txt = (btn.innerText || "").trim();
+      if (/QR\s*&\s*Staff/i.test(txt)) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        window.openSwiftQrStaffModal(false);
+      }
+    }, true);
+
+    // 5) FIX MERCHANT BACK REFRESH + MODAL BACK CLOSING
+    function forceSyncAndRenderMerchant() {
+      const mv = document.getElementById("merchantView");
+      if (!mv || mv.style.display === "none") return;
+      // Sync latest localStorage & Firestore shopProfile before rendering
+      try {
+        const freshLocal = JSON.parse(localStorage.getItem("shopProfile") || "{}");
+        if (typeof shopProfile === "object" && shopProfile) Object.assign(shopProfile, freshLocal);
+        const cloudM = scGetMerchantById(deviceId);
+        if (cloudM && typeof shopProfile === "object" && shopProfile) {
+          if (cloudM.qrCodeUrl) shopProfile.qrCodeUrl = cloudM.qrCodeUrl;
+          if (cloudM.name && !shopProfile.name) shopProfile.name = cloudM.name;
+          if (cloudM.category) shopProfile.category = cloudM.category;
+        }
+      } catch (e) {}
+      if (typeof renderMerchantDashboard === "function") renderMerchantDashboard();
+    }
+
+    const _prevCustomBackForCart = window.__swiftHandleCustomBack;
+    window.__swiftHandleCustomBack = () => {
+      const qrModal = document.getElementById("swiftMerchantQrStaffModal");
+      if (qrModal && qrModal.style.display && qrModal.style.display !== "none") {
+        window.closeSwiftQrStaffModal();
+        setTimeout(forceSyncAndRenderMerchant, 30);
+        return true;
+      }
+      const ckModal = document.getElementById("swiftCartCheckoutModal");
+      if (ckModal && ckModal.style.display && ckModal.style.display !== "none") {
+        window.closeSwiftCartCheckout();
+        return true;
+      }
+      const sfModal = document.getElementById("shopStorefrontModal");
+      if (sfModal && sfModal.style.display && sfModal.style.display !== "none") {
+        sfModal.style.display = "none";
+        window.updateSwiftCartStickyBar();
+        return true;
+      }
+      const res = _prevCustomBackForCart ? _prevCustomBackForCart() : false;
+      setTimeout(() => {
+        forceSyncAndRenderMerchant();
+        window.updateSwiftCartStickyBar();
+      }, 45);
+      return res;
+    };
+
+    window.addEventListener("popstate", () => {
+      setTimeout(() => {
+        forceSyncAndRenderMerchant();
+        window.updateSwiftCartStickyBar();
+      }, 65);
+    });
+
+    window.addEventListener("hashchange", () => {
+      setTimeout(() => {
+        forceSyncAndRenderMerchant();
+        window.updateSwiftCartStickyBar();
+      }, 65);
+    });
+
+    // Keep sticky cart bar synced on bottom tab switches
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      setTimeout(() => {
+        window.updateSwiftCartStickyBar();
+        forceSyncAndRenderMerchant();
+      }, 90);
+    });
+
+    setTimeout(() => {
+      scEnsureCartDOM();
+      window.updateSwiftCartStickyBar();
+      if (document.getElementById("shopsView")?.style.display !== "none") {
+        window.renderCustomerShopsMarketplace();
+      }
+    }, 800);
 
     // Initialize everything cleanly
     applyLang();
