@@ -2692,6 +2692,128 @@
       margin: 0 auto !important;
     }
 
+  
+    /* === CLEAN FULLSCREEN QR & STAFF + READ-ONLY LOCK + AVATAR ADD STAFF === */
+    .m-setup-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    body.dark-mode .m-setup-topbar {
+      background: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f8fafc !important;
+    }
+    .m-setup-back-btn {
+      width: auto !important;
+      margin: 0 !important;
+      padding: 6px 11px !important;
+      border-radius: 8px !important;
+      background: #e2e8f0 !important;
+      color: #0f172a !important;
+      font-size: 12.5px !important;
+      font-weight: 800 !important;
+      border: none !important;
+      flex-shrink: 0;
+    }
+    body.dark-mode .m-setup-back-btn {
+      background: #334155 !important;
+      color: #f8fafc !important;
+    }
+    .m-setup-edit-btn {
+      width: auto !important;
+      margin: 0 !important;
+      padding: 7px 13px !important;
+      border-radius: 999px !important;
+      background: #2563eb !important;
+      color: #ffffff !important;
+      font-size: 12.5px !important;
+      font-weight: 800 !important;
+      border: none !important;
+      flex-shrink: 0;
+    }
+    .m-setup-edit-btn.editing {
+      background: #475569 !important;
+    }
+    .m-ro-value-box {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 9px 11px;
+      margin: 4px 0 10px 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0f172a;
+      user-select: none;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    body.dark-mode .m-ro-value-box {
+      background: #0f172a !important;
+      border-color: #334155 !important;
+      color: #f8fafc !important;
+    }
+    .m-ro-lock-badge {
+      font-size: 11px;
+      opacity: 0.6;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .m-add-staff-avatar-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 12px;
+      margin: 10px 0;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .m-add-staff-avatar-card:active {
+      transform: scale(0.98);
+      border-color: #2563eb;
+    }
+    body.dark-mode .m-add-staff-avatar-card {
+      background: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f8fafc !important;
+    }
+    .m-add-staff-avatar-circle {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: #dbe3ec;
+      border: 3px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    body.dark-mode .m-add-staff-avatar-circle {
+      background: #334155 !important;
+      border-color: #475569 !important;
+    }
+    .m-add-staff-avatar-label {
+      margin-top: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.1px;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -6115,6 +6237,8 @@
     };
 
     function handleBackAction(targetState) {
+      if (window.__mSetupHandleBack && window.__mSetupHandleBack()) return;
+
       // 1) Close any open modal / full-screen photo / call
       if (closeAnyOpenModal()) return;
       // 2) Close WhatsApp chat screen & restore bottom bar
@@ -16252,6 +16376,213 @@
         obs.observe(modalEl, { childList: true, subtree: true });
       }
     })();
+
+
+    // === CLEAN FULLSCREEN QR & STAFF + READ-ONLY LOCK + AVATAR ADD STAFF ===
+    window.__mSettingsEditUnlocked = false;
+    window.__mStaffSectionOpen = false;
+
+    window.toggleMerchantSetupEdit = (unlock) => {
+      window.__mSettingsEditUnlocked = !!unlock;
+      if (typeof window.renderMerchantDashboard === "function") {
+        window.renderMerchantDashboard();
+      }
+    };
+
+    window.toggleMerchantStaffDrawer = () => {
+      window.__mStaffSectionOpen = !window.__mStaffSectionOpen;
+      const sec = document.getElementById("mStaffCollapsibleSection");
+      if (sec) {
+        sec.style.display = window.__mStaffSectionOpen ? "block" : "none";
+      }
+    };
+
+    window.exitMerchantSetupScreen = () => {
+      window.__mSettingsEditUnlocked = false;
+      window.__mStaffSectionOpen = false;
+      if (typeof window.switchMerchantSubTab === "function") {
+        window.switchMerchantSubTab("pending");
+      }
+    };
+
+    // Reset lock & staff state whenever switching sub-tabs cleanly
+    const _origSwitchMSubTab = window.switchMerchantSubTab;
+    window.switchMerchantSubTab = (sub) => {
+      if (sub === "setup") {
+        const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+        window.__mSettingsEditUnlocked = !sp.name; // First-time unsaved shop opens editable; saved shop opens locked
+        window.__mStaffSectionOpen = false;
+        if (typeof pushSubScreenState === "function") {
+          pushSubScreenState("merchant_setup");
+        }
+      } else {
+        window.__mSettingsEditUnlocked = false;
+        window.__mStaffSectionOpen = false;
+      }
+      if (_origSwitchMSubTab) return _origSwitchMSubTab(sub);
+    };
+
+    // Re-lock settings automatically right after Merchant saves configuration
+    const _origSaveMConfigLock = window.saveMerchantConfiguration;
+    window.saveMerchantConfiguration = async (silent = false) => {
+      if (!silent) {
+        window.__mSettingsEditUnlocked = false;
+      }
+      if (_origSaveMConfigLock) {
+        await _origSaveMConfigLock(silent);
+      }
+      if (!silent && typeof window.renderMerchantDashboard === "function") {
+        window.renderMerchantDashboard();
+      }
+    };
+
+    // Back button exits QR & Staff cleanly back to Merchant Dashboard
+    window.__mSetupHandleBack = () => {
+      const mv = document.getElementById("merchantView");
+      if (mv && mv.style.display !== "none" && typeof activeMerchantSubTab !== "undefined" && activeMerchantSubTab === "setup") {
+        window.exitMerchantSetupScreen();
+        return true;
+      }
+      return false;
+    };
+
+    // Transform QR & Staff ("setup") view right after original renderMerchantDashboard runs
+    const _origRenderMDashCleanSetup = window.renderMerchantDashboard;
+    window.renderMerchantDashboard = () => {
+      if (_origRenderMDashCleanSetup) _origRenderMDashCleanSetup();
+
+      const mv = document.getElementById("merchantView");
+      if (!mv || typeof activeMerchantSubTab === "undefined" || activeMerchantSubTab !== "setup") return;
+
+      const slot = document.getElementById("merchantBodySlot");
+      if (!slot) return;
+
+      const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+      const isEditing = !!window.__mSettingsEditUnlocked || !sp.name;
+
+      // 1) Hide top Merchant Shop Card (saim shop, Shop ON/OFF, Delivery ON/OFF, Earning) & Sub-Tabs
+      Array.from(mv.children).forEach(child => {
+        if (child.id !== "merchantBodySlot" && child.id !== "mSetupFullHeader") {
+          child.style.display = "none";
+        }
+      });
+
+      // 2) Prepend clean Full-Screen Settings Top Bar with Back + Edit button
+      let hdr = document.getElementById("mSetupFullHeader");
+      if (hdr) hdr.remove();
+      hdr = document.createElement("div");
+      hdr.id = "mSetupFullHeader";
+      hdr.className = "m-setup-topbar";
+      hdr.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <button type="button" class="m-setup-back-btn" onclick="exitMerchantSetupScreen()">⬅️ Back</button>
+          <strong style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">⚙️ Shop Settings &amp; QR</strong>
+        </div>
+        ${isEditing
+          ? (sp.name ? `<button type="button" class="m-setup-edit-btn editing" onclick="toggleMerchantSetupEdit(false)">✖ Cancel</button>` : "")
+          : `<button type="button" class="m-setup-edit-btn" onclick="toggleMerchantSetupEdit(true)">✏️ Edit</button>`}
+      `;
+      mv.prepend(hdr);
+
+      // 3) Separate Staff Cards (KOT Only + Counter Cashier Staff) into collapsible drawer behind Profile-style Person Logo
+      const staffBoxes = [];
+      const allDirectCards = Array.from(slot.children);
+
+      allDirectCards.forEach(card => {
+        if (card.id === "shopGpsPinBox" || card.id === "mAddStaffAvatarBtn" || card.id === "mStaffCollapsibleSection") return;
+        const txt = card.innerText || "";
+        const html = card.innerHTML || "";
+        const looksLikeStaff = (
+          /KOT\s*Only|Kitchen\s*Staff|Counter\s*Cashier|किचन\s*स्टाफ|कैशियर\s*स्टाफ|Add\s*Staff|addKitchenStaffEmail|addMerchantStaffEmail|mKitchenEmailInp|mStaffEmailInp/i.test(txt + " " + html)
+        ) && !/Shop\s*Category|Order\s*Mode|saveMerchantConfiguration/i.test(txt + " " + html);
+
+        if (looksLikeStaff) {
+          staffBoxes.push(card);
+        }
+      });
+
+      if (staffBoxes.length > 0) {
+        const avatarBtn = document.createElement("div");
+        avatarBtn.id = "mAddStaffAvatarBtn";
+        avatarBtn.className = "m-add-staff-avatar-card";
+        avatarBtn.onclick = () => window.toggleMerchantStaffDrawer();
+        avatarBtn.innerHTML = `
+          <div class="m-add-staff-avatar-circle">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="color:#0f172a;">
+              <circle cx="12" cy="8.2" r="3.6"></circle>
+              <path d="M5.2 19.2c0-3.4 3.05-5.7 6.8-5.7s6.8 2.3 6.8 5.7z"></path>
+            </svg>
+          </div>
+          <div class="m-add-staff-avatar-label">Add Staff</div>
+        `;
+
+        const staffWrap = document.createElement("div");
+        staffWrap.id = "mStaffCollapsibleSection";
+        staffWrap.style.display = window.__mStaffSectionOpen ? "block" : "none";
+
+        const firstStaff = staffBoxes[0];
+        slot.insertBefore(avatarBtn, firstStaff);
+        slot.insertBefore(staffWrap, firstStaff);
+        staffBoxes.forEach(b => staffWrap.appendChild(b));
+      }
+
+      // 4) In Read-Only Mode (Locked by Default), replace interactive selects/inputs with locked text & hide edit/save buttons
+      if (!isEditing) {
+        // Lock GPS pin update button (keep saved GPS coordinates visible)
+        const gpsBox = slot.querySelector("#shopGpsPinBox");
+        if (gpsBox) {
+          gpsBox.querySelectorAll("button").forEach(b => { b.style.display = "none"; });
+        }
+
+        // Process Shop Settings & QR card(s) — skip staff drawer and GPS card
+        Array.from(slot.children).forEach(card => {
+          if (card.id === "shopGpsPinBox" || card.id === "mAddStaffAvatarBtn" || card.id === "mStaffCollapsibleSection") return;
+
+          // Replace <select> with clean non-interactive saved value box
+          card.querySelectorAll("select").forEach(sel => {
+            const selectedTxt = (sel.options && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : (sel.value || "");
+            sel.style.display = "none";
+            const ro = document.createElement("div");
+            ro.className = "m-ro-value-box";
+            ro.innerHTML = `<span>${selectedTxt}</span><span class="m-ro-lock-badge">🔒 Saved</span>`;
+            sel.parentNode.insertBefore(ro, sel.nextSibling);
+          });
+
+          // Replace text/number/tel/email <input> and <textarea> with clean non-interactive saved value box
+          card.querySelectorAll("input, textarea").forEach(inp => {
+            const t = (inp.type || "text").toLowerCase();
+            if (t === "hidden") return;
+            if (t === "file") {
+              inp.style.display = "none";
+              return;
+            }
+            if (t === "checkbox" || t === "radio") {
+              inp.disabled = true;
+              return;
+            }
+            const valTxt = (inp.value || "").trim() || "—";
+            inp.style.display = "none";
+            const ro = document.createElement("div");
+            ro.className = "m-ro-value-box";
+            ro.innerHTML = `<span>${valTxt}</span><span class="m-ro-lock-badge">🔒 Saved</span>`;
+            inp.parentNode.insertBefore(ro, inp.nextSibling);
+          });
+
+          // Hide Save / Upload QR buttons while locked (keep QR preview images & Print/Download poster buttons visible)
+          card.querySelectorAll("button").forEach(btn => {
+            const onclk = btn.getAttribute("onclick") || "";
+            const btxt = (btn.innerText || "").trim();
+            const isSaveOrUpload = (
+              /saveMerchantConfiguration|handleMerchantQr|upload/i.test(onclk) ||
+              /Save|सेव|Upload|अपलोड|Change\s*QR/i.test(btxt)
+            );
+            if (isSaveOrUpload) {
+              btn.style.display = "none";
+            }
+          });
+        });
+      }
+    };
 
     // Initialize everything cleanly
     applyLang();
