@@ -3028,6 +3028,174 @@
       border-radius: 12px;
     }
 
+  
+    /* === STANDARD FULL-HEIGHT SHOP SETTINGS MENU === */
+    #swiftMerchantQrStaffModal {
+      padding: 0 !important;
+      background: rgba(15, 23, 42, 0.82) !important;
+    }
+    .sc-std-drawer {
+      max-width: 480px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background: #f8fafc;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      box-shadow: 0 0 32px rgba(0, 0, 0, 0.45);
+    }
+    body.dark-mode .sc-std-drawer {
+      background: #18191a !important;
+      color: #f1f5f9 !important;
+    }
+    .sc-std-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 14px 15px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: inherit;
+    }
+    .sc-std-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .sc-std-edit-pill {
+      width: auto !important;
+      margin: 0 !important;
+      padding: 6px 12px !important;
+      border-radius: 999px !important;
+      background: #2563eb !important;
+      color: #ffffff !important;
+      font-size: 12px !important;
+      font-weight: 800 !important;
+      border: none !important;
+      cursor: pointer;
+    }
+    .sc-std-close-ico {
+      width: 34px !important;
+      height: 34px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border-radius: 50% !important;
+      background: rgba(148, 163, 184, 0.22) !important;
+      color: inherit !important;
+      font-size: 15px !important;
+      font-weight: 900 !important;
+      border: none !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .sc-std-body {
+      flex: 1;
+      padding: 8px 14px 18px 14px;
+      box-sizing: border-box;
+    }
+    .sc-std-section {
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .sc-std-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .sc-std-row-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+    .sc-std-ico {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(148, 163, 184, 0.16);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .sc-std-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+    .sc-std-sub {
+      font-size: 12px;
+      opacity: 0.72;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sc-std-chev {
+      font-size: 13px;
+      opacity: 0.65;
+      font-weight: 900;
+      flex-shrink: 0;
+      transition: transform 0.18s ease;
+    }
+    .sc-std-detail {
+      padding: 2px 6px 13px 48px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .sc-std-kv {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 5px 0;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.2);
+    }
+    .sc-std-kv:last-child {
+      border-bottom: none;
+    }
+    .sc-std-edit-card {
+      background: rgba(148, 163, 184, 0.1);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 8px;
+    }
+    .sc-std-footer {
+      margin-top: auto;
+      padding: 12px 15px 20px 15px;
+      border-top: 1px solid rgba(148, 163, 184, 0.22);
+      background: inherit;
+    }
+    .sc-std-logout-btn {
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 11px 14px !important;
+      border-radius: 10px !important;
+      background: #e2e8f0 !important;
+      color: #0f172a !important;
+      font-size: 14px !important;
+      font-weight: 800 !important;
+      border: none !important;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+    }
+    body.dark-mode .sc-std-logout-btn {
+      background: #3a3b3c !important;
+      color: #f8fafc !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -18048,6 +18216,247 @@
         window.renderCustomerShopsMarketplace();
       }
     }, 800);
+
+
+    // === STANDARD FULL-HEIGHT SHOP SETTINGS MENU (FB STYLE + BOTTOM LOGOUT) ===
+    window.__scMenuOpenSec = {
+      shop: true,
+      qr: true,
+      staff: false,
+      ops: false
+    };
+
+    window.toggleScMenuAccordion = (secKey) => {
+      window.__scMenuOpenSec[secKey] = !window.__scMenuOpenSec[secKey];
+      if (typeof window.renderSwiftQrStaffModal === "function") {
+        window.renderSwiftQrStaffModal();
+      }
+    };
+
+    window.scMenuToggleDeliveryNow = async () => {
+      if (typeof window.toggleMerchantDelivery === "function") {
+        await window.toggleMerchantDelivery();
+      }
+      if (typeof window.renderSwiftQrStaffModal === "function") {
+        window.renderSwiftQrStaffModal();
+      }
+    };
+
+    window.scMenuOpenCategoriesNow = () => {
+      if (typeof window.closeSwiftQrStaffModal === "function") window.closeSwiftQrStaffModal();
+      if (typeof window.returnToMerchantCategories === "function") window.returnToMerchantCategories();
+    };
+
+    window.renderSwiftQrStaffModal = () => {
+      if (typeof scEnsureCartDOM === "function") scEnsureCartDOM();
+      const modal = document.getElementById("swiftMerchantQrStaffModal");
+      if (!modal) return;
+
+      const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+      const curMode = `${sp.bizMode || "shopping_grocery"}|${sp.reachMode || "local_3km"}`;
+      const curCat = sp.category || sp.cat || "Grocery";
+      const curQr = window.__qrStaffTempQrUrl || sp.qrCodeUrl || "";
+      const staffArr = Array.isArray(sp.staffEmails) ? sp.staffEmails : [];
+      const staffStr = staffArr.join(", ");
+      const cats = ["Grocery", "Fashion", "Mobiles", "Food", "Medical", "Electronics", "Services", "Jobs"];
+
+      const modeLabelMap = {
+        "hotel_selfservice|local_3km": "Hotel / Self-Service QR Orders",
+        "shopping_grocery|local_3km": "Local Retail Shop (3 KM)",
+        "shopping_grocery|all_india_wholesaler": "All-India Wholesaler"
+      };
+      const modeLabel = modeLabelMap[curMode] || "Local Retail Shop (3 KM)";
+      const esc = (typeof scEsc === "function") ? scEsc : (v => String(v == null ? "" : v));
+
+      // EDIT MODE (Inside the SAME standard full-height menu layout)
+      if (window.__qrStaffEditingMode) {
+        modal.innerHTML = `
+          <div class="sc-std-drawer">
+            <div class="sc-std-topbar">
+              <div>
+                <div style="font-size:16px;font-weight:900;">✏️ Edit Shop Settings</div>
+                <div style="font-size:11.5px;opacity:0.7;">Update shop profile, Bank UPI QR &amp; staff</div>
+              </div>
+              <div class="sc-std-top-actions">
+                <button type="button" class="sc-std-close-ico" onclick="${sp.name ? "toggleQrStaffEditMode(false)" : "closeSwiftQrStaffModal()"}">✖</button>
+              </div>
+            </div>
+
+            <div class="sc-std-body">
+              <div class="sc-std-edit-card">
+                <label style="font-size:12px;font-weight:800;display:block;margin-bottom:4px;">🏪 Shop Name</label>
+                <input type="text" id="scSetShopName" value="${esc(sp.name || "")}" placeholder="Enter Shop Name" style="margin:0 0 10px 0;">
+
+                <label style="font-size:12px;font-weight:800;display:block;margin-bottom:4px;">📂 Shop Category</label>
+                <select id="scSetShopCat" style="margin:0 0 10px 0;">
+                  ${cats.map(c => `<option value="${c}" ${curCat === c ? "selected" : ""}>${c}</option>`).join("")}
+                </select>
+
+                <label style="font-size:12px;font-weight:800;display:block;margin-bottom:4px;">⚙️ Order Mode / Business Type</label>
+                <select id="scSetOrderMode" style="margin:0;">
+                  <option value="hotel_selfservice|local_3km" ${curMode === "hotel_selfservice|local_3km" ? "selected" : ""}>🍽️ Hotel / Self-Service QR Orders</option>
+                  <option value="shopping_grocery|local_3km" ${curMode === "shopping_grocery|local_3km" ? "selected" : ""}>🏪 Local Retail Shop (3 KM)</option>
+                  <option value="shopping_grocery|all_india_wholesaler" ${curMode === "shopping_grocery|all_india_wholesaler" ? "selected" : ""}>🏭 All-India Wholesaler</option>
+                </select>
+              </div>
+
+              <div class="sc-std-edit-card">
+                <label style="font-size:12px;font-weight:800;display:block;margin-bottom:5px;">🏦 Bank / UPI Payment QR Code</label>
+                <input type="file" accept="image/*" onchange="handleSwiftBankQrUpload(this)" style="margin:0 0 6px 0;">
+                <div id="scQrUploadStatus" style="font-size:11.5px;font-weight:700;margin-bottom:8px;color:#3b82f6;">
+                  ${curQr ? "✅ Bank UPI QR Code uploaded" : "⚠️ Upload PhonePe / GPay / Bank QR screenshot"}
+                </div>
+                <div id="scQrPreviewBox" style="text-align:center;">
+                  ${curQr ? `<img src="${esc(curQr)}" style="max-width:170px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;padding:4px;">` : ""}
+                </div>
+              </div>
+
+              <div class="sc-std-edit-card">
+                <label style="font-size:12px;font-weight:800;display:block;margin-bottom:4px;">👥 Staff Emails (comma-separated)</label>
+                <input type="text" id="scSetStaffEmails" value="${esc(staffStr)}" placeholder="staff1@gmail.com, staff2@gmail.com" style="margin:0;">
+              </div>
+
+              <div style="display:flex;gap:8px;margin-top:14px;">
+                <button type="button" onclick="saveSwiftQrStaffSettings()" style="flex:1;margin:0;padding:11px;background:#16a34a;color:#fff;border-radius:10px;font-size:14px;font-weight:900;">💾 Save Settings</button>
+                ${sp.name ? `<button type="button" onclick="toggleQrStaffEditMode(false)" style="width:auto;margin:0;padding:11px 16px;background:#475569;color:#fff;border-radius:10px;font-size:13px;font-weight:800;">Cancel</button>` : ""}
+              </div>
+            </div>
+
+            <div class="sc-std-footer">
+              <button type="button" class="sc-std-logout-btn" onclick="swiftMerchantLogout()">Log out</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // STANDARD SAVED SETTINGS MENU VIEW (Full Settings List + Top Edit + Bottom Log out)
+      const sec = window.__scMenuOpenSec || {};
+      modal.innerHTML = `
+        <div class="sc-std-drawer">
+          <div class="sc-std-topbar">
+            <div style="min-width:0;">
+              <div style="font-size:16.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">⚙️ Shop Settings &amp; QR</div>
+              <div style="font-size:11.5px;opacity:0.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🏪 ${esc(sp.name || "Local Shop")}</div>
+            </div>
+            <div class="sc-std-top-actions">
+              <button type="button" class="sc-std-edit-pill" onclick="toggleQrStaffEditMode(true)">✏️ Edit</button>
+              <button type="button" class="sc-std-close-ico" onclick="closeSwiftQrStaffModal()">✖</button>
+            </div>
+          </div>
+
+          <div class="sc-std-body">
+            <!-- 1) Shop Profile & Order Mode -->
+            <div class="sc-std-section">
+              <div class="sc-std-row" onclick="toggleScMenuAccordion('shop')">
+                <div class="sc-std-row-left">
+                  <span class="sc-std-ico">🏪</span>
+                  <div style="min-width:0;">
+                    <div class="sc-std-title">Shop Profile &amp; Order Mode</div>
+                    <div class="sc-std-sub">${esc(sp.name || "Local Shop")} • ${esc(curCat)}</div>
+                  </div>
+                </div>
+                <span class="sc-std-chev">${sec.shop ? "⌃" : "⌄"}</span>
+              </div>
+              ${sec.shop ? `
+                <div class="sc-std-detail">
+                  <div class="sc-std-kv"><span style="opacity:0.75;">Shop Name</span><strong>${esc(sp.name || "Local Shop")}</strong></div>
+                  <div class="sc-std-kv"><span style="opacity:0.75;">Category</span><strong>${esc(curCat)}</strong></div>
+                  <div class="sc-std-kv"><span style="opacity:0.75;">Order Mode</span><strong>${esc(modeLabel)}</strong></div>
+                </div>
+              ` : ""}
+            </div>
+
+            <!-- 2) Bank / UPI Payment QR -->
+            <div class="sc-std-section">
+              <div class="sc-std-row" onclick="toggleScMenuAccordion('qr')">
+                <div class="sc-std-row-left">
+                  <span class="sc-std-ico">🏦</span>
+                  <div style="min-width:0;">
+                    <div class="sc-std-title">Bank / UPI Payment QR</div>
+                    <div class="sc-std-sub">${curQr ? "✅ Active — shown to buyers at checkout" : "⚠️ Not uploaded yet — tap Edit to add"}</div>
+                  </div>
+                </div>
+                <span class="sc-std-chev">${sec.qr ? "⌃" : "⌄"}</span>
+              </div>
+              ${sec.qr ? `
+                <div class="sc-std-detail" style="text-align:center;">
+                  ${curQr ? `
+                    <img src="${esc(curQr)}" onclick="openSwiftQrZoom('${esc(curQr)}')" style="max-width:170px;width:100%;border-radius:10px;border:1px solid #cbd5e1;background:#fff;padding:5px;cursor:pointer;">
+                    <div style="font-size:11px;opacity:0.75;margin-top:4px;">Tap QR to enlarge • Tap Edit above to replace</div>
+                  ` : `
+                    <div style="opacity:0.78;text-align:left;">No Bank UPI QR uploaded yet. Tap <strong>✏️ Edit</strong> at the top to upload your PhonePe / GPay / Bank QR screenshot.</div>
+                  `}
+                </div>
+              ` : ""}
+            </div>
+
+            <!-- 3) Staff & Team Access -->
+            <div class="sc-std-section">
+              <div class="sc-std-row" onclick="toggleScMenuAccordion('staff')">
+                <div class="sc-std-row-left">
+                  <span class="sc-std-ico">👥</span>
+                  <div style="min-width:0;">
+                    <div class="sc-std-title">Staff &amp; Team Access</div>
+                    <div class="sc-std-sub">${staffArr.length > 0 ? `${staffArr.length} staff member${staffArr.length > 1 ? "s" : ""} added` : "Only shop owner (no staff added)"}</div>
+                  </div>
+                </div>
+                <span class="sc-std-chev">${sec.staff ? "⌃" : "⌄"}</span>
+              </div>
+              ${sec.staff ? `
+                <div class="sc-std-detail">
+                  ${staffArr.length > 0
+                    ? staffArr.map(em => `<div style="padding:3px 0;">👤 ${esc(em)}</div>`).join("")
+                    : `<div style="opacity:0.75;">No staff emails added yet. Tap <strong>✏️ Edit</strong> to add staff emails.</div>`}
+                </div>
+              ` : ""}
+            </div>
+
+            <!-- 4) Delivery & Shop Operations -->
+            <div class="sc-std-section">
+              <div class="sc-std-row" onclick="toggleScMenuAccordion('ops')">
+                <div class="sc-std-row-left">
+                  <span class="sc-std-ico">🚚</span>
+                  <div style="min-width:0;">
+                    <div class="sc-std-title">Delivery &amp; Shop Operations</div>
+                    <div class="sc-std-sub">Delivery: ${sp.deliveryAvailable ? "ON" : "OFF"} • Tap to manage</div>
+                  </div>
+                </div>
+                <span class="sc-std-chev">${sec.ops ? "⌃" : "⌄"}</span>
+              </div>
+              ${sec.ops ? `
+                <div class="sc-std-detail">
+                  <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;">
+                    <span>Home Delivery</span>
+                    <button type="button" onclick="scMenuToggleDeliveryNow()" style="width:auto;margin:0;padding:5px 12px;border-radius:999px;background:${sp.deliveryAvailable ? "#16a34a" : "#64748b"};color:#fff;font-size:11.5px;font-weight:800;">
+                      ${sp.deliveryAvailable ? "ON" : "OFF"}
+                    </button>
+                  </div>
+                </div>
+              ` : ""}
+            </div>
+
+            <!-- 5) Categories & Business Setup -->
+            <div class="sc-std-section">
+              <div class="sc-std-row" onclick="scMenuOpenCategoriesNow()">
+                <div class="sc-std-row-left">
+                  <span class="sc-std-ico">📂</span>
+                  <div style="min-width:0;">
+                    <div class="sc-std-title">Shop Categories</div>
+                    <div class="sc-std-sub">View or test all 8 merchant categories</div>
+                  </div>
+                </div>
+                <span class="sc-std-chev">›</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sc-std-footer">
+            <button type="button" class="sc-std-logout-btn" onclick="swiftMerchantLogout()">Log out</button>
+          </div>
+        </div>
+      `;
+    };
 
     // Initialize everything cleanly
     applyLang();
