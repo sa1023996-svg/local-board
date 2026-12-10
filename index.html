@@ -18458,6 +18458,60 @@
       `;
     };
 
+
+    // === SHOP-ONLY LOGOUT (STAY LOGGED IN TO ACCOUNT) ===
+    // Override Merchant Settings Logout so it ONLY exits the current Shop -> All 8 Categories
+    // and NEVER logs out the user's main SwiftCart account!
+    window.swiftMerchantLogout = () => {
+      // 1) Close Shop Settings modal cleanly
+      const modal = document.getElementById("swiftMerchantQrStaffModal");
+      if (modal) modal.style.display = "none";
+      window.__qrStaffEditingMode = false;
+
+      // 2) Keep main userProfile & Firebase Auth 100% logged in; only exit active shop view
+      window.__adminPreviewNewMerchant = false;
+      window.__merchantInsideCategoryDetail = false;
+      window.__merchantForceCategories = true;
+
+      // 3) Stay on Merchant tab and show all 8 categories immediately
+      const mv = document.getElementById("merchantView");
+      if (mv) mv.style.display = "block";
+      if (typeof setBottomBarVisible === "function") setBottomBarVisible(true);
+      if (typeof renderMerchantDashboard === "function") renderMerchantDashboard();
+
+      if (typeof swiftToast === "function") {
+        swiftToast("🏪 Exited Shop — Account still logged in. Pick any category!");
+      }
+    };
+
+    // Update bottom button text in Shop Settings menu so it clearly says Shop Logout (Switch Category)
+    const _prevRenderQrModalShopOut = window.renderSwiftQrStaffModal;
+    window.renderSwiftQrStaffModal = () => {
+      if (_prevRenderQrModalShopOut) _prevRenderQrModalShopOut();
+      const modal = document.getElementById("swiftMerchantQrStaffModal");
+      if (!modal) return;
+      modal.querySelectorAll(".sc-std-logout-btn").forEach(btn => {
+        btn.innerText = "🏪 Log out of Shop (Switch Category)";
+        btn.onclick = () => window.swiftMerchantLogout();
+      });
+    };
+
+    // Also keep a quick "Shop Log out" action inside the top testing bar when inspecting any category
+    const _prevRenderMerchDashShopOut = window.renderMerchantDashboard;
+    window.renderMerchantDashboard = () => {
+      if (_prevRenderMerchDashShopOut) _prevRenderMerchDashShopOut();
+      const bar = document.getElementById("smTestBackBar");
+      if (bar && !bar.querySelector(".sm-quick-shop-exit")) {
+        const exitBtn = document.createElement("button");
+        exitBtn.type = "button";
+        exitBtn.className = "sm-quick-shop-exit";
+        exitBtn.innerText = "🔄 Switch Category";
+        exitBtn.style.cssText = "width:auto;margin:0;padding:6px 10px;background:#0f172a;color:#fff;border-radius:8px;font-size:11.5px;font-weight:800;flex-shrink:0;";
+        exitBtn.onclick = () => window.swiftMerchantLogout();
+        bar.appendChild(exitBtn);
+      }
+    };
+
     // Initialize everything cleanly
     applyLang();
     loadProfileUI();
