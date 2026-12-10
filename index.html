@@ -2765,6 +2765,60 @@
       border-radius: 8px !important;
     }
 
+  
+    /* === MERCHANT CATEGORY BACK-NAV & TEST MODE === */
+    .sm-test-backbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      border-radius: 11px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
+    body.dark-mode .sm-test-backbar {
+      background: #1e293b !important;
+      border-color: #3b82f6 !important;
+      color: #e2e8f0 !important;
+    }
+    .sm-cat-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .sm-cat-picker-card {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px 10px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .sm-cat-picker-card:active {
+      transform: scale(0.97);
+      border-color: #2563eb;
+    }
+    body.dark-mode .sm-cat-picker-card {
+      background: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f8fafc !important;
+    }
+    .sm-cat-picker-card.is-current {
+      border-color: #2563eb !important;
+      background: #eff6ff !important;
+    }
+    body.dark-mode .sm-cat-picker-card.is-current {
+      background: #1e3a8a !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -6188,6 +6242,8 @@
     };
 
     function handleBackAction(targetState) {
+      if (window.__swiftHandleCustomBack && window.__swiftHandleCustomBack()) return;
+
       // 1) Close any open modal / full-screen photo / call
       if (closeAnyOpenModal()) return;
       // 2) Close WhatsApp chat screen & restore bottom bar
@@ -6223,6 +6279,7 @@
       if (txt.includes("Shops")) clickedTab = "shops";
       else if (txt.includes("Buy/Sell")) clickedTab = "buysell";
       else if (txt.includes("Friends")) clickedTab = "friends";
+      else if (txt.includes("Merchant")) clickedTab = "merchant";
       else if (txt.includes("Profile")) clickedTab = "profile";
 
       const prevTab = currentMainTab;
@@ -16636,6 +16693,265 @@
     window.openSwiftAdminPanel = (...args) => {
       if (_origOpenAdminPanelMgr) _origOpenAdminPanelMgr(...args);
       renderAdminMerchantManager();
+    };
+
+
+    // === MERCHANT CATEGORY BACK-NAV & TEST MODE FIX ===
+    // Final launch ke time sirf isko false kar dena hai:
+    const SWIFT_MERCHANT_TEST_MODE = true;
+
+    const SWIFT_TEST_CATS = [
+      { id: "Grocery", icon: "🥦", label: "Grocery", bizMode: "shopping_grocery" },
+      { id: "Fashion", icon: "👕", label: "Fashion", bizMode: "shopping_grocery" },
+      { id: "Mobiles", icon: "📱", label: "Mobiles", bizMode: "shopping_grocery" },
+      { id: "Food", icon: "🍔", label: "Food / Hotel", bizMode: "hotel_selfservice" },
+      { id: "Medical", icon: "💊", label: "Medical", bizMode: "shopping_grocery" },
+      { id: "Electronics", icon: "🎧", label: "Electronics", bizMode: "shopping_grocery" },
+      { id: "Services", icon: "🛠️", label: "Services", bizMode: "shopping_grocery" },
+      { id: "Jobs", icon: "💼", label: "Jobs", bizMode: "shopping_grocery" }
+    ];
+
+    window.__merchantForceCategories = false;
+    window.__merchantInsideCategoryDetail = false;
+    window.__merchantTestingCatLabel = "";
+
+    function isAnyTopModalOpenNow() {
+      const modalIds = [
+        "storyModal", "merchantItemModal", "swiftAdminModal",
+        "swiftCleanEditProfileModal", "swiftProfileMediaLightbox",
+        "threeLinesSettingsModal", "swiftAuthModal", "shopStorefrontModal"
+      ];
+      return modalIds.some(id => {
+        const el = document.getElementById(id);
+        return el && el.style.display && el.style.display !== "none";
+      });
+    }
+
+    // Open a specific category inside Merchant without permanently locking out the category list
+    window.openMerchantCategoryForTesting = (catId, bizModeOverride, reachOverride) => {
+      const catObj = SWIFT_TEST_CATS.find(c => c.id === catId) || SWIFT_TEST_CATS[0];
+      const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+
+      sp.category = catObj.id;
+      sp.cat = catObj.id;
+      sp.bizMode = bizModeOverride || catObj.bizMode || "shopping_grocery";
+      sp.reachMode = reachOverride || sp.reachMode || "local_3km";
+      sp.rolePicked = true;
+
+      window.__merchantForceCategories = false;
+      window.__merchantInsideCategoryDetail = true;
+      window.__merchantTestingCatLabel = `${catObj.icon} ${catObj.label}`;
+
+      try { activeMerchantSubTab = "setup"; } catch (e) {}
+      if (typeof pushSubScreenState === "function") {
+        pushSubScreenState("merchant_cat_" + catObj.id.toLowerCase());
+      }
+      if (typeof renderMerchantDashboard === "function") renderMerchantDashboard();
+    };
+
+    // Return cleanly to the Merchant Categories screen (without exiting Merchant tab)
+    window.returnToMerchantCategories = () => {
+      const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+      window.__merchantInsideCategoryDetail = false;
+      window.__merchantForceCategories = true;
+      // If shop has not been formally saved yet, unlock rolePicked so refresh also stays unlocked
+      if (!sp.name) {
+        sp.rolePicked = false;
+        try { localStorage.setItem("shopProfile", JSON.stringify(sp)); } catch (e) {}
+      }
+      if (typeof renderMerchantDashboard === "function") renderMerchantDashboard();
+    };
+
+    // Return directly to saved shop dashboard (if admin/merchant already has a saved shop)
+    window.exitMerchantCategoryTestToShop = () => {
+      window.__merchantForceCategories = false;
+      window.__merchantInsideCategoryDetail = false;
+      try { activeMerchantSubTab = "pending"; } catch (e) {}
+      if (typeof renderMerchantDashboard === "function") renderMerchantDashboard();
+    };
+
+    // Wrap selectMerchantInitialRole so tapping any 3-Role card also pushes Back history and stays reversible
+    const _prevSelectRoleBack = window.selectMerchantInitialRole;
+    window.selectMerchantInitialRole = (bizMode, reachMode) => {
+      if (window.__adminPreviewNewMerchant) {
+        if (_prevSelectRoleBack) return _prevSelectRoleBack(bizMode, reachMode);
+        return;
+      }
+      const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+      sp.bizMode = bizMode;
+      sp.reachMode = reachMode;
+      sp.rolePicked = true;
+      // Do NOT permanently lock rolePicked in localStorage if shop name isn't saved yet
+      if (sp.name) {
+        try { localStorage.setItem("shopProfile", JSON.stringify(sp)); } catch (e) {}
+      }
+
+      window.__merchantForceCategories = false;
+      window.__merchantInsideCategoryDetail = true;
+      window.__merchantTestingCatLabel = reachMode === "all_india_wholesaler"
+        ? "🏭 All-India Wholesaler"
+        : (bizMode === "hotel_selfservice" ? "🍽️ Hotel / Food" : "🏪 Local Retail (3 KM)");
+
+      try { activeMerchantSubTab = "setup"; } catch (e) {}
+      if (typeof pushSubScreenState === "function") {
+        pushSubScreenState("merchant_role_" + (bizMode || "shop"));
+      }
+      if (typeof renderMerchantDashboard === "function") renderMerchantDashboard();
+    };
+
+    // Wrap renderMerchantDashboard to show clean reversible Categories Picker & Top Back Bar
+    const _prevRenderMerchDashBack = window.renderMerchantDashboard;
+    window.renderMerchantDashboard = () => {
+      const mv = document.getElementById("merchantView");
+      if (!mv) return;
+
+      // Keep Admin Inspector Mode untouched when active
+      if (window.__adminPreviewNewMerchant) {
+        if (_prevRenderMerchDashBack) return _prevRenderMerchDashBack();
+        return;
+      }
+
+      const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+      const myEmail = (typeof fbAuthInstance !== "undefined" && fbAuthInstance && fbAuthInstance.currentUser)
+        ? (fbAuthInstance.currentUser.email || "").toLowerCase()
+        : "";
+      const mList = (typeof allMerchantsList !== "undefined" && Array.isArray(allMerchantsList)) ? allMerchantsList : [];
+      const staffEmployer = mList.find(m => Array.isArray(m.staffEmails) && myEmail && m.staffEmails.includes(myEmail));
+      const isStaffMode = !!staffEmployer && staffEmployer.merchantId !== deviceId;
+
+      const shouldShowCatPicker = !isStaffMode && (
+        window.__merchantForceCategories || (!sp.rolePicked && !sp.name)
+      );
+
+      if (shouldShowCatPicker) {
+        const curCat = sp.category || sp.cat || "";
+        mv.innerHTML = `
+          <div class="box" style="margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div>
+                <strong style="font-size:16px;">🏪 Select Shop Category</strong>
+                <div style="font-size:11.5px;opacity:0.78;margin-top:2px;">Tap any category to open &amp; test. Press Back anytime to return here.</div>
+              </div>
+              ${sp.name ? `<button type="button" onclick="exitMerchantCategoryTestToShop()" style="width:auto;margin:0;padding:6px 10px;background:#16a34a;color:#fff;border-radius:8px;font-size:11.5px;font-weight:800;flex-shrink:0;">↩️ ${sp.name}</button>` : ""}
+            </div>
+          </div>
+
+          <div class="sm-cat-picker-grid">
+            ${SWIFT_TEST_CATS.map(c => `
+              <div class="sm-cat-picker-card ${curCat === c.id ? "is-current" : ""}" onclick="openMerchantCategoryForTesting('${c.id}')">
+                <span style="font-size:24px;">${c.icon}</span>
+                <div>
+                  <strong style="font-size:13.5px;display:block;">${c.label}</strong>
+                  <span style="font-size:10.5px;opacity:0.72;">Tap to open</span>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          <div class="box" style="margin-bottom:8px;padding:10px 12px;">
+            <strong style="font-size:13.5px;">🏢 Or Choose Business Mode Directly</strong>
+          </div>
+          <div class="role-pick-card" onclick="selectMerchantInitialRole('hotel_selfservice', 'local_3km')">
+            <div style="font-size:30px;">🍽️</div>
+            <div>
+              <strong style="font-size:14px;">Hotel / Fast-Food / Tea Stall</strong>
+              <div style="font-size:11.5px;opacity:0.8;">Self-Service QR + Order Number + Pickup PIN</div>
+            </div>
+          </div>
+          <div class="role-pick-card" onclick="selectMerchantInitialRole('shopping_grocery', 'local_3km')">
+            <div style="font-size:30px;">🏪</div>
+            <div>
+              <strong style="font-size:14px;">Local Retail Shop (3 KM)</strong>
+              <div style="font-size:11.5px;opacity:0.8;">Grocery, Fashion, Mobiles, Medical</div>
+            </div>
+          </div>
+          <div class="role-pick-card" onclick="selectMerchantInitialRole('shopping_grocery', 'all_india_wholesaler')">
+            <div style="font-size:30px;">🏭</div>
+            <div>
+              <strong style="font-size:14px;">Wholesaler / Factory (All-India)</strong>
+              <div style="font-size:11.5px;opacity:0.8;">Bulk items across India</div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (_prevRenderMerchDashBack) _prevRenderMerchDashBack();
+
+      // Add clean Back-to-Categories bar at the top while testing or before shop is saved
+      if (!isStaffMode && (SWIFT_MERCHANT_TEST_MODE || !sp.name || window.__merchantInsideCategoryDetail)) {
+        const oldBar = document.getElementById("smTestBackBar");
+        if (oldBar) oldBar.remove();
+        const bar = document.createElement("div");
+        bar.id = "smTestBackBar";
+        bar.className = "sm-test-backbar";
+        const activeLabel = window.__merchantTestingCatLabel || (sp.category ? ("📂 " + sp.category) : "🏪 Shop Setup");
+        bar.innerHTML = `
+          <button type="button" onclick="returnToMerchantCategories()" style="width:auto;margin:0;padding:6px 11px;background:#2563eb;color:#fff;border-radius:8px;font-size:12px;font-weight:800;">⬅️ Categories</button>
+          <span style="font-size:12px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${activeLabel}</span>
+        `;
+        mv.prepend(bar);
+      }
+    };
+
+    // Also track Shops Tab (#shopsView) category taps so Back resets from Grocery -> All cleanly
+    window.__shopsActiveCatSub = false;
+    document.addEventListener("click", (e) => {
+      const sv = document.getElementById("shopsView");
+      if (!sv || sv.style.display === "none") return;
+      if (!sv.contains(e.target)) return;
+      const targetBtn = e.target.closest("button, div");
+      if (!targetBtn) return;
+      const txt = (targetBtn.innerText || "").trim();
+      const catNames = ["Grocery", "Fashion", "Mobiles", "Food", "Medical", "Electronics", "Services", "Jobs"];
+      if (catNames.some(c => txt === c || txt.endsWith("\n" + c) || txt.includes(" " + c)) && txt.length < 28) {
+        if (!window.__shopsActiveCatSub && typeof pushSubScreenState === "function") {
+          window.__shopsActiveCatSub = true;
+          pushSubScreenState("shops_cat");
+        }
+      } else if (txt === "All" || txt.endsWith("\nAll")) {
+        window.__shopsActiveCatSub = false;
+      }
+    }, true);
+
+    // Custom Back Interceptor: steps back 1 level inside Merchant/Shops instead of exiting!
+    window.__swiftHandleCustomBack = () => {
+      // Let open modals (Story, Add Item, Admin, Settings, Storefront) close normally first
+      if (isAnyTopModalOpenNow()) return false;
+
+      const mv = document.getElementById("merchantView");
+      if (mv && mv.style.display !== "none") {
+        const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+        if (window.__adminPreviewNewMerchant && typeof window.adminExitMerchantOnboardingPreview === "function") {
+          window.adminExitMerchantOnboardingPreview();
+          return true;
+        }
+        if (window.__merchantInsideCategoryDetail || (!sp.name && sp.rolePicked)) {
+          window.returnToMerchantCategories();
+          return true;
+        }
+        // If already on Merchant root/categories, step cleanly back to Home instead of exiting
+        if (typeof switchToMainTab === "function") {
+          switchToMainTab("home", false);
+          return true;
+        }
+      }
+
+      const sv = document.getElementById("shopsView");
+      if (sv && sv.style.display !== "none" && window.__shopsActiveCatSub) {
+        window.__shopsActiveCatSub = false;
+        // Find and click the "All" category tile inside #shopsView
+        const allTile = Array.from(sv.querySelectorAll("button, div")).find(el => {
+          const t = (el.innerText || "").trim();
+          return (t === "All" || t.endsWith("\nAll")) && el.children.length <= 2;
+        });
+        if (allTile) {
+          allTile.click();
+          return true;
+        }
+      }
+
+      return false;
     };
 
     // Initialize everything cleanly
