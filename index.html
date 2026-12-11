@@ -3120,6 +3120,62 @@
       border: 1.5px solid rgba(255, 255, 255, 0.75) !important;
     }
 
+  
+    /* === COMPACT RED BOX LOGOUT + TEMP EXIT FOR CATEGORIES === */
+    #mBottomLogoutBox,
+    .m-bottom-logout-box {
+      margin-top: 22px !important;
+      padding: 14px 4px 10px 4px !important;
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 10px !important;
+      border-top: 1px solid rgba(148, 163, 184, 0.24) !important;
+      background: transparent !important;
+    }
+    .m-temp-exit-pill-btn,
+    body.dark-mode .m-temp-exit-pill-btn {
+      width: auto !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 6px !important;
+      margin: 0 !important;
+      padding: 9px 15px !important;
+      border-radius: 10px !important;
+      background: #2563eb !important;
+      color: #ffffff !important;
+      font-size: 13px !important;
+      font-weight: 800 !important;
+      border: none !important;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.30) !important;
+      cursor: pointer !important;
+    }
+    .m-bottom-logout-btn,
+    body.dark-mode .m-bottom-logout-btn {
+      width: auto !important;
+      min-width: 112px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 6px !important;
+      margin: 0 !important;
+      padding: 9px 20px !important;
+      border-radius: 10px !important;
+      background: #dc2626 !important;
+      color: #ffffff !important;
+      font-size: 13px !important;
+      font-weight: 800 !important;
+      border: none !important;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.36) !important;
+      cursor: pointer !important;
+    }
+    .m-bottom-logout-btn:active,
+    .m-temp-exit-pill-btn:active {
+      transform: scale(0.96);
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -16952,7 +17008,7 @@
           outBox.id = "mBottomLogoutBox";
           outBox.className = "m-bottom-logout-box";
           outBox.innerHTML = `
-            <button type="button" class="m-bottom-logout-btn" onclick="tempExitShopForTesting()">Log out</button>
+            ${window.SHOW_TEMP_CAT_EXIT_BTN !== false ? `<button type="button" class="m-temp-exit-pill-btn" onclick="tempExitShopForTesting()">🔄 Exit (Test Categories)</button>` : ""}<button type="button" class="m-bottom-logout-btn" onclick="swiftMerchantRedLogoutClick()">🚪 Log out</button>
           `;
           slot.appendChild(outBox);
         }
@@ -17031,8 +17087,8 @@
       sp.rolePicked = true;
       window.__tempExitedShopScreen = false;
       window.__mSettingsEditUnlocked = false;
-      try { activeMerchantSubTab = "setup"; } catch (e) {}
-      try { history.pushState({ tab: "merchant", sub: "merchant_setup" }, "", "#merchant/setup"); } catch (e) {}
+      try { activeMerchantSubTab = "catalog"; } catch (e) {}
+      setMerchantSetupFullscreenState(false);
       if (typeof window.renderMerchantDashboard === "function") window.renderMerchantDashboard();
       setTimeout(applyCleanSetupScreenNow, 30);
     };
@@ -17719,6 +17775,30 @@
         }
       }
       return false;
+    };
+
+  
+
+    // === COMPACT RED BOX LOGOUT + TEMP EXIT FOR CATEGORIES ===
+    // Launch ke waqt sirf isko false karte hi temporary Exit button hat jayega:
+    window.SHOW_TEMP_CAT_EXIT_BTN = true;
+
+    window.swiftMerchantRedLogoutClick = async () => {
+      const ok = confirm("क्या आप अपने SwiftCart अकाउंट से Log out करना चाहते हैं?\n\n(सिर्फ दूसरी कैटेगरी टेस्ट करने के लिए Cancel दबाएँ और पास वाला 'Exit (Test Categories)' बटन इस्तेमाल करें।)");
+      if (!ok) return;
+      try {
+        if (typeof fbAuthInstance !== "undefined" && fbAuthInstance && typeof fbAuthInstance.signOut === "function") {
+          await fbAuthInstance.signOut();
+        }
+      } catch (e) {}
+      try {
+        localStorage.removeItem("shopProfile");
+        localStorage.removeItem("localShopProfile");
+        localStorage.removeItem("userProfile");
+        sessionStorage.removeItem("swiftcart_active_tab");
+      } catch (e) {}
+      location.hash = "#home";
+      location.reload();
     };
 
   </script>
