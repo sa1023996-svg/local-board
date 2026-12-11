@@ -3101,6 +3101,25 @@
       border-radius: 12px;
     }
 
+  
+    /* === FIX READY ALARM STOP BUTTON VISIBILITY IN DARK MODE === */
+    #customerReadyAlarmOverlay .ready-alarm-stop-btn,
+    body.dark-mode #customerReadyAlarmOverlay .ready-alarm-stop-btn,
+    #customerReadyAlarmCard button[onclick*="stopCustomerReadyAlarm"]:first-of-type,
+    body.dark-mode #customerReadyAlarmCard button[onclick*="stopCustomerReadyAlarm"]:first-of-type {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      border: 2px solid #ffffff !important;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25) !important;
+      opacity: 1 !important;
+    }
+    #customerReadyAlarmOverlay .ready-alarm-receipt-btn,
+    body.dark-mode #customerReadyAlarmOverlay .ready-alarm-receipt-btn {
+      background: rgba(15, 23, 42, 0.42) !important;
+      color: #ffffff !important;
+      border: 1.5px solid rgba(255, 255, 255, 0.75) !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -14219,6 +14238,7 @@
 
     // Full Customer Ready Alarm Launcher
     function triggerCustomerReadyAlarm(o, pingStamp) {
+      if (window.__shouldBlockReadyAlarmOnMerchantDevice && window.__shouldBlockReadyAlarmOnMerchantDevice(o)) return;
       markOrderReadyAck(o.id, pingStamp);
       stopCustomerReadyAlarm();
 
@@ -14273,10 +14293,10 @@
             </div>
           </div>
           <div style="font-size:13px;margin-bottom:16px;line-height:1.4;">🛍️ ${itemsSummary}</div>
-          <button type="button" onclick="stopCustomerReadyAlarm()" style="margin:0 0 8px 0;padding:13px;background:#ffffff;color:#0f172a !important;font-weight:900;border-radius:12px;font-size:15px;border:none;">
+          <button type="button" onclick="stopCustomerReadyAlarm()" class="ready-alarm-stop-btn" style="margin:0 0 8px 0;padding:13px;background:#ffffff !important;color:#0f172a !important;font-weight:900;border-radius:12px;font-size:15px;border:none;">
             🔕 ${T("OK, Got It (Stop Ring)", "ठीक है, समझ गया (घंटी बंद करें)")}
           </button>
-          <button type="button" onclick="stopCustomerReadyAlarm();openPosReceiptModal('${o.id}')" style="margin:0;padding:10px;background:rgba(0,0,0,0.28);color:#ffffff !important;font-weight:bold;border-radius:10px;font-size:13px;border:1px solid rgba(255,255,255,0.4);">
+          <button type="button" onclick="stopCustomerReadyAlarm();openPosReceiptModal('${o.id}')" class="ready-alarm-receipt-btn" style="margin:0;padding:10px;background:rgba(15,23,42,0.42) !important;color:#ffffff !important;font-weight:bold;border-radius:10px;font-size:13px;border:1.5px solid rgba(255,255,255,0.75);">
             🧾 ${T("Open Receipt & Shop Map", "रसीद व दुकान का मैप देखें")}
           </button>
         `;
@@ -17631,6 +17651,74 @@
           } catch (e) {}
         }
       }
+    };
+
+  
+
+    // === FIX MERCHANT PHONE RING & READY STOP BUTTON VISIBILITY ===
+    window.__merchantMarkedReadyOrderIds = new Set();
+    try {
+      const savedMarked = JSON.parse(sessionStorage.getItem("swift_merchant_ready_ids") || "[]");
+      if (Array.isArray(savedMarked)) savedMarked.forEach(id => window.__merchantMarkedReadyOrderIds.add(id));
+    } catch (e) {}
+
+    function rememberMerchantReadyAction(orderId) {
+      if (!orderId) return;
+      window.__merchantMarkedReadyOrderIds.add(orderId);
+      try {
+        sessionStorage.setItem("swift_merchant_ready_ids", JSON.stringify(Array.from(window.__merchantMarkedReadyOrderIds).slice(-50)));
+      } catch (e) {}
+    }
+
+    const _origUpdateStatusMuteMerchant = window.updateSelfOrderStatus;
+    window.updateSelfOrderStatus = async (orderId, newStatus) => {
+      if (newStatus === "ready" || newStatus === "completed") {
+        rememberMerchantReadyAction(orderId);
+      }
+      if (_origUpdateStatusMuteMerchant) return await _origUpdateStatusMuteMerchant(orderId, newStatus);
+    };
+
+    const _origRingAgainMuteMerchant = window.ringCustomerOrderAgain;
+    window.ringCustomerOrderAgain = async (orderId) => {
+      rememberMerchantReadyAction(orderId);
+      if (_origRingAgainMuteMerchant) return await _origRingAgainMuteMerchant(orderId);
+    };
+
+    window.__shouldBlockReadyAlarmOnMerchantDevice = (o) => {
+      if (!o) return true;
+      // 1) This phone itself clicked Mark Ready / Ring Again for this order
+      if (window.__merchantMarkedReadyOrderIds && window.__merchantMarkedReadyOrderIds.has(o.id)) {
+        return true;
+      }
+      // 2) This phone is currently open on the Merchant Dashboard tab
+      const mv = document.getElementById("merchantView");
+      if (mv && mv.style.display !== "none") {
+        return true;
+      }
+      // 3) This phone is the Shop Owner / Merchant for this order
+      if (o.merchantId && typeof deviceId !== "undefined" && o.merchantId === deviceId) {
+        return true;
+      }
+      if (o.merchantId && typeof shopProfile === "object" && shopProfile && shopProfile.merchantId && shopProfile.merchantId === o.merchantId) {
+        return true;
+      }
+      // 4) Order has a specific customer deviceId that does NOT match this device (prevents same-email merchant phone from ringing)
+      if (o.customerId && typeof deviceId !== "undefined" && o.customerId !== deviceId) {
+        const myEmail = (typeof fbAuthInstance !== "undefined" && fbAuthInstance && fbAuthInstance.currentUser)
+          ? (fbAuthInstance.currentUser.email || "").toLowerCase()
+          : "";
+        const mObj = (typeof allMerchantsList !== "undefined" && Array.isArray(allMerchantsList))
+          ? allMerchantsList.find(x => x.merchantId === o.merchantId)
+          : null;
+        const isShopStaff = !!(mObj && myEmail && (
+          (Array.isArray(mObj.staffEmails) && mObj.staffEmails.includes(myEmail)) ||
+          (Array.isArray(mObj.kitchenStaffEmails) && mObj.kitchenStaffEmails.includes(myEmail))
+        ));
+        if (isShopStaff || (typeof shopProfile === "object" && shopProfile && shopProfile.name)) {
+          return true;
+        }
+      }
+      return false;
     };
 
   </script>
