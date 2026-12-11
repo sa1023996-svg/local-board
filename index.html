@@ -2693,7 +2693,7 @@
     }
 
   
-    /* === UNIFIED FULLSCREEN QR&STAFF + ORDER SELECT + AUTO RECEIPT === */
+    /* === BULLETPROOF FULLSCREEN QR&STAFF + ORDER SELECT + AUTO RECEIPT === */
     body.m-setup-fullscreen #swiftTopHeader,
     body.m-setup-fullscreen .swift-top-header {
       display: none !important;
@@ -2701,6 +2701,10 @@
     body.m-setup-fullscreen #merchantView {
       padding-top: 8px !important;
       padding-bottom: 28px !important;
+    }
+    /* Hard-hide saim shop card, toggles, earning pill & Pending/Closed/Items bar in full-screen setup */
+    body.m-setup-fullscreen #merchantView > :not(#mSetupFullHeader):not(#merchantBodySlot) {
+      display: none !important;
     }
     .m-setup-topbar {
       display: flex;
@@ -16497,7 +16501,7 @@
     }, 300);
   
 
-    // === UNIFIED FULLSCREEN QR&STAFF + ORDER SELECT + AUTO RECEIPT ===
+    // === BULLETPROOF FULLSCREEN QR&STAFF + ORDER SELECT + AUTO RECEIPT ===
     const SHOW_MERCHANT_LOGOUT_EXIT_BTN = true;
 
     const SWIFT_TEST_CATS = [
@@ -16517,6 +16521,7 @@
     window.__sfSelectedIndices = new Set();
     window.__sfPreselectHint = null;
     window.__ssSelectedOnlyIndices = null;
+    let __mSetupObserver = null;
 
     function setMerchantSetupFullscreenState(isFull) {
       document.body.classList.toggle("m-setup-fullscreen", !!isFull);
@@ -16525,93 +16530,11 @@
       }
     }
 
-    window.toggleMerchantSetupEdit = (unlock) => {
-      window.__mSettingsEditUnlocked = !!unlock;
-      if (typeof window.renderMerchantDashboard === "function") window.renderMerchantDashboard();
-    };
-
-    window.toggleMerchantStaffDrawer = () => {
-      window.__mStaffSectionOpen = !window.__mStaffSectionOpen;
-      const sec = document.getElementById("mStaffCollapsibleSection");
-      if (sec) sec.style.display = window.__mStaffSectionOpen ? "block" : "none";
-    };
-
-    window.exitMerchantSetupScreen = () => {
-      window.__mSettingsEditUnlocked = false;
-      window.__mStaffSectionOpen = false;
+    function renderTempExitCategoryScreen(mv) {
       setMerchantSetupFullscreenState(false);
-      if (typeof window.switchMerchantSubTab === "function") {
-        window.switchMerchantSubTab("pending");
-      }
-    };
-
-    window.tempExitShopForTesting = () => {
-      window.__mSettingsEditUnlocked = false;
-      window.__mStaffSectionOpen = false;
-      window.__tempExitedShopScreen = true;
-      setMerchantSetupFullscreenState(false);
-      if (typeof window.renderMerchantDashboard === "function") window.renderMerchantDashboard();
-    };
-
-    window.tempReturnToSavedShop = () => {
-      window.__tempExitedShopScreen = false;
-      setMerchantSetupFullscreenState(false);
-      if (typeof window.switchMerchantSubTab === "function") {
-        window.switchMerchantSubTab("pending");
-      } else if (typeof window.renderMerchantDashboard === "function") {
-        window.renderMerchantDashboard();
-      }
-    };
-
-    window.tempEnterCategoryForTesting = (catId, bizModeOverride, reachOverride) => {
-      const cat = SWIFT_TEST_CATS.find(c => c.id === catId) || SWIFT_TEST_CATS[0];
       const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
-      sp.category = cat.id;
-      sp.cat = cat.id;
-      sp.bizMode = bizModeOverride || cat.bizMode || "shopping_grocery";
-      sp.reachMode = reachOverride || "local_3km";
-      sp.rolePicked = true;
-      window.__tempExitedShopScreen = false;
-      window.__mSettingsEditUnlocked = false;
-      try { activeMerchantSubTab = "setup"; } catch (e) {}
-      if (typeof window.renderMerchantDashboard === "function") window.renderMerchantDashboard();
-    };
-
-    const _uOrigSwitchMTab = window.switchMerchantSubTab;
-    window.switchMerchantSubTab = (sub) => {
-      window.__tempExitedShopScreen = false;
-      if (sub === "setup") {
-        const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
-        window.__mSettingsEditUnlocked = !sp.name;
-        window.__mStaffSectionOpen = false;
-        if (typeof pushSubScreenState === "function") pushSubScreenState("merchant_setup");
-      } else {
-        window.__mSettingsEditUnlocked = false;
-        window.__mStaffSectionOpen = false;
-        setMerchantSetupFullscreenState(false);
-      }
-      if (_uOrigSwitchMTab) return _uOrigSwitchMTab(sub);
-    };
-
-    const _uOrigSaveMConfig = window.saveMerchantConfiguration;
-    window.saveMerchantConfiguration = async (silent = false) => {
-      if (!silent) window.__mSettingsEditUnlocked = false;
-      if (_uOrigSaveMConfig) await _uOrigSaveMConfig(silent);
-      if (!silent && typeof window.renderMerchantDashboard === "function") {
-        window.renderMerchantDashboard();
-      }
-    };
-
-    const _uOrigRenderMDash = window.renderMerchantDashboard;
-    window.renderMerchantDashboard = () => {
-      const mv = document.getElementById("merchantView");
-      if (!mv) return;
-
-      // Exited Shop -> Category / Business Mode Switcher
-      if (SHOW_MERCHANT_LOGOUT_EXIT_BTN && window.__tempExitedShopScreen) {
-        setMerchantSetupFullscreenState(false);
-        const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
-        mv.innerHTML = `
+      mv.innerHTML = `
+        <div id="mTempExitScreenRoot">
           <div class="box" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <div>
               <strong style="font-size:16px;">🏪 Switch / Test Shop Category</strong>
@@ -16653,149 +16576,313 @@
               <div style="font-size:11.5px;opacity:0.8;">Bulk items across India</div>
             </div>
           </div>
-        `;
-        return;
-      }
-
-      if (_uOrigRenderMDash) _uOrigRenderMDash();
-
-      const inSetup = (typeof activeMerchantSubTab !== "undefined" && activeMerchantSubTab === "setup" && mv.style.display !== "none");
-      if (!inSetup) {
-        setMerchantSetupFullscreenState(false);
-        return;
-      }
-
-      const slot = document.getElementById("merchantBodySlot");
-      if (!slot) return;
-
-      const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
-      const isEditing = !!window.__mSettingsEditUnlocked || !sp.name;
-
-      // 1) TRUE FULL-SCREEN: Hide Merchant header, saim shop card, Shop/Delivery toggles, Earning, Sub-Tabs & Bottom Nav
-      setMerchantSetupFullscreenState(true);
-      Array.from(mv.children).forEach(child => {
-        if (child.id !== "merchantBodySlot" && child.id !== "mSetupFullHeader") {
-          child.style.display = "none";
-        }
-      });
-
-      // 2) Clean Top Bar with Back + Corner Edit Button
-      let hdr = document.getElementById("mSetupFullHeader");
-      if (hdr) hdr.remove();
-      hdr = document.createElement("div");
-      hdr.id = "mSetupFullHeader";
-      hdr.className = "m-setup-topbar";
-      hdr.innerHTML = `
-        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-          <button type="button" class="m-setup-back-btn" onclick="exitMerchantSetupScreen()">⬅️ Back</button>
-          <strong style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">⚙️ Shop Settings &amp; QR</strong>
         </div>
-        ${isEditing
-          ? (sp.name ? `<button type="button" class="m-setup-edit-btn editing" onclick="toggleMerchantSetupEdit(false)">✖ Cancel</button>` : "")
-          : `<button type="button" class="m-setup-edit-btn" onclick="toggleMerchantSetupEdit(true)">✏️ Edit</button>`}
       `;
-      mv.prepend(hdr);
+    }
 
-      // 3) Hide Kitchen Staff (KOT Only) & Counter/Cashier Staff behind Profile-Style Person Avatar ("Add Staff")
-      const staffCards = [];
-      Array.from(slot.children).forEach(card => {
-        if (card.id === "shopGpsPinBox" || card.id === "mAddStaffAvatarBtn" || card.id === "mStaffCollapsibleSection" || card.id === "mBottomLogoutBox") return;
-        const txt = (card.innerText || "") + " " + (card.innerHTML || "");
-        const isStaff = /Kitchen\s*Staff|KOT\s*Only|Counter\s*\/\s*Cashier|Cashier\s*Staff|addKitchenStaffEmail|addMerchantStaffEmail|mKitchenEmailInp|mStaffEmailInp/i.test(txt)
-          && !/Shop\s*Category|Order\s*Mode|saveMerchantConfiguration|Free\s*Printable/i.test(txt);
-        if (isStaff) staffCards.push(card);
-      });
+    function applyCleanSetupScreenNow() {
+      const mv = document.getElementById("merchantView");
+      if (!mv) return;
 
-      if (staffCards.length > 0 && !document.getElementById("mAddStaffAvatarBtn")) {
-        const avatarCard = document.createElement("div");
-        avatarCard.id = "mAddStaffAvatarBtn";
-        avatarCard.className = "m-add-staff-avatar-card";
-        avatarCard.onclick = () => window.toggleMerchantStaffDrawer();
-        avatarCard.innerHTML = `
-          <div class="m-add-staff-avatar-circle">
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="color:#0f172a;">
-              <circle cx="12" cy="8.2" r="3.6"></circle>
-              <path d="M5.2 19.2c0-3.4 3.05-5.7 6.8-5.7s6.8 2.3 6.8 5.7z"></path>
-            </svg>
-          </div>
-          <div class="m-add-staff-avatar-label">Add Staff</div>
-        `;
-
-        const staffWrap = document.createElement("div");
-        staffWrap.id = "mStaffCollapsibleSection";
-        staffWrap.style.display = window.__mStaffSectionOpen ? "block" : "none";
-
-        const firstStaff = staffCards[0];
-        slot.insertBefore(avatarCard, firstStaff);
-        slot.insertBefore(staffWrap, firstStaff);
-        staffCards.forEach(c => staffWrap.appendChild(c));
-      }
-
-      // 4) LOCK ALL SAVED DETAILS (READ-ONLY) UNTIL CORNER "EDIT" IS TAPPED
-      if (!isEditing) {
-        const gpsBox = slot.querySelector("#shopGpsPinBox");
-        if (gpsBox) {
-          gpsBox.querySelectorAll("button").forEach(b => { b.style.display = "none"; });
+      if (__mSetupObserver) __mSetupObserver.disconnect();
+      try {
+        if (mv.style.display === "none") {
+          setMerchantSetupFullscreenState(false);
+          return;
         }
 
-        Array.from(slot.children).forEach(card => {
-          if (card.id === "shopGpsPinBox" || card.id === "mAddStaffAvatarBtn" || card.id === "mStaffCollapsibleSection" || card.id === "mBottomLogoutBox") return;
+        // Keep temporary Exit Shop Category screen intact even if background snapshot fires
+        if (SHOW_MERCHANT_LOGOUT_EXIT_BTN && window.__tempExitedShopScreen) {
+          if (!document.getElementById("mTempExitScreenRoot")) {
+            renderTempExitCategoryScreen(mv);
+          }
+          return;
+        }
 
-          card.querySelectorAll("select").forEach(sel => {
-            const labelTxt = (sel.options && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : (sel.value || "—");
-            sel.style.display = "none";
-            const ro = document.createElement("div");
-            ro.className = "m-ro-value-box";
-            ro.innerHTML = `<span>${labelTxt}</span><span class="m-ro-lock-badge">🔒 Saved</span>`;
-            sel.parentNode.insertBefore(ro, sel.nextSibling);
-          });
+        const inSetup = (typeof activeMerchantSubTab !== "undefined" && activeMerchantSubTab === "setup");
+        if (!inSetup) {
+          setMerchantSetupFullscreenState(false);
+          const oldHdr = document.getElementById("mSetupFullHeader");
+          if (oldHdr) oldHdr.remove();
+          return;
+        }
 
-          card.querySelectorAll("input, textarea").forEach(inp => {
-            const t = (inp.type || "text").toLowerCase();
-            if (t === "hidden") return;
-            if (t === "file") {
-              inp.style.display = "none";
-              return;
-            }
-            if (t === "checkbox" || t === "radio") {
-              inp.disabled = true;
-              return;
-            }
-            const valTxt = (inp.value || "").trim() || "—";
-            inp.style.display = "none";
-            const ro = document.createElement("div");
-            ro.className = "m-ro-value-box";
-            ro.innerHTML = `<span>${valTxt}</span><span class="m-ro-lock-badge">🔒 Saved</span>`;
-            inp.parentNode.insertBefore(ro, inp.nextSibling);
-          });
+        const slot = document.getElementById("merchantBodySlot");
+        if (!slot) return;
 
-          card.querySelectorAll("button").forEach(btn => {
-            const onclk = btn.getAttribute("onclick") || "";
-            const btxt = (btn.innerText || "").trim();
-            if (/saveMerchantConfiguration|handleMerchantQr/i.test(onclk) || /Save\s*Settings|सेव/i.test(btxt)) {
-              btn.style.display = "none";
-            }
-          });
-        });
-      }
+        const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+        const isEditing = !!window.__mSettingsEditUnlocked || !sp.name;
+        const desiredState = isEditing ? "edit" : "locked";
 
-      // 5) Bottom Logout / Exit Shop Button
-      if (SHOW_MERCHANT_LOGOUT_EXIT_BTN && !document.getElementById("mBottomLogoutBox")) {
-        const outBox = document.createElement("div");
-        outBox.id = "mBottomLogoutBox";
-        outBox.className = "m-bottom-logout-box";
-        outBox.innerHTML = `
-          <button type="button" class="m-bottom-logout-btn" onclick="tempExitShopForTesting()">🚪 Log out / Exit Shop (Switch Category)</button>
+        setMerchantSetupFullscreenState(true);
+
+        // Skip redundant work if already cleanly applied in the exact same state
+        const alreadyApplied = (
+          slot.dataset.cleanSetupState === desiredState &&
+          !!document.getElementById("mSetupFullHeader") &&
+          (!SHOW_MERCHANT_LOGOUT_EXIT_BTN || !!document.getElementById("mBottomLogoutBox"))
+        );
+        if (alreadyApplied) return;
+
+        // 1) Top Bar: Back + Title + Corner Edit/Cancel
+        let hdr = document.getElementById("mSetupFullHeader");
+        if (hdr) hdr.remove();
+        hdr = document.createElement("div");
+        hdr.id = "mSetupFullHeader";
+        hdr.className = "m-setup-topbar";
+        hdr.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <button type="button" class="m-setup-back-btn" onclick="exitMerchantSetupScreen()">⬅️ Back</button>
+            <strong style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">⚙️ Shop Settings &amp; QR</strong>
+          </div>
+          ${isEditing
+            ? (sp.name ? `<button type="button" class="m-setup-edit-btn editing" onclick="toggleMerchantSetupEdit(false)">✖ Cancel</button>` : "")
+            : `<button type="button" class="m-setup-edit-btn" onclick="toggleMerchantSetupEdit(true)">✏️ Edit</button>`}
         `;
-        slot.appendChild(outBox);
+        mv.prepend(hdr);
+
+        // 2) Wrap Kitchen Staff (KOT Only) & Counter/Cashier Staff behind Profile-Style Person Avatar ("Add Staff")
+        if (!document.getElementById("mAddStaffAvatarBtn")) {
+          const staffCards = [];
+          Array.from(slot.children).forEach(card => {
+            if (card.id === "shopGpsPinBox" || card.id === "mAddStaffAvatarBtn" || card.id === "mStaffCollapsibleSection" || card.id === "mBottomLogoutBox") return;
+            const txt = (card.innerText || "") + " " + (card.innerHTML || "");
+            const isStaff = /Kitchen\s*Staff|KOT\s*Only|Counter\s*\/\s*Cashier|Cashier\s*Staff|addKitchenStaffEmail|addMerchantStaffEmail|mKitchenEmailInp|mStaffEmailInp/i.test(txt)
+              && !/Shop\s*Category|Order\s*Mode|saveMerchantConfiguration|Free\s*Printable/i.test(txt);
+            if (isStaff) staffCards.push(card);
+          });
+
+          if (staffCards.length > 0) {
+            const avatarCard = document.createElement("div");
+            avatarCard.id = "mAddStaffAvatarBtn";
+            avatarCard.className = "m-add-staff-avatar-card";
+            avatarCard.onclick = () => window.toggleMerchantStaffDrawer();
+            avatarCard.innerHTML = `
+              <div class="m-add-staff-avatar-circle">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="color:#0f172a;">
+                  <circle cx="12" cy="8.2" r="3.6"></circle>
+                  <path d="M5.2 19.2c0-3.4 3.05-5.7 6.8-5.7s6.8 2.3 6.8 5.7z"></path>
+                </svg>
+              </div>
+              <div class="m-add-staff-avatar-label">Add Staff</div>
+            `;
+
+            const staffWrap = document.createElement("div");
+            staffWrap.id = "mStaffCollapsibleSection";
+            staffWrap.style.display = window.__mStaffSectionOpen ? "block" : "none";
+
+            const firstStaff = staffCards[0];
+            slot.insertBefore(avatarCard, firstStaff);
+            slot.insertBefore(staffWrap, firstStaff);
+            staffCards.forEach(c => staffWrap.appendChild(c));
+          }
+        }
+
+        // 3) Reset previous read-only badges before applying lock/edit state
+        slot.querySelectorAll(".m-ro-value-box").forEach(el => el.remove());
+
+        if (!isEditing) {
+          // LOCKED (READ-ONLY) MODE
+          const gpsBox = slot.querySelector("#shopGpsPinBox");
+          if (gpsBox) {
+            gpsBox.querySelectorAll("button").forEach(b => { b.style.display = "none"; });
+          }
+
+          Array.from(slot.children).forEach(card => {
+            if (card.id === "shopGpsPinBox" || card.id === "mAddStaffAvatarBtn" || card.id === "mStaffCollapsibleSection" || card.id === "mBottomLogoutBox") return;
+
+            card.querySelectorAll("select").forEach(sel => {
+              const labelTxt = (sel.options && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : (sel.value || "—");
+              sel.style.display = "none";
+              const ro = document.createElement("div");
+              ro.className = "m-ro-value-box";
+              ro.innerHTML = `<span>${labelTxt}</span><span class="m-ro-lock-badge">🔒 Saved</span>`;
+              sel.parentNode.insertBefore(ro, sel.nextSibling);
+            });
+
+            card.querySelectorAll("input, textarea").forEach(inp => {
+              const t = (inp.type || "text").toLowerCase();
+              if (t === "hidden") return;
+              if (t === "file") {
+                inp.style.display = "none";
+                return;
+              }
+              if (t === "checkbox" || t === "radio") {
+                inp.disabled = true;
+                return;
+              }
+              const valTxt = (inp.value || "").trim() || "—";
+              inp.style.display = "none";
+              const ro = document.createElement("div");
+              ro.className = "m-ro-value-box";
+              ro.innerHTML = `<span>${valTxt}</span><span class="m-ro-lock-badge">🔒 Saved</span>`;
+              inp.parentNode.insertBefore(ro, inp.nextSibling);
+            });
+
+            card.querySelectorAll("button").forEach(btn => {
+              const onclk = btn.getAttribute("onclick") || "";
+              const btxt = (btn.innerText || "").trim();
+              if (/saveMerchantConfiguration|handleMerchantQr/i.test(onclk) || /Save\s*Settings|सेव/i.test(btxt)) {
+                btn.style.display = "none";
+              }
+            });
+          });
+        } else {
+          // EDIT MODE (Ensure inputs/selects/buttons are visible)
+          const gpsBox = slot.querySelector("#shopGpsPinBox");
+          if (gpsBox) {
+            gpsBox.querySelectorAll("button").forEach(b => { b.style.display = ""; });
+          }
+          Array.from(slot.children).forEach(card => {
+            if (card.id === "mAddStaffAvatarBtn" || card.id === "mStaffCollapsibleSection" || card.id === "mBottomLogoutBox") return;
+            card.querySelectorAll("select, input, textarea, button").forEach(el => {
+              if ((el.type || "").toLowerCase() !== "hidden") {
+                el.style.display = "";
+                el.disabled = false;
+              }
+            });
+          });
+        }
+
+        // 4) Bottom Logout / Exit Shop Button
+        if (SHOW_MERCHANT_LOGOUT_EXIT_BTN && !document.getElementById("mBottomLogoutBox")) {
+          const outBox = document.createElement("div");
+          outBox.id = "mBottomLogoutBox";
+          outBox.className = "m-bottom-logout-box";
+          outBox.innerHTML = `
+            <button type="button" class="m-bottom-logout-btn" onclick="tempExitShopForTesting()">🚪 Log out / Exit Shop (Switch Category)</button>
+          `;
+          slot.appendChild(outBox);
+        }
+
+        slot.dataset.cleanSetupState = desiredState;
+      } finally {
+        if (__mSetupObserver && mv) {
+          __mSetupObserver.observe(mv, { childList: true, subtree: true });
+        }
       }
+    }
+
+    function initMerchantSetupObserver() {
+      const mv = document.getElementById("merchantView");
+      if (!mv || __mSetupObserver) return;
+      __mSetupObserver = new MutationObserver(() => {
+        applyCleanSetupScreenNow();
+      });
+      __mSetupObserver.observe(mv, { childList: true, subtree: true });
+    }
+
+    window.toggleMerchantSetupEdit = (unlock) => {
+      window.__mSettingsEditUnlocked = !!unlock;
+      const slot = document.getElementById("merchantBodySlot");
+      if (slot) delete slot.dataset.cleanSetupState;
+      applyCleanSetupScreenNow();
+    };
+
+    window.toggleMerchantStaffDrawer = () => {
+      window.__mStaffSectionOpen = !window.__mStaffSectionOpen;
+      const sec = document.getElementById("mStaffCollapsibleSection");
+      if (sec) sec.style.display = window.__mStaffSectionOpen ? "block" : "none";
+    };
+
+    window.exitMerchantSetupScreen = () => {
+      window.__mSettingsEditUnlocked = false;
+      window.__mStaffSectionOpen = false;
+      setMerchantSetupFullscreenState(false);
+      if (typeof window.switchMerchantSubTab === "function") {
+        window.switchMerchantSubTab("pending");
+      }
+    };
+
+    window.tempExitShopForTesting = () => {
+      window.__mSettingsEditUnlocked = false;
+      window.__mStaffSectionOpen = false;
+      window.__tempExitedShopScreen = true;
+      const mv = document.getElementById("merchantView");
+      if (mv) renderTempExitCategoryScreen(mv);
+    };
+
+    window.tempReturnToSavedShop = () => {
+      window.__tempExitedShopScreen = false;
+      setMerchantSetupFullscreenState(false);
+      if (typeof window.switchMerchantSubTab === "function") {
+        window.switchMerchantSubTab("pending");
+      } else if (typeof window.renderMerchantDashboard === "function") {
+        window.renderMerchantDashboard();
+      }
+    };
+
+    window.tempEnterCategoryForTesting = (catId, bizModeOverride, reachOverride) => {
+      const cat = SWIFT_TEST_CATS.find(c => c.id === catId) || SWIFT_TEST_CATS[0];
+      const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+      sp.category = cat.id;
+      sp.cat = cat.id;
+      sp.bizMode = bizModeOverride || cat.bizMode || "shopping_grocery";
+      sp.reachMode = reachOverride || "local_3km";
+      sp.rolePicked = true;
+      window.__tempExitedShopScreen = false;
+      window.__mSettingsEditUnlocked = false;
+      try { activeMerchantSubTab = "setup"; } catch (e) {}
+      if (typeof window.renderMerchantDashboard === "function") window.renderMerchantDashboard();
+      setTimeout(applyCleanSetupScreenNow, 30);
+    };
+
+    const _uOrigSwitchMTab = window.switchMerchantSubTab;
+    window.switchMerchantSubTab = (sub) => {
+      window.__tempExitedShopScreen = false;
+      if (sub === "setup") {
+        const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+        window.__mSettingsEditUnlocked = !sp.name;
+        window.__mStaffSectionOpen = false;
+        if (typeof pushSubScreenState === "function") pushSubScreenState("merchant_setup");
+      } else {
+        window.__mSettingsEditUnlocked = false;
+        window.__mStaffSectionOpen = false;
+        setMerchantSetupFullscreenState(false);
+      }
+      const r = _uOrigSwitchMTab ? _uOrigSwitchMTab(sub) : undefined;
+      applyCleanSetupScreenNow();
+      setTimeout(applyCleanSetupScreenNow, 80);
+      return r;
+    };
+
+    const _uOrigSaveMConfig = window.saveMerchantConfiguration;
+    window.saveMerchantConfiguration = async (silent = false) => {
+      if (!silent) window.__mSettingsEditUnlocked = false;
+      if (_uOrigSaveMConfig) await _uOrigSaveMConfig(silent);
+      if (!silent) {
+        applyCleanSetupScreenNow();
+        setTimeout(applyCleanSetupScreenNow, 120);
+      }
+    };
+
+    const _uOrigRenderMDash = window.renderMerchantDashboard;
+    window.renderMerchantDashboard = () => {
+      const mv = document.getElementById("merchantView");
+      if (!mv) return;
+      if (SHOW_MERCHANT_LOGOUT_EXIT_BTN && window.__tempExitedShopScreen) {
+        renderTempExitCategoryScreen(mv);
+        return;
+      }
+      if (_uOrigRenderMDash) _uOrigRenderMDash();
+      applyCleanSetupScreenNow();
+      setTimeout(applyCleanSetupScreenNow, 80);
     };
 
     const _uOrigSwitchMaster = window.switchToMainTab;
     window.switchToMainTab = (tab, pushHistory = true) => {
       if (tab !== "merchant") setMerchantSetupFullscreenState(false);
-      if (_uOrigSwitchMaster) return _uOrigSwitchMaster(tab, pushHistory);
+      const r = _uOrigSwitchMaster ? _uOrigSwitchMaster(tab, pushHistory) : undefined;
+      setTimeout(applyCleanSetupScreenNow, 60);
+      return r;
     };
+
+    // Start MutationObserver right away & also after page settles
+    initMerchantSetupObserver();
+    setTimeout(() => {
+      initMerchantSetupObserver();
+      applyCleanSetupScreenNow();
+    }, 500);
 
     // -------------------------------------------------------------
     // PART B: ALL ITEMS SELECT + BOTTOM CONTINUE -> SELECTED ONLY (DEFAULT QTY = 1)
