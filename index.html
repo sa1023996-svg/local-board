@@ -2692,6 +2692,222 @@
       margin: 0 auto !important;
     }
 
+  
+    /* === UNIFIED FULLSCREEN QR&STAFF + ORDER SELECT + AUTO RECEIPT === */
+    body.m-setup-fullscreen #swiftTopHeader,
+    body.m-setup-fullscreen .swift-top-header {
+      display: none !important;
+    }
+    body.m-setup-fullscreen #merchantView {
+      padding-top: 8px !important;
+      padding-bottom: 28px !important;
+    }
+    .m-setup-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      position: sticky;
+      top: 6px;
+      z-index: 40;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+    }
+    body.dark-mode .m-setup-topbar {
+      background: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f8fafc !important;
+    }
+    .m-setup-back-btn {
+      width: auto !important;
+      margin: 0 !important;
+      padding: 6px 11px !important;
+      border-radius: 8px !important;
+      background: #e2e8f0 !important;
+      color: #0f172a !important;
+      font-size: 12.5px !important;
+      font-weight: 800 !important;
+      border: none !important;
+      flex-shrink: 0;
+    }
+    body.dark-mode .m-setup-back-btn {
+      background: #334155 !important;
+      color: #f8fafc !important;
+    }
+    .m-setup-edit-btn {
+      width: auto !important;
+      margin: 0 !important;
+      padding: 7px 14px !important;
+      border-radius: 999px !important;
+      background: #2563eb !important;
+      color: #ffffff !important;
+      font-size: 12.5px !important;
+      font-weight: 800 !important;
+      border: none !important;
+      flex-shrink: 0;
+    }
+    .m-setup-edit-btn.editing {
+      background: #475569 !important;
+    }
+    .m-ro-value-box {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 10px 12px;
+      margin: 4px 0 10px 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0f172a;
+      user-select: none;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    body.dark-mode .m-ro-value-box {
+      background: #0f172a !important;
+      border-color: #334155 !important;
+      color: #f8fafc !important;
+    }
+    .m-ro-lock-badge {
+      font-size: 11px;
+      opacity: 0.65;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .m-add-staff-avatar-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 12px;
+      margin: 10px 0;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+    body.dark-mode .m-add-staff-avatar-card {
+      background: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f8fafc !important;
+    }
+    .m-add-staff-avatar-circle {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: #dbe3ec;
+      border: 3px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    body.dark-mode .m-add-staff-avatar-circle {
+      background: #334155 !important;
+      border-color: #475569 !important;
+    }
+    .m-add-staff-avatar-label {
+      margin-top: 8px;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .m-bottom-logout-box {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    .m-bottom-logout-btn {
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 12px 14px !important;
+      border-radius: 11px !important;
+      background: #ef4444 !important;
+      color: #ffffff !important;
+      font-size: 14px !important;
+      font-weight: 900 !important;
+      border: none !important;
+    }
+    .m-temp-cat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 10px 0 12px 0;
+    }
+    .m-temp-cat-card {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 11px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    body.dark-mode .m-temp-cat-card {
+      background: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f8fafc !important;
+    }
+    .sf-selectable-card {
+      position: relative;
+      border: 2px solid transparent !important;
+      cursor: pointer;
+    }
+    .sf-selectable-card.sf-selected {
+      border-color: #22c55e !important;
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.28) !important;
+    }
+    .sf-sel-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      z-index: 3;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      background: rgba(15, 23, 42, 0.8);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      pointer-events: none;
+    }
+    .sf-selectable-card.sf-selected .sf-sel-badge {
+      background: #16a34a !important;
+      color: #ffffff !important;
+      border-color: #86efac !important;
+    }
+    .sf-continue-sticky-bar {
+      position: sticky;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 25;
+      margin-top: 14px;
+      padding: 10px 0 6px 0;
+    }
+    .sf-continue-btn {
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 13px 14px !important;
+      border-radius: 12px !important;
+      font-size: 15px !important;
+      font-weight: 900 !important;
+      border: none !important;
+      color: #ffffff !important;
+      background: #16a34a !important;
+    }
+    .sf-continue-btn.disabled {
+      background: #475569 !important;
+      opacity: 0.8;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -6115,6 +6331,8 @@
     };
 
     function handleBackAction(targetState) {
+      if (window.__swiftUnifiedBack && window.__swiftUnifiedBack()) return;
+
       // 1) Close any open modal / full-screen photo / call
       if (closeAnyOpenModal()) return;
       // 2) Close WhatsApp chat screen & restore bottom bar
@@ -16277,6 +16495,565 @@
       updateHomeNotifBadge();
       syncMandatoryGpsGate();
     }, 300);
+  
+
+    // === UNIFIED FULLSCREEN QR&STAFF + ORDER SELECT + AUTO RECEIPT ===
+    const SHOW_MERCHANT_LOGOUT_EXIT_BTN = true;
+
+    const SWIFT_TEST_CATS = [
+      { id: "Grocery", icon: "🥦", label: "Grocery", bizMode: "shopping_grocery" },
+      { id: "Fashion", icon: "👕", label: "Fashion", bizMode: "shopping_grocery" },
+      { id: "Mobiles", icon: "📱", label: "Mobiles", bizMode: "shopping_grocery" },
+      { id: "Food", icon: "🍔", label: "Food / Hotel", bizMode: "hotel_selfservice" },
+      { id: "Medical", icon: "💊", label: "Medical", bizMode: "shopping_grocery" },
+      { id: "Electronics", icon: "🎧", label: "Electronics", bizMode: "shopping_grocery" },
+      { id: "Services", icon: "🛠️", label: "Services", bizMode: "shopping_grocery" },
+      { id: "Jobs", icon: "💼", label: "Jobs", bizMode: "shopping_grocery" }
+    ];
+
+    window.__mSettingsEditUnlocked = false;
+    window.__mStaffSectionOpen = false;
+    window.__tempExitedShopScreen = false;
+    window.__sfSelectedIndices = new Set();
+    window.__sfPreselectHint = null;
+    window.__ssSelectedOnlyIndices = null;
+
+    function setMerchantSetupFullscreenState(isFull) {
+      document.body.classList.toggle("m-setup-fullscreen", !!isFull);
+      if (typeof setBottomBarVisible === "function") {
+        setBottomBarVisible(!isFull);
+      }
+    }
+
+    window.toggleMerchantSetupEdit = (unlock) => {
+      window.__mSettingsEditUnlocked = !!unlock;
+      if (typeof window.renderMerchantDashboard === "function") window.renderMerchantDashboard();
+    };
+
+    window.toggleMerchantStaffDrawer = () => {
+      window.__mStaffSectionOpen = !window.__mStaffSectionOpen;
+      const sec = document.getElementById("mStaffCollapsibleSection");
+      if (sec) sec.style.display = window.__mStaffSectionOpen ? "block" : "none";
+    };
+
+    window.exitMerchantSetupScreen = () => {
+      window.__mSettingsEditUnlocked = false;
+      window.__mStaffSectionOpen = false;
+      setMerchantSetupFullscreenState(false);
+      if (typeof window.switchMerchantSubTab === "function") {
+        window.switchMerchantSubTab("pending");
+      }
+    };
+
+    window.tempExitShopForTesting = () => {
+      window.__mSettingsEditUnlocked = false;
+      window.__mStaffSectionOpen = false;
+      window.__tempExitedShopScreen = true;
+      setMerchantSetupFullscreenState(false);
+      if (typeof window.renderMerchantDashboard === "function") window.renderMerchantDashboard();
+    };
+
+    window.tempReturnToSavedShop = () => {
+      window.__tempExitedShopScreen = false;
+      setMerchantSetupFullscreenState(false);
+      if (typeof window.switchMerchantSubTab === "function") {
+        window.switchMerchantSubTab("pending");
+      } else if (typeof window.renderMerchantDashboard === "function") {
+        window.renderMerchantDashboard();
+      }
+    };
+
+    window.tempEnterCategoryForTesting = (catId, bizModeOverride, reachOverride) => {
+      const cat = SWIFT_TEST_CATS.find(c => c.id === catId) || SWIFT_TEST_CATS[0];
+      const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+      sp.category = cat.id;
+      sp.cat = cat.id;
+      sp.bizMode = bizModeOverride || cat.bizMode || "shopping_grocery";
+      sp.reachMode = reachOverride || "local_3km";
+      sp.rolePicked = true;
+      window.__tempExitedShopScreen = false;
+      window.__mSettingsEditUnlocked = false;
+      try { activeMerchantSubTab = "setup"; } catch (e) {}
+      if (typeof window.renderMerchantDashboard === "function") window.renderMerchantDashboard();
+    };
+
+    const _uOrigSwitchMTab = window.switchMerchantSubTab;
+    window.switchMerchantSubTab = (sub) => {
+      window.__tempExitedShopScreen = false;
+      if (sub === "setup") {
+        const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+        window.__mSettingsEditUnlocked = !sp.name;
+        window.__mStaffSectionOpen = false;
+        if (typeof pushSubScreenState === "function") pushSubScreenState("merchant_setup");
+      } else {
+        window.__mSettingsEditUnlocked = false;
+        window.__mStaffSectionOpen = false;
+        setMerchantSetupFullscreenState(false);
+      }
+      if (_uOrigSwitchMTab) return _uOrigSwitchMTab(sub);
+    };
+
+    const _uOrigSaveMConfig = window.saveMerchantConfiguration;
+    window.saveMerchantConfiguration = async (silent = false) => {
+      if (!silent) window.__mSettingsEditUnlocked = false;
+      if (_uOrigSaveMConfig) await _uOrigSaveMConfig(silent);
+      if (!silent && typeof window.renderMerchantDashboard === "function") {
+        window.renderMerchantDashboard();
+      }
+    };
+
+    const _uOrigRenderMDash = window.renderMerchantDashboard;
+    window.renderMerchantDashboard = () => {
+      const mv = document.getElementById("merchantView");
+      if (!mv) return;
+
+      // Exited Shop -> Category / Business Mode Switcher
+      if (SHOW_MERCHANT_LOGOUT_EXIT_BTN && window.__tempExitedShopScreen) {
+        setMerchantSetupFullscreenState(false);
+        const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+        mv.innerHTML = `
+          <div class="box" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <strong style="font-size:16px;">🏪 Switch / Test Shop Category</strong>
+              <div style="font-size:11.5px;opacity:0.78;margin-top:2px;">Your main account stays logged in. Pick any category to test.</div>
+            </div>
+            ${sp.name ? `<button type="button" onclick="tempReturnToSavedShop()" style="width:auto;margin:0;padding:7px 11px;background:#16a34a;color:#fff;border-radius:8px;font-size:11.5px;font-weight:800;flex-shrink:0;">↩️ ${sp.name}</button>` : ""}
+          </div>
+
+          <div class="m-temp-cat-grid">
+            ${SWIFT_TEST_CATS.map(c => `
+              <div class="m-temp-cat-card" onclick="tempEnterCategoryForTesting('${c.id}')">
+                <span style="font-size:24px;">${c.icon}</span>
+                <div>
+                  <strong style="font-size:13.5px;display:block;">${c.label}</strong>
+                  <span style="font-size:10.5px;opacity:0.72;">Tap to open</span>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          <div class="role-pick-card" onclick="tempEnterCategoryForTesting('Food', 'hotel_selfservice', 'local_3km')">
+            <div style="font-size:30px;">🍽️</div>
+            <div>
+              <strong style="font-size:14px;">Hotel / Fast-Food / Tea Stall</strong>
+              <div style="font-size:11.5px;opacity:0.8;">Self-Service QR + Order Number + Pickup PIN</div>
+            </div>
+          </div>
+          <div class="role-pick-card" onclick="tempEnterCategoryForTesting('Grocery', 'shopping_grocery', 'local_3km')">
+            <div style="font-size:30px;">🏪</div>
+            <div>
+              <strong style="font-size:14px;">Local Retail Shop (3 KM)</strong>
+              <div style="font-size:11.5px;opacity:0.8;">Grocery, Fashion, Mobiles, Medical</div>
+            </div>
+          </div>
+          <div class="role-pick-card" onclick="tempEnterCategoryForTesting('Fashion', 'shopping_grocery', 'all_india_wholesaler')">
+            <div style="font-size:30px;">🏭</div>
+            <div>
+              <strong style="font-size:14px;">Wholesaler / Factory (All-India)</strong>
+              <div style="font-size:11.5px;opacity:0.8;">Bulk items across India</div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (_uOrigRenderMDash) _uOrigRenderMDash();
+
+      const inSetup = (typeof activeMerchantSubTab !== "undefined" && activeMerchantSubTab === "setup" && mv.style.display !== "none");
+      if (!inSetup) {
+        setMerchantSetupFullscreenState(false);
+        return;
+      }
+
+      const slot = document.getElementById("merchantBodySlot");
+      if (!slot) return;
+
+      const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+      const isEditing = !!window.__mSettingsEditUnlocked || !sp.name;
+
+      // 1) TRUE FULL-SCREEN: Hide Merchant header, saim shop card, Shop/Delivery toggles, Earning, Sub-Tabs & Bottom Nav
+      setMerchantSetupFullscreenState(true);
+      Array.from(mv.children).forEach(child => {
+        if (child.id !== "merchantBodySlot" && child.id !== "mSetupFullHeader") {
+          child.style.display = "none";
+        }
+      });
+
+      // 2) Clean Top Bar with Back + Corner Edit Button
+      let hdr = document.getElementById("mSetupFullHeader");
+      if (hdr) hdr.remove();
+      hdr = document.createElement("div");
+      hdr.id = "mSetupFullHeader";
+      hdr.className = "m-setup-topbar";
+      hdr.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <button type="button" class="m-setup-back-btn" onclick="exitMerchantSetupScreen()">⬅️ Back</button>
+          <strong style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">⚙️ Shop Settings &amp; QR</strong>
+        </div>
+        ${isEditing
+          ? (sp.name ? `<button type="button" class="m-setup-edit-btn editing" onclick="toggleMerchantSetupEdit(false)">✖ Cancel</button>` : "")
+          : `<button type="button" class="m-setup-edit-btn" onclick="toggleMerchantSetupEdit(true)">✏️ Edit</button>`}
+      `;
+      mv.prepend(hdr);
+
+      // 3) Hide Kitchen Staff (KOT Only) & Counter/Cashier Staff behind Profile-Style Person Avatar ("Add Staff")
+      const staffCards = [];
+      Array.from(slot.children).forEach(card => {
+        if (card.id === "shopGpsPinBox" || card.id === "mAddStaffAvatarBtn" || card.id === "mStaffCollapsibleSection" || card.id === "mBottomLogoutBox") return;
+        const txt = (card.innerText || "") + " " + (card.innerHTML || "");
+        const isStaff = /Kitchen\s*Staff|KOT\s*Only|Counter\s*\/\s*Cashier|Cashier\s*Staff|addKitchenStaffEmail|addMerchantStaffEmail|mKitchenEmailInp|mStaffEmailInp/i.test(txt)
+          && !/Shop\s*Category|Order\s*Mode|saveMerchantConfiguration|Free\s*Printable/i.test(txt);
+        if (isStaff) staffCards.push(card);
+      });
+
+      if (staffCards.length > 0 && !document.getElementById("mAddStaffAvatarBtn")) {
+        const avatarCard = document.createElement("div");
+        avatarCard.id = "mAddStaffAvatarBtn";
+        avatarCard.className = "m-add-staff-avatar-card";
+        avatarCard.onclick = () => window.toggleMerchantStaffDrawer();
+        avatarCard.innerHTML = `
+          <div class="m-add-staff-avatar-circle">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="color:#0f172a;">
+              <circle cx="12" cy="8.2" r="3.6"></circle>
+              <path d="M5.2 19.2c0-3.4 3.05-5.7 6.8-5.7s6.8 2.3 6.8 5.7z"></path>
+            </svg>
+          </div>
+          <div class="m-add-staff-avatar-label">Add Staff</div>
+        `;
+
+        const staffWrap = document.createElement("div");
+        staffWrap.id = "mStaffCollapsibleSection";
+        staffWrap.style.display = window.__mStaffSectionOpen ? "block" : "none";
+
+        const firstStaff = staffCards[0];
+        slot.insertBefore(avatarCard, firstStaff);
+        slot.insertBefore(staffWrap, firstStaff);
+        staffCards.forEach(c => staffWrap.appendChild(c));
+      }
+
+      // 4) LOCK ALL SAVED DETAILS (READ-ONLY) UNTIL CORNER "EDIT" IS TAPPED
+      if (!isEditing) {
+        const gpsBox = slot.querySelector("#shopGpsPinBox");
+        if (gpsBox) {
+          gpsBox.querySelectorAll("button").forEach(b => { b.style.display = "none"; });
+        }
+
+        Array.from(slot.children).forEach(card => {
+          if (card.id === "shopGpsPinBox" || card.id === "mAddStaffAvatarBtn" || card.id === "mStaffCollapsibleSection" || card.id === "mBottomLogoutBox") return;
+
+          card.querySelectorAll("select").forEach(sel => {
+            const labelTxt = (sel.options && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : (sel.value || "—");
+            sel.style.display = "none";
+            const ro = document.createElement("div");
+            ro.className = "m-ro-value-box";
+            ro.innerHTML = `<span>${labelTxt}</span><span class="m-ro-lock-badge">🔒 Saved</span>`;
+            sel.parentNode.insertBefore(ro, sel.nextSibling);
+          });
+
+          card.querySelectorAll("input, textarea").forEach(inp => {
+            const t = (inp.type || "text").toLowerCase();
+            if (t === "hidden") return;
+            if (t === "file") {
+              inp.style.display = "none";
+              return;
+            }
+            if (t === "checkbox" || t === "radio") {
+              inp.disabled = true;
+              return;
+            }
+            const valTxt = (inp.value || "").trim() || "—";
+            inp.style.display = "none";
+            const ro = document.createElement("div");
+            ro.className = "m-ro-value-box";
+            ro.innerHTML = `<span>${valTxt}</span><span class="m-ro-lock-badge">🔒 Saved</span>`;
+            inp.parentNode.insertBefore(ro, inp.nextSibling);
+          });
+
+          card.querySelectorAll("button").forEach(btn => {
+            const onclk = btn.getAttribute("onclick") || "";
+            const btxt = (btn.innerText || "").trim();
+            if (/saveMerchantConfiguration|handleMerchantQr/i.test(onclk) || /Save\s*Settings|सेव/i.test(btxt)) {
+              btn.style.display = "none";
+            }
+          });
+        });
+      }
+
+      // 5) Bottom Logout / Exit Shop Button
+      if (SHOW_MERCHANT_LOGOUT_EXIT_BTN && !document.getElementById("mBottomLogoutBox")) {
+        const outBox = document.createElement("div");
+        outBox.id = "mBottomLogoutBox";
+        outBox.className = "m-bottom-logout-box";
+        outBox.innerHTML = `
+          <button type="button" class="m-bottom-logout-btn" onclick="tempExitShopForTesting()">🚪 Log out / Exit Shop (Switch Category)</button>
+        `;
+        slot.appendChild(outBox);
+      }
+    };
+
+    const _uOrigSwitchMaster = window.switchToMainTab;
+    window.switchToMainTab = (tab, pushHistory = true) => {
+      if (tab !== "merchant") setMerchantSetupFullscreenState(false);
+      if (_uOrigSwitchMaster) return _uOrigSwitchMaster(tab, pushHistory);
+    };
+
+    // -------------------------------------------------------------
+    // PART B: ALL ITEMS SELECT + BOTTOM CONTINUE -> SELECTED ONLY (DEFAULT QTY = 1)
+    // -------------------------------------------------------------
+    document.addEventListener("click", (e) => {
+      const feed = document.getElementById("shopsFeed");
+      if (!feed || !feed.contains(e.target)) return;
+      const card = e.target.closest(".noon-sq-card");
+      if (!card) return;
+      const nameEl = card.querySelector(".noon-sq-name");
+      const priceEl = card.querySelector(".noon-sq-price");
+      window.__sfPreselectHint = {
+        name: nameEl ? nameEl.innerText.trim().toLowerCase() : "",
+        price: priceEl ? priceEl.innerText.replace(/[^\d.]/g, "") : ""
+      };
+    }, true);
+
+    window.updateStorefrontContinueUI = () => {
+      const body = document.getElementById("shopStorefrontBody");
+      if (!body) return;
+      const count = window.__sfSelectedIndices.size;
+
+      body.querySelectorAll(".sf-selectable-card").forEach(card => {
+        const idx = Number(card.getAttribute("data-sf-idx"));
+        const isSel = window.__sfSelectedIndices.has(idx);
+        card.classList.toggle("sf-selected", isSel);
+        const badge = card.querySelector(".sf-sel-badge");
+        if (badge) badge.innerText = isSel ? "✓ Selected" : "+ Select";
+      });
+
+      const btn = document.getElementById("sfContinueOrderBtn");
+      if (btn) {
+        if (count > 0) {
+          btn.classList.remove("disabled");
+          btn.disabled = false;
+          btn.innerText = `✅ Continue (${count} Item${count > 1 ? "s" : ""} Selected) →`;
+        } else {
+          btn.classList.add("disabled");
+          btn.disabled = true;
+          btn.innerText = "Tap items above to select, then Continue";
+        }
+      }
+    };
+
+    window.toggleStorefrontItemSelect = (idx) => {
+      if (window.__sfSelectedIndices.has(idx)) window.__sfSelectedIndices.delete(idx);
+      else window.__sfSelectedIndices.add(idx);
+      window.updateStorefrontContinueUI();
+    };
+
+    window.continueFromStorefrontToOrder = (merchantId) => {
+      const picked = Array.from(window.__sfSelectedIndices).sort((a, b) => a - b);
+      if (picked.length === 0) return;
+      window.__ssSelectedOnlyIndices = picked;
+      if (typeof window.openCustomerSelfService === "function") {
+        window.openCustomerSelfService(merchantId);
+      }
+    };
+
+    const _uOrigOpenStorefront = window.openShopStorefront;
+    window.openShopStorefront = (merchantId) => {
+      if (_uOrigOpenStorefront) _uOrigOpenStorefront(merchantId);
+      const m = (typeof allMerchantsList !== "undefined" ? allMerchantsList : []).find(x => x.merchantId === merchantId);
+      const body = document.getElementById("shopStorefrontBody");
+      if (!body || !m) return;
+
+      window.__sfSelectedIndices = new Set();
+      window.__ssSelectedOnlyIndices = null;
+      const items = m.menuItems || [];
+      const isClosed = (m.isShopOpen === false);
+
+      if (!isClosed && window.__sfPreselectHint && items.length > 0) {
+        const hint = window.__sfPreselectHint;
+        let matchIdx = items.findIndex(it =>
+          (hint.name && (it.name || "").trim().toLowerCase() === hint.name) &&
+          (!hint.price || String(it.price) === hint.price)
+        );
+        if (matchIdx < 0 && hint.name) {
+          matchIdx = items.findIndex(it => (it.name || "").trim().toLowerCase() === hint.name);
+        }
+        if (matchIdx >= 0) window.__sfSelectedIndices.add(matchIdx);
+        window.__sfPreselectHint = null;
+      }
+
+      body.querySelectorAll('button[onclick*="openCustomerSelfService"]').forEach(topBtn => {
+        if (isClosed) return;
+        topBtn.setAttribute("onclick", `if(window.__sfSelectedIndices && window.__sfSelectedIndices.size > 0){continueFromStorefrontToOrder('${merchantId}');}else{window.__ssSelectedOnlyIndices=null;openCustomerSelfService('${merchantId}');}`);
+      });
+
+      const grid = body.querySelector(".noon-square-grid");
+      if (grid && !isClosed && items.length > 0) {
+        Array.from(grid.querySelectorAll(".noon-sq-card")).forEach((card, idx) => {
+          card.classList.add("sf-selectable-card");
+          card.setAttribute("data-sf-idx", String(idx));
+          card.removeAttribute("onclick");
+          card.onclick = (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            window.toggleStorefrontItemSelect(idx);
+          };
+          const imgBox = card.querySelector(".noon-sq-img-box") || card;
+          if (!imgBox.querySelector(".sf-sel-badge")) {
+            const b = document.createElement("span");
+            b.className = "sf-sel-badge";
+            b.innerText = "+ Select";
+            imgBox.appendChild(b);
+          }
+        });
+
+        const oldBar = document.getElementById("sfContinueStickyWrap");
+        if (oldBar) oldBar.remove();
+        const bar = document.createElement("div");
+        bar.id = "sfContinueStickyWrap";
+        bar.className = "sf-continue-sticky-bar";
+        bar.innerHTML = `<button type="button" id="sfContinueOrderBtn" class="sf-continue-btn disabled" onclick="continueFromStorefrontToOrder('${merchantId}')">Tap items above to select, then Continue</button>`;
+        body.appendChild(bar);
+        window.updateStorefrontContinueUI();
+      }
+    };
+
+    const _uOrigOpenSs = window.openCustomerSelfService;
+    window.openCustomerSelfService = (merchantId) => {
+      if (_uOrigOpenSs) _uOrigOpenSs(merchantId);
+      const modal = document.getElementById("selfServiceOrderModal");
+      if (!modal || modal.style.display === "none") return;
+
+      const m = (typeof activeSelfServiceMerchant !== "undefined" && activeSelfServiceMerchant)
+        ? activeSelfServiceMerchant
+        : (typeof allMerchantsList !== "undefined" ? allMerchantsList : []).find(x => x.merchantId === merchantId);
+      if (!m) return;
+
+      const allItems = (m.menuItems && m.menuItems.length > 0) ? m.menuItems : [{ name: "Special Combo", price: 50 }];
+      const selectedIndices = (Array.isArray(window.__ssSelectedOnlyIndices) && window.__ssSelectedOnlyIndices.length > 0)
+        ? window.__ssSelectedOnlyIndices.filter(i => i >= 0 && i < allItems.length)
+        : allItems.map((_, i) => i);
+
+      const listEl = document.getElementById("ssMenuItemsList");
+      if (!listEl) return;
+
+      if (typeof ssCartQty !== "undefined" && ssCartQty) {
+        Object.keys(ssCartQty).forEach(k => delete ssCartQty[k]);
+      }
+      window.ssCartUnit = {};
+      window.ssCartRawVal = {};
+      const defaultUnit = (m.category === "Grocery" || m.category === "Kirana") ? "kg" : "pcs";
+
+      listEl.innerHTML = selectedIndices.map(origIdx => {
+        const it = allItems[origIdx];
+        const safeName = String(it.name || ("Item #" + (origIdx + 1))).replace(/</g, "&lt;");
+        return `
+          <div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+              ${it.photoUrl ? `<img src="${it.photoUrl}" style="width:44px;height:44px;border-radius:8px;object-fit:cover;flex-shrink:0;">` : ""}
+              <div style="min-width:0;">
+                <strong style="display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${safeName}</strong>
+                <div style="font-size:13px;color:#16a34a;font-weight:bold;">₹${it.price}</div>
+              </div>
+            </div>
+            <div class="ss-qty-unit-wrap">
+              <button type="button" class="ss-qty-step-btn" onclick="stepSsUnitQty(${origIdx}, -1)" style="background:#334155;color:#fff;">-</button>
+              <div class="ss-qty-input-group">
+                <input type="number" inputmode="decimal" min="0" step="any" id="ssQtyInp_${origIdx}" class="ss-qty-num-box" value="1" placeholder="1" oninput="syncSsItemQtyFromInput(${origIdx})">
+                <select id="ssUnitSel_${origIdx}" class="ss-unit-side-select" onchange="syncSsItemQtyFromInput(${origIdx})">
+                  <option value="kg" ${defaultUnit === "kg" ? "selected" : ""}>kg</option>
+                  <option value="gm">gm</option>
+                  <option value="pcs" ${defaultUnit === "pcs" ? "selected" : ""}>pcs</option>
+                </select>
+              </div>
+              <button type="button" class="ss-qty-step-btn" onclick="stepSsUnitQty(${origIdx}, 1)" style="background:#2563eb;color:#fff;">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      selectedIndices.forEach(origIdx => {
+        if (typeof window.syncSsItemQtyFromInput === "function") {
+          window.syncSsItemQtyFromInput(origIdx);
+        } else if (typeof ssCartQty !== "undefined") {
+          ssCartQty[origIdx] = 1;
+          window.ssCartRawVal[origIdx] = 1;
+          window.ssCartUnit[origIdx] = defaultUnit;
+        }
+      });
+
+      if (typeof updateSsTotal === "function") updateSsTotal();
+      if (typeof cleanCheckoutFormDOM === "function") cleanCheckoutFormDOM();
+    };
+
+    // -------------------------------------------------------------
+    // PART C: AUTO-OPEN RECEIPT SECTION AFTER CONFIRM ORDER + CLEAN BACK
+    // -------------------------------------------------------------
+    const _uOrigConfirmOrder = window.confirmSelfServiceOrder;
+    window.confirmSelfServiceOrder = async () => {
+      const prevId = (typeof lastCreatedOrderObj !== "undefined" && lastCreatedOrderObj) ? lastCreatedOrderObj.id : null;
+      if (_uOrigConfirmOrder) await _uOrigConfirmOrder();
+      const newId = (typeof lastCreatedOrderObj !== "undefined" && lastCreatedOrderObj) ? lastCreatedOrderObj.id : null;
+      const invBox = document.getElementById("ssGeneratedInvoiceBox");
+
+      if ((newId && newId !== prevId) || (invBox && invBox.style.display === "block")) {
+        const ssModal = document.getElementById("selfServiceOrderModal");
+        if (ssModal) ssModal.style.display = "none";
+        const sfModal = document.getElementById("shopStorefrontModal");
+        if (sfModal) sfModal.style.display = "none";
+        window.__sfSelectedIndices = new Set();
+        window.__ssSelectedOnlyIndices = null;
+
+        try {
+          if (lastCreatedOrderObj && lastCreatedOrderObj.id && Array.isArray(allSelfServiceOrders)) {
+            if (!allSelfServiceOrders.some(o => o.id === lastCreatedOrderObj.id)) {
+              allSelfServiceOrders.unshift(lastCreatedOrderObj);
+            }
+          }
+          history.replaceState({ tab: "shops", sub: "myorders" }, "", "#shops/myorders");
+        } catch (e) {}
+
+        const om = document.getElementById("customerOrdersActivityModal");
+        if (typeof window.openCustomerOrdersModal === "function") window.openCustomerOrdersModal();
+        else if (om) { om.style.display = "block"; if (typeof setBottomBarVisible === "function") setBottomBarVisible(false); }
+        if (typeof window.switchMyOrdersTab === "function") window.switchMyOrdersTab("active");
+        if (typeof window.updateShopsOrdersBadge === "function") window.updateShopsOrdersBadge();
+      }
+    };
+
+    const _uOrigCloseOrders = window.closeCustomerOrdersModal;
+    window.closeCustomerOrdersModal = () => {
+      ["selfServiceOrderModal", "shopStorefrontModal", "customerOrdersActivityModal"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = "none";
+      });
+      if (_uOrigCloseOrders) _uOrigCloseOrders();
+      if (typeof setBottomBarVisible === "function") setBottomBarVisible(true);
+    };
+
+    window.__swiftUnifiedBack = () => {
+      const posMod = document.getElementById("posReceiptModal");
+      if (posMod && posMod.style.display && posMod.style.display !== "none") {
+        posMod.style.display = "none";
+        return true;
+      }
+      const om = document.getElementById("customerOrdersActivityModal");
+      if (om && om.style.display && om.style.display !== "none") {
+        window.closeCustomerOrdersModal();
+        return true;
+      }
+      const mv = document.getElementById("merchantView");
+      if (mv && mv.style.display !== "none") {
+        if (window.__tempExitedShopScreen) {
+          window.tempReturnToSavedShop();
+          return true;
+        }
+        if (typeof activeMerchantSubTab !== "undefined" && activeMerchantSubTab === "setup") {
+          window.exitMerchantSetupScreen();
+          return true;
+        }
+      }
+      return false;
+    };
+
   </script>
   <!-- PRODUCT DETAIL MODAL -->
   <div id="prodDetailModal" class="prod-modal" onclick="if(event.target===this) closeProductDetail()">

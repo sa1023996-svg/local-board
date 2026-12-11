@@ -1,4 +1,4 @@
-const APP_CACHE = "swiftcart-pwa-v19";
+const APP_CACHE = "swiftcart-pwa-v21";
 const MEDIA_CACHE = "swiftcart-media-v1";
 const CORE_ASSETS = [
   "./",
