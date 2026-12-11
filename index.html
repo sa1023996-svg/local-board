@@ -17801,6 +17801,107 @@
       location.reload();
     };
 
+  
+
+    // === CLEAN CATEGORY TEST SANDBOX MODE ===
+    window.__realShopBackup = null;
+    window.__activeTestCategory = null;
+    window.__sandboxCatItems = {};
+
+    function ensureRealShopBackedUp() {
+      if (!window.__realShopBackup && typeof shopProfile === "object" && shopProfile) {
+        window.__realShopBackup = JSON.parse(JSON.stringify(shopProfile));
+      }
+    }
+
+    window.tempEnterCategoryForTesting = (catId, bizModeOverride, reachOverride) => {
+      ensureRealShopBackedUp();
+      const cats = [
+        { id: "Grocery", icon: "🥦", label: "Grocery", bizMode: "shopping_grocery" },
+        { id: "Fashion", icon: "👕", label: "Fashion", bizMode: "shopping_grocery" },
+        { id: "Mobiles", icon: "📱", label: "Mobiles", bizMode: "shopping_grocery" },
+        { id: "Food", icon: "🍔", label: "Food / Hotel", bizMode: "hotel_selfservice" },
+        { id: "Medical", icon: "💊", label: "Medical", bizMode: "shopping_grocery" },
+        { id: "Electronics", icon: "🎧", label: "Electronics", bizMode: "shopping_grocery" },
+        { id: "Services", icon: "🛠️", label: "Services", bizMode: "shopping_grocery" },
+        { id: "Jobs", icon: "💼", label: "Jobs", bizMode: "shopping_grocery" }
+      ];
+      const cat = cats.find(c => c.id === catId) || cats[0];
+
+      // Save any items added in previous sandbox category
+      if (window.__activeTestCategory && typeof shopProfile === "object" && shopProfile) {
+        window.__sandboxCatItems[window.__activeTestCategory] = JSON.parse(JSON.stringify(shopProfile.menuItems || []));
+      }
+
+      window.__activeTestCategory = cat.id;
+      window.__tempExitedShopScreen = false;
+      window.__mSettingsEditUnlocked = false;
+      document.body.classList.remove("m-setup-fullscreen");
+      if (typeof setBottomBarVisible === "function") setBottomBarVisible(true);
+
+      if (typeof shopProfile === "object" && shopProfile) {
+        shopProfile.name = `Test ${cat.label} Shop`;
+        shopProfile.category = cat.id;
+        shopProfile.cat = cat.id;
+        shopProfile.bizMode = bizModeOverride || cat.bizMode || "shopping_grocery";
+        shopProfile.reachMode = reachOverride || "local_3km";
+        shopProfile.rolePicked = true;
+        shopProfile.menuItems = window.__sandboxCatItems[cat.id] || [];
+      }
+
+      try { activeMerchantSubTab = "catalog"; } catch (e) {}
+      if (typeof window.renderMerchantDashboard === "function") {
+        window.renderMerchantDashboard();
+      }
+      if (typeof swiftToast === "function") {
+        swiftToast(`${cat.icon} Opened ${cat.label} Category (Test Mode)`);
+      }
+    };
+
+    window.tempReturnToSavedShop = () => {
+      if (window.__activeTestCategory && typeof shopProfile === "object" && shopProfile) {
+        window.__sandboxCatItems[window.__activeTestCategory] = JSON.parse(JSON.stringify(shopProfile.menuItems || []));
+      }
+      if (window.__realShopBackup && typeof shopProfile === "object" && shopProfile) {
+        Object.keys(shopProfile).forEach(k => delete shopProfile[k]);
+        Object.assign(shopProfile, JSON.parse(JSON.stringify(window.__realShopBackup)));
+      }
+      window.__activeTestCategory = null;
+      window.__tempExitedShopScreen = false;
+      document.body.classList.remove("m-setup-fullscreen");
+      if (typeof setBottomBarVisible === "function") setBottomBarVisible(true);
+      if (typeof window.switchMerchantSubTab === "function") {
+        window.switchMerchantSubTab("pending");
+      } else if (typeof window.renderMerchantDashboard === "function") {
+        window.renderMerchantDashboard();
+      }
+    };
+
+    // Show a clear top banner whenever testing another category so user never confuses it with saim shop
+    const _sbOrigRenderMerch = window.renderMerchantDashboard;
+    window.renderMerchantDashboard = () => {
+      if (_sbOrigRenderMerch) _sbOrigRenderMerch();
+      const mv = document.getElementById("merchantView");
+      if (!mv || !window.__activeTestCategory || window.__tempExitedShopScreen) return;
+      if (document.body.classList.contains("m-setup-fullscreen")) return;
+
+      const oldBan = document.getElementById("scCatSandboxBanner");
+      if (oldBan) oldBan.remove();
+
+      const realName = (window.__realShopBackup && window.__realShopBackup.name) ? window.__realShopBackup.name : "My Shop";
+      const ban = document.createElement("div");
+      ban.id = "scCatSandboxBanner";
+      ban.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:6px;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;padding:9px 11px;border-radius:11px;margin-bottom:10px;font-size:12px;font-weight:800;";
+      ban.innerHTML = `
+        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🧪 Testing: ${window.__activeTestCategory}</span>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          <button type="button" onclick="tempExitShopForTesting()" style="width:auto;margin:0;padding:5px 9px;background:rgba(255,255,255,0.22);color:#fff;border:none;border-radius:7px;font-size:11px;font-weight:800;">🔄 Switch</button>
+          <button type="button" onclick="tempReturnToSavedShop()" style="width:auto;margin:0;padding:5px 9px;background:#16a34a;color:#fff;border:none;border-radius:7px;font-size:11px;font-weight:800;">↩️ ${realName}</button>
+        </div>
+      `;
+      mv.prepend(ban);
+    };
+
   </script>
   <!-- PRODUCT DETAIL MODAL -->
   <div id="prodDetailModal" class="prod-modal" onclick="if(event.target===this) closeProductDetail()">
