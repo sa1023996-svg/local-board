@@ -2988,6 +2988,119 @@
       opacity: 0.8;
     }
 
+  
+    /* === LOCK MERCHANT PAYMENT BANNER + CHECKOUT CASH/ONLINE QR CHOICE === */
+    .sc-locked-pay-banner {
+      cursor: default !important;
+      user-select: none !important;
+      -webkit-tap-highlight-color: transparent !important;
+    }
+    .sc-pay-choice-wrap {
+      text-align: left;
+      margin: 4px 0 12px 0;
+    }
+    .sc-pay-choice-title {
+      font-size: 13.5px;
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+    .sc-pay-choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .sc-pay-opt-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 10px;
+      border-radius: 11px;
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    body.dark-mode .sc-pay-opt-card {
+      background: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f8fafc !important;
+    }
+    .sc-pay-opt-card.selected-cash {
+      border-color: #16a34a !important;
+      background: rgba(22, 163, 74, 0.12) !important;
+    }
+    .sc-pay-opt-card.selected-online {
+      border-color: #2563eb !important;
+      background: rgba(37, 99, 235, 0.14) !important;
+    }
+    .sc-pay-tick-circle {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #94a3b8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+    .sc-pay-opt-card.selected-cash .sc-pay-tick-circle {
+      background: #16a34a;
+      border-color: #16a34a;
+    }
+    .sc-pay-opt-card.selected-online .sc-pay-tick-circle {
+      background: #2563eb;
+      border-color: #2563eb;
+    }
+    #scOnlineQrRevealBox {
+      display: none;
+      margin: 10px 0 12px 0;
+      padding: 12px;
+      border-radius: 13px;
+      border: 2px solid #2563eb;
+      background: #ffffff;
+      color: #0f172a;
+      text-align: center;
+    }
+    body.dark-mode #scOnlineQrRevealBox {
+      background: #0f172a !important;
+      border-color: #3b82f6 !important;
+      color: #f8fafc !important;
+    }
+    #scOnlineQrRevealBox img {
+      max-width: 230px;
+      width: 100%;
+      max-height: 270px;
+      object-fit: contain;
+      background: #ffffff;
+      padding: 6px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      cursor: pointer;
+    }
+    #scCheckoutQrZoom {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10999;
+      background: rgba(0, 0, 0, 0.92);
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 16px;
+    }
+    #scCheckoutQrZoom img {
+      max-width: 95vw;
+      max-height: 82vh;
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 12px;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -17222,6 +17335,302 @@
         }
       }
       return false;
+    };
+
+  
+
+    // === LOCK MERCHANT PAYMENT BANNER + CHECKOUT CASH/ONLINE QR CHOICE ===
+    window.__scPickedCheckoutPay = ""; // "" (unselected), "Cash", or "Online"
+
+    // -------------------------------------------------------------
+    // PART 1: HARD-LOCK MERCHANT PAYMENT BANNER (READ-ONLY — NEVER TOGGLES ON CLICK!)
+    // -------------------------------------------------------------
+    function hardLockMerchantPaymentBanners() {
+      const mv = document.getElementById("merchantView");
+      if (!mv) return;
+      mv.querySelectorAll("button, div, span, a").forEach(el => {
+        if (
+          el.id === "merchantView" ||
+          el.id === "merchantBodySlot" ||
+          el.classList.contains("token-card") ||
+          el.classList.contains("box")
+        ) return;
+
+        const onclk = el.getAttribute("onclick") || "";
+        const txt = (el.innerText || "").trim();
+        const looksLikePayStatus = (
+          (txt.length > 0 && txt.length < 110 && /Cash\s*Payment|Online\s*Payment|Online\s*Paid|कैश\s*पेमेंट|ऑनलाइन\s*पेमेंट/i.test(txt)) ||
+          /toggleOrderPay|switchOrderPay|togglePaymentMethod|changeOrderPayment/i.test(onclk)
+        );
+        if (!looksLikePayStatus) return;
+
+        // Avoid stripping container that also wraps action buttons like Accept/Mark Ready
+        if (el.querySelector("button")) return;
+
+        el.removeAttribute("onclick");
+        el.onclick = null;
+        el.classList.add("sc-locked-pay-banner");
+        el.style.cursor = "default";
+      });
+    }
+
+    // Capture-phase click shield inside #merchantView so payment status badge NEVER flips Cash <-> Online
+    document.addEventListener("click", (e) => {
+      const mv = document.getElementById("merchantView");
+      if (!mv || !mv.contains(e.target)) return;
+
+      let node = e.target;
+      for (let d = 0; d < 3 && node && node !== mv; d++) {
+        if (node.classList && (node.classList.contains("token-card") || node.id === "merchantBodySlot")) break;
+        const onclk = node.getAttribute ? (node.getAttribute("onclick") || "") : "";
+        const txt = (node.innerText || "").trim();
+        const isPayBadge = (
+          (node.classList && node.classList.contains("sc-locked-pay-banner")) ||
+          /toggleOrderPay|switchOrderPay|togglePaymentMethod|changeOrderPayment/i.test(onclk) ||
+          (txt.length > 0 && txt.length < 110 && !node.querySelector("button") && /Cash\s*Payment|Online\s*Payment|Online\s*Paid|कैश\s*पेमेंट|ऑनलाइन\s*पेमेंट/i.test(txt))
+        );
+        if (isPayBadge) {
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+          return;
+        }
+        node = node.parentElement;
+      }
+    }, true);
+
+    const _pLockPrevRenderMerch = window.renderMerchantDashboard;
+    window.renderMerchantDashboard = () => {
+      if (_pLockPrevRenderMerch) _pLockPrevRenderMerch();
+      hardLockMerchantPaymentBanners();
+      setTimeout(hardLockMerchantPaymentBanners, 80);
+    };
+
+    // Observe #merchantView continuously so live Firestore updates stay locked too
+    setTimeout(() => {
+      hardLockMerchantPaymentBanners();
+      const mv = document.getElementById("merchantView");
+      if (mv && !window.__scPayLockObserver) {
+        window.__scPayLockObserver = new MutationObserver(() => hardLockMerchantPaymentBanners());
+        window.__scPayLockObserver.observe(mv, { childList: true, subtree: true });
+      }
+    }, 600);
+
+    // -------------------------------------------------------------
+    // PART 2: CUSTOMER CHECKOUT — EXPLICIT CASH vs ONLINE TICK + BANK UPI QR ON ONLINE
+    // -------------------------------------------------------------
+    function getHiddenCheckoutPaySelect(qrBox) {
+      if (!qrBox) return null;
+      const sels = Array.from(qrBox.querySelectorAll("select"));
+      return sels.find(sel =>
+        Array.from(sel.options || []).some(o => /^cash$/i.test(o.value) || /cash/i.test(o.text)) &&
+        Array.from(sel.options || []).some(o => /^online$/i.test(o.value) || /online|upi/i.test(o.text))
+      ) || null;
+    }
+
+    function resolveActiveShopQrUrl() {
+      const m = (typeof activeSelfServiceMerchant !== "undefined" && activeSelfServiceMerchant) ? activeSelfServiceMerchant : null;
+      const list = (typeof allMerchantsList !== "undefined" && Array.isArray(allMerchantsList)) ? allMerchantsList : [];
+      const liveM = m ? list.find(x => x.merchantId === m.merchantId || x.id === m.merchantId) : null;
+
+      let url =
+        (liveM && (liveM.qrCodeUrl || liveM.upiQrUrl || liveM.bankQrUrl)) ||
+        (m && (m.qrCodeUrl || m.upiQrUrl || m.bankQrUrl)) ||
+        "";
+
+      if (!url && m && typeof deviceId !== "undefined" && m.merchantId === deviceId && typeof shopProfile === "object" && shopProfile) {
+        url = shopProfile.qrCodeUrl || shopProfile.upiQrUrl || "";
+      }
+
+      if (!url) {
+        const legacyImg = document.querySelector("#ssQrImgHolder img");
+        if (legacyImg && legacyImg.src && !legacyImg.src.startsWith("data:image/svg")) {
+          url = legacyImg.src;
+        }
+      }
+      return url;
+    }
+
+    window.openScCheckoutQrZoom = (url) => {
+      if (!url) return;
+      let zo = document.getElementById("scCheckoutQrZoom");
+      if (!zo) {
+        zo = document.createElement("div");
+        zo.id = "scCheckoutQrZoom";
+        zo.onclick = () => { zo.style.display = "none"; };
+        zo.innerHTML = `<img id="scCheckoutQrZoomImg" src=""><div style="color:#fff;margin-top:10px;font-size:13px;font-weight:700;">Tap anywhere to close</div>`;
+        document.body.appendChild(zo);
+      }
+      const img = document.getElementById("scCheckoutQrZoomImg");
+      if (img) img.src = url;
+      zo.style.display = "flex";
+    };
+
+    window.selectCheckoutPaymentChoice = (mode) => {
+      const qrBox = document.getElementById("ssQrPayBox");
+      if (!qrBox) return;
+
+      window.__scPickedCheckoutPay = (mode === "Cash" || mode === "Online") ? mode : "";
+
+      // Sync hidden underlying <select> so existing confirmSelfServiceOrder reads the exact chosen method
+      const pmSel = getHiddenCheckoutPaySelect(qrBox);
+      if (pmSel && window.__scPickedCheckoutPay) {
+        pmSel.value = window.__scPickedCheckoutPay;
+        try { pmSel.dispatchEvent(new Event("change", { bubbles: true })); } catch (e) {}
+      }
+
+      // Update Cash & Online card ticks
+      const cashCard = document.getElementById("scPayCardCash");
+      const onlineCard = document.getElementById("scPayCardOnline");
+      const cashTick = document.getElementById("scPayTickCash");
+      const onlineTick = document.getElementById("scPayTickOnline");
+
+      if (cashCard) cashCard.classList.toggle("selected-cash", window.__scPickedCheckoutPay === "Cash");
+      if (onlineCard) onlineCard.classList.toggle("selected-online", window.__scPickedCheckoutPay === "Online");
+      if (cashTick) cashTick.innerText = window.__scPickedCheckoutPay === "Cash" ? "✓" : "";
+      if (onlineTick) onlineTick.innerText = window.__scPickedCheckoutPay === "Online" ? "✓" : "";
+
+      // Show QR box ONLY when Online is ticked; hide completely for Cash or unselected
+      const qrReveal = document.getElementById("scOnlineQrRevealBox");
+      if (qrReveal) {
+        if (window.__scPickedCheckoutPay === "Online") {
+          const qrUrl = resolveActiveShopQrUrl();
+          const paySumTxt = (document.getElementById("ssPaySummary")?.innerText || "").trim();
+          const safeQr = qrUrl.replace(/'/g, "\\'");
+          if (qrUrl) {
+            qrReveal.innerHTML = `
+              <div style="font-size:13.5px;font-weight:900;color:#2563eb;margin-bottom:4px;">📲 Scan &amp; Pay via Shop UPI / Bank QR</div>
+              ${paySumTxt ? `<div style="font-size:13px;font-weight:800;color:#16a34a;margin-bottom:8px;">${paySumTxt}</div>` : ""}
+              <img src="${qrUrl}" alt="Shop Bank UPI QR Code" onclick="openScCheckoutQrZoom('${safeQr}')">
+              <div style="font-size:11px;opacity:0.78;margin-top:6px;">🔍 Tap QR to enlarge • Pay via PhonePe / GPay / Paytm, then confirm below</div>
+            `;
+          } else {
+            qrReveal.innerHTML = `
+              <div style="font-size:13px;font-weight:800;color:#f59e0b;">⚠️ इस दुकान ने अभी Bank / UPI QR कोड अपलोड नहीं किया है।</div>
+              <div style="font-size:11.5px;opacity:0.8;margin-top:4px;">This shop hasn't uploaded a UPI QR yet. You can select <strong>Cash Payment</strong> above.</div>
+            `;
+          }
+          qrReveal.style.display = "block";
+        } else {
+          qrReveal.style.display = "none";
+        }
+      }
+
+      // Update Confirm button label & state cleanly
+      const confirmBtn = qrBox.querySelector("button[onclick*='confirmSelfServiceOrder']");
+      if (confirmBtn) {
+        if (window.__scPickedCheckoutPay === "Cash") {
+          confirmBtn.style.background = "#16a34a";
+          confirmBtn.style.opacity = "1";
+          confirmBtn.innerText = "✅ Continue — Confirm Cash Order";
+        } else if (window.__scPickedCheckoutPay === "Online") {
+          confirmBtn.style.background = "#16a34a";
+          confirmBtn.style.opacity = "1";
+          confirmBtn.innerText = "✅ I Paid Online — Confirm Order";
+        } else {
+          confirmBtn.style.background = "#475569";
+          confirmBtn.style.opacity = "0.85";
+          confirmBtn.innerText = "👆 Select Cash or Online Payment Above";
+        }
+      }
+    };
+
+    function mountCheckoutPaymentChoiceUI(resetSelection = false) {
+      const qrBox = document.getElementById("ssQrPayBox");
+      if (!qrBox) return;
+
+      if (resetSelection) window.__scPickedCheckoutPay = "";
+
+      // 1) Hide old always-on top QR heading & old #ssQrImgHolder so QR only opens on Online tick
+      const oldHolder = document.getElementById("ssQrImgHolder");
+      if (oldHolder) oldHolder.style.display = "none";
+      Array.from(qrBox.children).forEach(ch => {
+        if (ch.id === "scCheckoutPayChoiceWrap" || ch.id === "scOnlineQrRevealBox" || ch.id === "ssPaySummary") return;
+        const t = (ch.innerText || "").trim();
+        if (ch.tagName === "DIV" && ch.children.length === 0 && /Scan\s*&?\s*Pay|UPI\s*\/\s*Bank\s*QR/i.test(t)) {
+          ch.style.display = "none";
+        }
+      });
+
+      // 2) Hide old bottom Payment Method <select> & its label (keep in DOM so value syncs!)
+      const pmSel = getHiddenCheckoutPaySelect(qrBox);
+      if (pmSel) {
+        pmSel.style.display = "none";
+        const prevEl = pmSel.previousElementSibling;
+        if (prevEl && /Payment\s*Method|पेमेंट/i.test(prevEl.innerText || "")) {
+          prevEl.style.display = "none";
+        }
+      }
+
+      // 3) Insert clean Cash / Online Tick Selector + Conditional QR Reveal Box at top of #ssQrPayBox
+      let wrap = document.getElementById("scCheckoutPayChoiceWrap");
+      if (!wrap) {
+        wrap = document.createElement("div");
+        wrap.id = "scCheckoutPayChoiceWrap";
+        wrap.className = "sc-pay-choice-wrap";
+        wrap.innerHTML = `
+          <div class="sc-pay-choice-title">💳 Payment Method चुनें (Choose Payment)</div>
+          <div class="sc-pay-choice-grid">
+            <div id="scPayCardCash" class="sc-pay-opt-card" onclick="selectCheckoutPaymentChoice('Cash')">
+              <span id="scPayTickCash" class="sc-pay-tick-circle"></span>
+              <div style="min-width:0;">
+                <strong style="font-size:13.5px;display:block;">💵 Cash</strong>
+                <span style="font-size:11px;opacity:0.75;">Pay at Shop</span>
+              </div>
+            </div>
+            <div id="scPayCardOnline" class="sc-pay-opt-card" onclick="selectCheckoutPaymentChoice('Online')">
+              <span id="scPayTickOnline" class="sc-pay-tick-circle"></span>
+              <div style="min-width:0;">
+                <strong style="font-size:13.5px;display:block;">📲 Online</strong>
+                <span style="font-size:11px;opacity:0.75;">UPI / QR Code</span>
+              </div>
+            </div>
+          </div>
+          <div id="scOnlineQrRevealBox"></div>
+        `;
+        qrBox.prepend(wrap);
+      }
+
+      window.selectCheckoutPaymentChoice(window.__scPickedCheckoutPay);
+    }
+
+    const _pPayPrevProceed = window.proceedToQrPayment;
+    window.proceedToQrPayment = () => {
+      if (_pPayPrevProceed) _pPayPrevProceed();
+      mountCheckoutPaymentChoiceUI(true);
+      setTimeout(() => mountCheckoutPaymentChoiceUI(false), 60);
+    };
+
+    const _pPayPrevConfirm = window.confirmSelfServiceOrder;
+    window.confirmSelfServiceOrder = async () => {
+      const qrBox = document.getElementById("ssQrPayBox");
+      if (qrBox && qrBox.style.display !== "none") {
+        if (window.__scPickedCheckoutPay !== "Cash" && window.__scPickedCheckoutPay !== "Online") {
+          if (typeof swiftToast === "function") {
+            swiftToast("👆 कृपया पहले Cash या Online Payment चुनें!");
+          } else {
+            alert("Please select Cash or Online Payment first.");
+          }
+          return;
+        }
+        const pmSel = getHiddenCheckoutPaySelect(qrBox);
+        if (pmSel) pmSel.value = window.__scPickedCheckoutPay;
+      }
+
+      const chosenPay = window.__scPickedCheckoutPay;
+      if (_pPayPrevConfirm) await _pPayPrevConfirm();
+
+      // Double-check saved order carries the exact chosen paymentMethod (Cash / Online)
+      if (chosenPay && typeof lastCreatedOrderObj !== "undefined" && lastCreatedOrderObj && lastCreatedOrderObj.id) {
+        if (lastCreatedOrderObj.paymentMethod !== chosenPay) {
+          lastCreatedOrderObj.paymentMethod = chosenPay;
+          try {
+            await updateDoc(doc(db, "self_service_orders", lastCreatedOrderObj.id), {
+              paymentMethod: chosenPay
+            });
+          } catch (e) {}
+        }
+      }
     };
 
   </script>
