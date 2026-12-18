@@ -3176,6 +3176,46 @@
       transform: scale(0.96);
     }
 
+  
+    /* === SHOP QR POSTER PREVIEW MODAL === */
+    #scQrPosterModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 11200;
+      background: rgba(0, 0, 0, 0.86);
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      box-sizing: border-box;
+    }
+    .sc-qr-poster-sheet {
+      width: 100%;
+      max-width: 390px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+    body.dark-mode .sc-qr-poster-sheet {
+      background: #1e293b !important;
+      color: #f8fafc !important;
+      border: 1px solid #334155;
+    }
+    .sc-qr-poster-sheet img {
+      width: 100%;
+      max-height: 62vh;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      margin: 10px 0 12px 0;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -4904,7 +4944,7 @@
       let items = allPosts.filter(p => p.type === "Classified" && getDistanceKM(myLat, myLng, p.lat, p.lng) <= 3);
       if (q) items = items.filter(p => (p.text || "").toLowerCase().includes(q) || (p.name || "").toLowerCase().includes(q));
       if (items.length === 0) {
-        box.innerHTML = "<div class='box'>No items for sale within 3 KM yet. Tap <b>➕ Sell Item</b> to post first!</div>";
+        box.innerHTML = "<div class='box'>" + ((typeof window.isSwiftHindi === "function" && window.isSwiftHindi()) ? "पिछले 60 दिनों में 3 KM के अंदर कोई Buy/Sell लिस्टिंग नहीं मिली। सबसे पहले पोस्ट करने के लिए <b>➕ सामान बेचें</b> दबाएँ।" : "No Buy/Sell listings found within 3 KM in the last 60 days. Tap <b>➕ Sell Item</b> to post first!") + "</div>";
         return;
       }
       box.innerHTML = "<div class='noon-grid'>" + items.map(p => {
@@ -10163,7 +10203,7 @@
       );
       if (q) items = items.filter(p => (p.text || "").toLowerCase().includes(q) || (p.name || "").toLowerCase().includes(q));
       if (items.length === 0) {
-        box.innerHTML = "<div class='box'>पिछले 60 दिनों में 3 KM के अंदर कोई Buy/Sell लिस्टिंग नहीं मिली।</div>";
+        box.innerHTML = "<div class='box'>" + ((typeof window.isSwiftHindi === "function" && window.isSwiftHindi()) ? "पिछले 60 दिनों में 3 KM के अंदर कोई Buy/Sell लिस्टिंग नहीं मिली। सबसे पहले पोस्ट करने के लिए <b>➕ सामान बेचें</b> दबाएँ।" : "No Buy/Sell listings found within 3 KM in the last 60 days. Tap <b>➕ Sell Item</b> to post first!") + "</div>";
         return;
       }
       if (_prevRenderBuySellP4) _prevRenderBuySellP4();
@@ -17900,6 +17940,330 @@
         </div>
       `;
       mv.prepend(ban);
+    };
+
+  
+
+    // === FIX BUYSELL PURE LANG + BULLETPROOF SHOP QR POSTER ===
+    window.syncBuySellPureLang = () => {
+      const hi = (typeof window.isSwiftHindi === "function") ? window.isSwiftHindi() : false;
+      const formBox = document.getElementById("sellItemFormBox");
+      const searchInp = document.getElementById("olxSearchInp");
+      const root = (formBox && formBox.parentElement) || (searchInp && searchInp.parentElement);
+      if (!root) return;
+
+      // Top Buy & Sell banner texts & Sell button
+      const sellBtn = root.querySelector('button[onclick*="toggleSellForm"]');
+      if (sellBtn) {
+        sellBtn.innerText = hi ? "➕ सामान बेचें" : "➕ Sell Item";
+        const bannerCard = sellBtn.closest(".box") || sellBtn.parentElement;
+        if (bannerCard) {
+          const divs = Array.from(bannerCard.querySelectorAll("div")).filter(d => d.children.length === 0);
+          if (divs[0]) divs[0].innerText = hi ? "♻️ लोकल खरीदें और बेचें (3 KM)" : "♻️ Local Buy & Sell (3 KM)";
+          if (divs[1]) divs[1].innerText = hi ? "आस-पास नया या पुराना सामान खरीदें और बेचें" : "Buy & sell used or new items nearby";
+        }
+      }
+
+      // Sell Item Form texts & placeholders
+      if (formBox) {
+        const titleDiv = formBox.firstElementChild;
+        if (titleDiv && titleDiv.tagName === "DIV") {
+          titleDiv.innerText = hi ? "📦 बेचने के लिए सामान डालें (3 KM)" : "📦 List Item for Sale (3 KM)";
+        }
+        const tInp = document.getElementById("olxTitleInp");
+        if (tInp) tInp.placeholder = hi ? "सामान का नाम (जैसे लकड़ी की मेज़, रेडमी फ़ोन)" : "Item Name (e.g. Wooden Table, Redmi Phone)";
+        const pInp = document.getElementById("olxPriceInp");
+        if (pInp) pInp.placeholder = hi ? "कीमत ₹ में (जैसे 1500)" : "Price in ₹ (e.g. 1500)";
+        const aInp = document.getElementById("olxAgeInp");
+        if (aInp) aInp.placeholder = hi ? "कितना पुराना? (जैसे 6 महीने)" : "How old? (e.g. 6 Months)";
+
+        const cSel = document.getElementById("olxCondInp");
+        if (cSel && cSel.options && cSel.options.length >= 3) {
+          cSel.options[0].text = hi ? "✨ हालत: बिल्कुल नया जैसा" : "✨ Condition: Like New";
+          cSel.options[1].text = hi ? "👍 हालत: अच्छी हालत" : "👍 Condition: Good";
+          cSel.options[2].text = hi ? "👌 हालत: ठीक / चालू हालत" : "👌 Condition: Fair / Working";
+        }
+
+        const postBtn = formBox.querySelector('button[onclick*="publishOlxItem"]');
+        if (postBtn) postBtn.innerText = hi ? "🚀 अभी पोस्ट करें" : "🚀 Post Item Now";
+      }
+
+      if (searchInp) {
+        searchInp.placeholder = hi ? "🔍 मेज़, मोबाइल, साइकिल, फ्रिज खोजें..." : "🔍 Search table, mobile, cycle, fridge...";
+      }
+    };
+
+    const _bsPrevRender = window.renderBuySell;
+    window.renderBuySell = () => {
+      window.syncBuySellPureLang();
+      if (_bsPrevRender) _bsPrevRender();
+    };
+
+    const _bsPrevLang = window.applySwiftDynamicLang;
+    window.applySwiftDynamicLang = () => {
+      if (_bsPrevLang) _bsPrevLang();
+      window.syncBuySellPureLang();
+      if (typeof window.renderBuySell === "function") {
+        const feed = document.getElementById("buySellFeed");
+        if (feed) window.renderBuySell();
+      }
+    };
+
+    const _bsPrevTab = window.switchToMainTab;
+    window.switchToMainTab = (tab, pushHistory = true) => {
+      const r = _bsPrevTab ? _bsPrevTab(tab, pushHistory) : undefined;
+      if (tab === "buysell") {
+        setTimeout(() => {
+          window.syncBuySellPureLang();
+          if (typeof window.renderBuySell === "function") window.renderBuySell();
+        }, 40);
+      }
+      return r;
+    };
+
+    setTimeout(() => {
+      window.syncBuySellPureLang();
+    }, 500);
+
+    // -------------------------------------------------------------
+    // BULLETPROOF SHOP QR POSTER GENERATOR (Local QR Lib + CORS Fallback + Instant Preview Modal)
+    // -------------------------------------------------------------
+    function loadScriptOnceWithTimeout(src, timeoutMs = 4500) {
+      return new Promise((resolve) => {
+        if (typeof QRCode !== "undefined" && typeof QRCode.toCanvas === "function") return resolve(true);
+        const existing = document.querySelector(`script[src="${src}"]`);
+        if (existing) {
+          setTimeout(() => resolve(typeof QRCode !== "undefined" && typeof QRCode.toCanvas === "function"), 600);
+          return;
+        }
+        const sc = document.createElement("script");
+        sc.src = src;
+        sc.async = true;
+        let settled = false;
+        const finish = (ok) => {
+          if (settled) return;
+          settled = true;
+          resolve(ok);
+        };
+        const timer = setTimeout(() => finish(false), timeoutMs);
+        sc.onload = () => {
+          clearTimeout(timer);
+          finish(typeof QRCode !== "undefined" && typeof QRCode.toCanvas === "function");
+        };
+        sc.onerror = () => {
+          clearTimeout(timer);
+          finish(false);
+        };
+        document.head.appendChild(sc);
+      });
+    }
+
+    async function fetchImageBlobSafe(url) {
+      const res = await fetch(url, { mode: "cors" });
+      if (!res.ok) throw new Error("QR HTTP " + res.status);
+      const blob = await res.blob();
+      const objUrl = URL.createObjectURL(blob);
+      return await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(objUrl);
+          resolve(img);
+        };
+        img.onerror = (e) => {
+          URL.revokeObjectURL(objUrl);
+          reject(e);
+        };
+        img.src = objUrl;
+      });
+    }
+
+    async function generateQrDrawableForUrl(targetUrl) {
+      // 1) Try local QRCode library first (or dynamically load qrcode.min.js)
+      if (typeof QRCode === "undefined" || typeof QRCode.toCanvas !== "function") {
+        await loadScriptOnceWithTimeout("https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js", 4000);
+      }
+      if (typeof QRCode !== "undefined" && typeof QRCode.toCanvas === "function") {
+        const qrCanvas = document.createElement("canvas");
+        await new Promise((resolve, reject) => {
+          QRCode.toCanvas(qrCanvas, targetUrl, { width: 420, margin: 2, color: { dark: "#0f172a", light: "#ffffff" } }, (err) => {
+            if (err) reject(err);
+            else resolve();
+          });
+        });
+        return qrCanvas;
+      }
+
+      // 2) Fallback CORS QR APIs (fetched as Blob -> zero canvas taint!)
+      const encoded = encodeURIComponent(targetUrl);
+      const apis = [
+        `https://api.qrserver.com/v1/create-qr-code/?size=420x420&margin=12&format=png&data=${encoded}`,
+        `https://quickchart.io/qr?size=420&margin=2&format=png&text=${encoded}`
+      ];
+      for (const apiUrl of apis) {
+        try {
+          return await fetchImageBlobSafe(apiUrl);
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    window.__lastGeneratedQrPosterBlob = null;
+    window.__lastGeneratedQrPosterName = "SwiftCart_Shop_QR_Poster.png";
+
+    window.triggerQrPosterFileDownload = () => {
+      const blob = window.__lastGeneratedQrPosterBlob;
+      const fname = window.__lastGeneratedQrPosterName || "SwiftCart_Shop_QR_Poster.png";
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fname;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        a.remove();
+        URL.revokeObjectURL(url);
+      }, 1500);
+      if (typeof swiftToast === "function") {
+        const hi = typeof window.isSwiftHindi === "function" && window.isSwiftHindi();
+        swiftToast(hi ? "✅ QR पोस्टर डाउनलोड हो गया!" : "✅ Shop QR Poster downloaded!");
+      }
+    };
+
+    window.shareQrPosterImage = async () => {
+      const blob = window.__lastGeneratedQrPosterBlob;
+      const fname = window.__lastGeneratedQrPosterName || "SwiftCart_Shop_QR_Poster.png";
+      if (!blob) return;
+      try {
+        const file = new File([blob], fname, { type: "image/png" });
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: "SwiftCart Shop QR Poster",
+            files: [file]
+          });
+          return;
+        }
+      } catch (e) {}
+      window.triggerQrPosterFileDownload();
+    };
+
+    window.closeScQrPosterModal = () => {
+      const m = document.getElementById("scQrPosterModal");
+      if (m) m.style.display = "none";
+    };
+
+    function showQrPosterPreviewModal(dataUrl, shopName) {
+      const hi = typeof window.isSwiftHindi === "function" && window.isSwiftHindi();
+      let modal = document.getElementById("scQrPosterModal");
+      if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "scQrPosterModal";
+        modal.onclick = (e) => { if (e.target === modal) window.closeScQrPosterModal(); };
+        document.body.appendChild(modal);
+      }
+      const safeName = String(shopName || "SwiftCart Shop").replace(/</g, "&lt;");
+      modal.innerHTML = `
+        <div class="sc-qr-poster-sheet">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <strong style="font-size:15px;">🖼️ ${safeName} — QR Poster</strong>
+            <button type="button" onclick="closeScQrPosterModal()" style="width:auto;margin:0;padding:5px 10px;background:#475569;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:800;">✖</button>
+          </div>
+          <img src="${dataUrl}" alt="Shop QR Poster">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" onclick="triggerQrPosterFileDownload()" style="margin:0;padding:11px;background:#16a34a;color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:800;">⬇️ ${hi ? "डाउनलोड PNG" : "Download PNG"}</button>
+            <button type="button" onclick="shareQrPosterImage()" style="margin:0;padding:11px;background:#2563eb;color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:800;">📤 ${hi ? "शेयर / प्रिंट" : "Share / Print"}</button>
+          </div>
+        </div>
+      `;
+      modal.style.display = "flex";
+    }
+
+    window.downloadShopQrPoster = async () => {
+      const hi = typeof window.isSwiftHindi === "function" && window.isSwiftHindi();
+      try {
+        if (typeof swiftToast === "function") {
+          swiftToast(hi ? "⏳ दुकान का QR पोस्टर बन रहा है..." : "⏳ Generating Shop QR Poster...");
+        }
+
+        const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+        const shopName = (sp.name || "My SwiftCart Shop").trim();
+        const mId = (sp.merchantId || (typeof deviceId !== "undefined" ? deviceId : "")).trim();
+        const baseUrl = location.origin + location.pathname;
+        const shopUrl = `${baseUrl}?shop=${encodeURIComponent(mId)}`;
+
+        const qrDrawable = await generateQrDrawableForUrl(shopUrl);
+        if (!qrDrawable) {
+          if (typeof swiftToast === "function") {
+            swiftToast(hi ? "⚠️ इंटरनेट चेक करें — QR कोड नहीं बन सका।" : "⚠️ Please check internet — could not generate QR code.");
+          }
+          return;
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = 720;
+        canvas.height = 960;
+        const ctx = canvas.getContext("2d");
+
+        // White poster background
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, 720, 960);
+
+        // Top blue banner
+        ctx.fillStyle = "#1d4ed8";
+        ctx.fillRect(0, 0, 720, 175);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 46px Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(shopName.slice(0, 26), 360, 82);
+        ctx.font = "bold 24px Arial, sans-serif";
+        ctx.fillText("SwiftCart Digital Menu & Self-Service", 360, 134);
+
+        // Subtle card frame around scannable QR code
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(138, 203, 444, 444);
+        ctx.drawImage(qrDrawable, 150, 215, 420, 420);
+
+        // Instructions below QR
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 30px Arial, sans-serif";
+        ctx.fillText("यह हमारी दुकान की पहचान है", 360, 705);
+        ctx.font = "bold 24px Arial, sans-serif";
+        ctx.fillStyle = "#16a34a";
+        ctx.fillText("मेनू देखने व ऑनलाइन ऑर्डर करने के लिए स्कैन करें", 360, 755);
+        ctx.fillStyle = "#334155";
+        ctx.font = "22px Arial, sans-serif";
+        ctx.fillText("Scan to View Menu & Order Online (Skip Queue!)", 360, 808);
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "18px Arial, sans-serif";
+        ctx.fillText("Powered by SwiftCart (3 KM Local)", 360, 868);
+
+        // Outer border
+        ctx.strokeStyle = "#1d4ed8";
+        ctx.lineWidth = 14;
+        ctx.strokeRect(18, 18, 684, 924);
+
+        const safeFile = `${shopName.replace(/[^a-zA-Z0-9]/g, "_") || "SwiftCart"}_QR_Poster.png`;
+        window.__lastGeneratedQrPosterName = safeFile;
+
+        const dataUrl = canvas.toDataURL("image/png");
+        const blob = await new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/png"));
+        if (blob) {
+          window.__lastGeneratedQrPosterBlob = blob;
+        }
+
+        // Show instant preview modal + trigger download
+        showQrPosterPreviewModal(dataUrl, shopName);
+        if (blob) window.triggerQrPosterFileDownload();
+      } catch (err) {
+        console.error("Shop QR Poster error:", err);
+        if (typeof swiftToast === "function") {
+          swiftToast(hi ? "⚠️ QR पोस्टर बनाने में दिक्कत आई, दोबारा कोशिश करें।" : "⚠️ Could not generate QR Poster, please try again.");
+        }
+      }
     };
 
   </script>
