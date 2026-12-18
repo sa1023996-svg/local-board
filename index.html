@@ -8246,6 +8246,7 @@
 
     // 100% FREE PRINTABLE SHOP QR POSTER GENERATOR (Downloads PNG directly to phone/PC)
     window.downloadShopQrPoster = async () => {
+      const hi = typeof window.isSwiftHindi === "function" && window.isSwiftHindi();
       const shopName = (shopProfile.name || "My SwiftCart Shop").trim();
       const baseUrl = location.origin + location.pathname;
       const shopUrl = `${baseUrl}?shop=${encodeURIComponent(deviceId)}`;
@@ -8280,13 +8281,13 @@
       // Hindi + English Shop Identity & Scan Instructions
       ctx.fillStyle = "#0f172a";
       ctx.font = "bold 30px Arial";
-      ctx.fillText("यह हमारी दुकान की पहचान है", 360, 705);
+      ctx.fillText(hi ? "यह हमारी दुकान की पहचान है" : "Scan to Visit Our Official Shop", 360, 705);
       ctx.font = "bold 24px Arial";
       ctx.fillStyle = "#16a34a";
-      ctx.fillText("मेनू देखने व ऑनलाइन ऑर्डर करने के लिए स्कैन करें", 360, 755);
+      ctx.fillText(hi ? "मेनू देखने व ऑनलाइन ऑर्डर करने के लिए स्कैन करें" : "View Digital Menu & Order Online", 360, 755);
       ctx.fillStyle = "#334155";
       ctx.font = "22px Arial";
-      ctx.fillText("Scan to View Menu & Order Online (Skip Queue!)", 360, 810);
+      ctx.fillText(hi ? "लाइन से बचें • तेज़ लोकल पिकअप" : "Skip the Queue • Fast Local Pickup", 360, 808);
 
       // Border frame
       ctx.strokeStyle = "#1d4ed8";
@@ -18218,7 +18219,7 @@
         ctx.textAlign = "center";
         ctx.fillText(shopName.slice(0, 26), 360, 82);
         ctx.font = "bold 24px Arial, sans-serif";
-        ctx.fillText("SwiftCart Digital Menu & Self-Service", 360, 134);
+        ctx.fillText(hi ? "स्विफ्टकार्ट डिजिटल मेनू व सेल्फ-सर्विस" : "SwiftCart Digital Menu & Self-Service", 360, 134);
 
         // Subtle card frame around scannable QR code
         ctx.strokeStyle = "#cbd5e1";
