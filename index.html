@@ -3740,6 +3740,44 @@
       gap: 4px !important;
     }
 
+  
+    /* === LOGOUT ONLY IN PROFILE SETTINGS (NO BANNER) === */
+    #scDangerLogoutCard,
+    body.dark-mode #scDangerLogoutCard,
+    .sc-danger-logout-card,
+    body.dark-mode .sc-danger-logout-card {
+      display: none;
+      background: transparent !important;
+      background-color: transparent !important;
+      background-image: none !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 8px 14px 14px 14px !important;
+      margin: 0 !important;
+      justify-content: flex-end !important;
+      align-items: center !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    #scDangerLogoutCard #scDangerTitle,
+    #scDangerLogoutCard #scDangerSub {
+      display: none !important;
+    }
+    #scDangerLogoutBtn {
+      width: auto !important;
+      margin: 0 !important;
+      padding: 7px 16px !important;
+      background: #dc2626 !important;
+      color: #ffffff !important;
+      border: none !important;
+      border-radius: 8px !important;
+      font-size: 12.5px !important;
+      font-weight: 800 !important;
+      line-height: 1.2 !important;
+      flex-shrink: 0 !important;
+      cursor: pointer !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -20458,13 +20496,8 @@
         if (!card) {
           card = document.createElement("div");
           card.id = "scDangerLogoutCard";
-          card.className = "box sc-danger-logout-card";
-          card.innerHTML =
-            '<div style="min-width:0;">' +
-              '<div id="scDangerTitle" style="font-size:13px;font-weight:bold;color:#ef4444;"></div>' +
-              '<div id="scDangerSub" style="font-size:11px;opacity:0.8;margin-top:2px;"></div>' +
-            '</div>' +
-            '<button type="button" id="scDangerLogoutBtn" onclick="openSwiftLogoutConfirmModal()"></button>';
+          card.className = "sc-danger-logout-card";
+          card.innerHTML = '<button type="button" id="scDangerLogoutBtn" onclick="openSwiftLogoutConfirmModal()"></button>';
           themeCard.insertAdjacentElement("afterend", card);
         } else if (themeCard.nextElementSibling !== card) {
           themeCard.insertAdjacentElement("afterend", card);
@@ -20477,7 +20510,18 @@
         if (tSub) tSub.innerText = _T("Log out from this device", "इस डिवाइस से लॉग आउट करें");
         if (btn) btn.innerText = _T("Logout", "लॉगआउट");
 
-        card.style.display = _isLoggedInNow() ? "flex" : "none";
+        const _themeRowVisible = (function _scChkThemeVis(el) {
+          if (!el) return false;
+          let cur = el;
+          while (cur && cur !== document.body) {
+            const cs = getComputedStyle(cur);
+            if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) return false;
+            cur = cur.parentElement;
+          }
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        })(themeCard);
+        card.style.display = (_isLoggedInNow() && _themeRowVisible) ? "flex" : "none";
       };
 
       document.addEventListener("keydown", (e) => {
@@ -20508,7 +20552,7 @@
       window.syncSwiftDangerLogoutCard();
       setTimeout(window.syncSwiftDangerLogoutCard, 500);
       setTimeout(window.syncSwiftDangerLogoutCard, 1800);
-      setInterval(window.syncSwiftDangerLogoutCard, 3000);
+      setInterval(window.syncSwiftDangerLogoutCard, 400);
     })();
 
   
@@ -20564,6 +20608,34 @@
       _attachClosedBtnObserver();
       setTimeout(_attachClosedBtnObserver, 600);
       setTimeout(window.scCenterClosedReceiptButtons, 1200);
+    })();
+
+  
+
+    // === LOGOUT VISIBILITY OBSERVER ===
+    (function () {
+      if (window.__scLogoutVisObs) return;
+      function _attachLogoutVisObs() {
+        const tb = document.querySelector('button[onclick="toggleDarkMode()"]');
+        if (!tb || !tb.parentElement || typeof window.syncSwiftDangerLogoutCard !== "function") return;
+        window.__scLogoutVisObs = new MutationObserver(() => {
+          window.syncSwiftDangerLogoutCard();
+        });
+        let cur = tb.parentElement;
+        while (cur && cur !== document.body) {
+          window.__scLogoutVisObs.observe(cur, { attributes: true, attributeFilter: ["style", "class", "hidden"] });
+          cur = cur.parentElement;
+        }
+        window.syncSwiftDangerLogoutCard();
+      }
+      _attachLogoutVisObs();
+      setTimeout(_attachLogoutVisObs, 700);
+      document.addEventListener("click", () => {
+        if (typeof window.syncSwiftDangerLogoutCard === "function") {
+          setTimeout(window.syncSwiftDangerLogoutCard, 20);
+          setTimeout(window.syncSwiftDangerLogoutCard, 120);
+        }
+      });
     })();
 
   </script>
