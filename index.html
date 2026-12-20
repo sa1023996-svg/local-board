@@ -3585,6 +3585,80 @@
       transform: scale(0.9);
     }
 
+  
+    /* === ORDER STATUS COLORS (YELLOW EXPIRED / RED REJECTED) === */
+    #myOrdersListSlot .sc-ord-card-expired {
+      background: #fffbeb !important;
+      border: 1.5px solid #f59e0b !important;
+      border-left: 5px solid #d97706 !important;
+      box-shadow: 0 3px 12px rgba(245, 158, 11, 0.16) !important;
+    }
+    body.dark-mode #myOrdersListSlot .sc-ord-card-expired {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(180, 83, 9, 0.08)) !important;
+      border: 1.5px solid rgba(250, 204, 21, 0.78) !important;
+      border-left: 5px solid #facc15 !important;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.16) !important;
+    }
+    #myOrdersListSlot .sc-ord-card-expired .sc-ord-status-pill {
+      display: inline-block !important;
+      padding: 3px 9px !important;
+      margin-top: 3px !important;
+      border-radius: 999px !important;
+      background: #fef3c7 !important;
+      color: #92400e !important;
+      border: 1px solid #f59e0b !important;
+      font-weight: 800 !important;
+      font-size: 11.5px !important;
+    }
+    body.dark-mode #myOrdersListSlot .sc-ord-card-expired .sc-ord-status-pill {
+      background: rgba(250, 204, 21, 0.22) !important;
+      color: #fde047 !important;
+      border: 1px solid rgba(250, 204, 21, 0.62) !important;
+    }
+    #myOrdersListSlot .sc-ord-card-expired button {
+      background: linear-gradient(90deg, #d97706, #b45309) !important;
+      color: #ffffff !important;
+      border: none !important;
+    }
+
+    #myOrdersListSlot .sc-ord-card-rejected {
+      background: #fef2f2 !important;
+      border: 1.5px solid #ef4444 !important;
+      border-left: 5px solid #dc2626 !important;
+      box-shadow: 0 3px 12px rgba(239, 68, 68, 0.16) !important;
+    }
+    body.dark-mode #myOrdersListSlot .sc-ord-card-rejected {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.22), rgba(127, 29, 29, 0.10)) !important;
+      border: 1.5px solid rgba(248, 113, 113, 0.80) !important;
+      border-left: 5px solid #ef4444 !important;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.16) !important;
+    }
+    #myOrdersListSlot .sc-ord-card-rejected .sc-ord-status-pill {
+      display: inline-block !important;
+      padding: 3px 9px !important;
+      margin-top: 3px !important;
+      border-radius: 999px !important;
+      background: #fee2e2 !important;
+      color: #991b1b !important;
+      border: 1px solid #ef4444 !important;
+      font-weight: 800 !important;
+      font-size: 11.5px !important;
+    }
+    body.dark-mode #myOrdersListSlot .sc-ord-card-rejected .sc-ord-status-pill {
+      background: rgba(239, 68, 68, 0.24) !important;
+      color: #fca5a5 !important;
+      border: 1px solid rgba(248, 113, 113, 0.65) !important;
+    }
+    #myOrdersListSlot .sc-ord-card-rejected button {
+      background: linear-gradient(90deg, #dc2626, #b91c1c) !important;
+      color: #ffffff !important;
+      border: none !important;
+    }
+
+    #myOrdersListSlot .sc-ord-card-completed {
+      border-left: 4px solid #22c55e !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -13064,7 +13138,7 @@
         if (o.status === "kitchen") { stLabel = T("🍳 Accepted • Preparing", "🍳 एक्सेप्ट हुआ • बन रहा है"); stColor = "#2563eb"; }
         else if (o.status === "ready") { stLabel = T("📦 Ready for Pickup!", "📦 तैयार है! काउंटर से लें"); stColor = "#16a34a"; }
         else if (o.status === "completed") { stLabel = T("✅ Order Completed", "✅ ऑर्डर पूरा हुआ"); stColor = "#16a34a"; }
-        else if (o.status === "expired" || (typeof window.scIsOrderExpired === "function" && window.scIsOrderExpired(o))) { stLabel = T("⌛ Order Expired", "⌛ ऑर्डर एक्सपायर हो गया"); stColor = "#94a3b8"; }
+        else if (o.status === "expired" || (typeof window.scIsOrderExpired === "function" && window.scIsOrderExpired(o))) { stLabel = T("⌛ Order Expired", "⌛ ऑर्डर एक्सपायर हो गया"); stColor = "#facc15"; }
 
         return `
           <div class="invoice-box" style="margin-bottom:8px;">
@@ -13712,7 +13786,9 @@
         if (o.status === "ready") { stLabel = T("📦 Ready for Pickup!", "📦 तैयार है! काउंटर से लें"); stColor = "#16a34a"; }
         if (o.status === "completed") { stLabel = T("✅ Completed", "✅ पूरा हुआ"); stColor = "#16a34a"; }
         if (o.status === "cancelled") { stLabel = T("❌ Cancelled", "❌ कैंसिल हुआ"); stColor = "#ef4444"; }
-        if (o.status === "expired" || (typeof window.scIsOrderExpired === "function" && window.scIsOrderExpired(o))) { stLabel = T("⌛ Order Expired", "⌛ ऑर्डर एक्सपायर हो गया"); stColor = "#94a3b8"; }
+        if (String(o.status || "").toLowerCase() === "canceled") { stLabel = T("❌ Cancelled", "❌ कैंसिल हुआ"); stColor = "#ef4444"; }
+        if (["rejected", "declined"].includes(String(o.status || "").toLowerCase())) { stLabel = T("❌ Rejected", "❌ रिजेक्ट हुआ"); stColor = "#ef4444"; }
+        if (o.status === "expired" || (typeof window.scIsOrderExpired === "function" && window.scIsOrderExpired(o))) { stLabel = T("⌛ Order Expired", "⌛ ऑर्डर एक्सपायर हो गया"); stColor = "#facc15"; }
 
         return `
           <div class="box" style="border-left:4px solid ${stColor};margin-bottom:10px;">
@@ -20048,6 +20124,155 @@
           window.scRefreshOrdersBadgeAndModal();
         }
       }, 1000);
+    })();
+
+  
+
+    // === ORDER STATUS COLORS (YELLOW EXPIRED / RED REJECTED) ===
+    (function () {
+
+      const SC_ALL_ACTIVE_EXPIRE_MS = 12 * 60 * 60 * 1000;
+      const FINAL_DONE_STATES = ["completed", "delivered", "cancelled", "canceled", "rejected", "declined"];
+      window.__scExpiredOrdersMap = window.__scExpiredOrdersMap || new Map();
+
+      function _toMs(v) {
+        if (!v) return 0;
+        if (typeof v === "number") return v;
+        if (typeof v === "string") {
+          const parsed = Date.parse(v);
+          return isNaN(parsed) ? 0 : parsed;
+        }
+        if (typeof v.toMillis === "function") return v.toMillis();
+        if (typeof v.seconds === "number") return v.seconds * 1000;
+        return 0;
+      }
+
+      window.scIsOrderExpired = (o) => {
+        if (!o) return false;
+        const st = String(o.status || "pending").toLowerCase().trim();
+        if (st === "expired") return true;
+        if (FINAL_DONE_STATES.includes(st)) return false;
+        const lastTs = Math.max(
+          _toMs(o.readyPingAt),
+          _toMs(o.readyAt),
+          _toMs(o.acceptedAt),
+          _toMs(o.updatedAt),
+          _toMs(o.createdAt)
+        );
+        if (!lastTs) return false;
+        return (Date.now() - lastTs) >= SC_ALL_ACTIVE_EXPIRE_MS;
+      };
+
+      const _prevProcExp = window.scProcessOrderExpiryList;
+      if (typeof _prevProcExp === "function") {
+        window.scProcessOrderExpiryList = (rawList) => {
+          const res = _prevProcExp(rawList);
+          if (Array.isArray(rawList)) {
+            for (const o of rawList) {
+              if (o && o.id && window.scIsOrderExpired(o)) {
+                window.__scExpiredOrdersMap.set(o.id, { ...o, status: "expired" });
+              }
+            }
+          }
+          if (Array.isArray(res)) {
+            for (const o of res) {
+              if (o && o.id && (String(o.status || "").toLowerCase() === "expired" || window.scIsOrderExpired(o))) {
+                window.__scExpiredOrdersMap.set(o.id, { ...o, status: "expired" });
+              }
+            }
+          }
+          return res;
+        };
+      }
+
+      let _slotObs = null;
+
+      function _normText(v) {
+        return String(v || "").replace(/\uFE0F/g, "").replace(/\s+/g, " ").trim();
+      }
+
+      window.scStyleOrderCards = () => {
+        const slot = document.getElementById("myOrdersListSlot");
+        if (!slot) return;
+
+        const cards = Array.from(slot.children);
+        for (const card of cards) {
+          card.classList.remove("sc-ord-card-expired", "sc-ord-card-rejected", "sc-ord-card-completed");
+          card.querySelectorAll(".sc-ord-status-pill").forEach(p => p.classList.remove("sc-ord-status-pill"));
+
+          let kind = "";
+          let matchedEl = null;
+
+          const leaves = Array.from(card.querySelectorAll("div, span")).filter(el => el.children.length === 0);
+          for (const el of leaves) {
+            const txt = _normText(el.textContent);
+            if (!txt) continue;
+            if (/^(?:[⌛•]\s*)?(?:order\s*expired|ऑर्डर\s*एक्सपायर\s*हो\s*गया)$/i.test(txt)) {
+              kind = "expired";
+              matchedEl = el;
+              break;
+            }
+            if (/^(?:[❌•]\s*)?(?:rejected|declined|cancelled|canceled|रिजेक्ट\s*हुआ|कैंसिल\s*हुआ)$/i.test(txt)) {
+              kind = "rejected";
+              matchedEl = el;
+              break;
+            }
+            if (/^(?:[✅•]\s*)?(?:order\s*completed|completed|ऑर्डर\s*पूरा\s*हुआ|पूरा\s*हुआ)$/i.test(txt)) {
+              kind = "completed";
+              matchedEl = el;
+              break;
+            }
+          }
+
+          if (!kind) {
+            const full = _normText(card.textContent);
+            if (/order\s*expired|ऑर्डर\s*एक्सपायर\s*हो\s*गया/i.test(full)) kind = "expired";
+            else if (/❌\s*(?:rejected|declined|cancelled|canceled|रिजेक्ट|कैंसिल)/i.test(full)) kind = "rejected";
+            else if (/✅\s*(?:order\s*completed|completed|ऑर्डर\s*पूरा\s*हुआ|पूरा\s*हुआ)/i.test(full)) kind = "completed";
+          }
+
+          if (kind === "expired") {
+            card.classList.add("sc-ord-card-expired");
+            if (matchedEl) matchedEl.classList.add("sc-ord-status-pill");
+          } else if (kind === "rejected") {
+            card.classList.add("sc-ord-card-rejected");
+            if (matchedEl) matchedEl.classList.add("sc-ord-status-pill");
+          } else if (kind === "completed") {
+            card.classList.add("sc-ord-card-completed");
+          }
+        }
+      };
+
+      function _attachSlotObserver() {
+        const slot = document.getElementById("myOrdersListSlot");
+        if (!slot || _slotObs) return;
+        _slotObs = new MutationObserver(() => {
+          window.scStyleOrderCards();
+        });
+        _slotObs.observe(slot, { childList: true });
+        window.scStyleOrderCards();
+      }
+
+      const _prevOpenForColors = window.openCustomerOrdersModal;
+      if (typeof _prevOpenForColors === "function") {
+        window.openCustomerOrdersModal = function () {
+          const out = _prevOpenForColors.apply(this, arguments);
+          _attachSlotObserver();
+          setTimeout(window.scStyleOrderCards, 30);
+          setTimeout(window.scStyleOrderCards, 180);
+          return out;
+        };
+      }
+
+      document.addEventListener("click", (e) => {
+        if (e.target && e.target.closest && e.target.closest("#myOrdTabActive, #myOrdTabClosed")) {
+          setTimeout(window.scStyleOrderCards, 30);
+        }
+      });
+
+      _attachSlotObserver();
+      setTimeout(_attachSlotObserver, 600);
+      setTimeout(window.scStyleOrderCards, 1200);
     })();
 
   </script>
