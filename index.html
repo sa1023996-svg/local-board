@@ -3514,6 +3514,77 @@
       pointer-events: none;
     }
 
+  
+    /* === CLEAN ORDERS HEADER (MOBILE BACK ONLY) + TOAST X/5S === */
+    #myOrdModalCloseBtn,
+    #myOrdModalHomeBtn {
+      display: none !important;
+      visibility: hidden !important;
+      width: 0 !important;
+      height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      pointer-events: none !important;
+    }
+    .sc-app-orders-header #myOrdModalTitle,
+    #myOrdModalTitle {
+      flex: 1 1 auto !important;
+      width: 100% !important;
+      text-align: left !important;
+    }
+
+    #scDismissibleToast {
+      position: fixed;
+      left: 50%;
+      bottom: 84px;
+      transform: translateX(-50%);
+      z-index: 20500;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: max-content;
+      max-width: min(92vw, 420px);
+      min-width: 210px;
+      padding: 11px 12px 11px 15px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.96);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      box-sizing: border-box;
+    }
+    #scDismissibleToastText {
+      flex: 1 1 auto;
+      word-break: break-word;
+      text-align: left;
+    }
+    #scDismissibleToastClose {
+      flex: 0 0 auto;
+      width: 28px !important;
+      height: 28px !important;
+      min-width: 28px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border: none !important;
+      border-radius: 50% !important;
+      background: rgba(255, 255, 255, 0.16) !important;
+      color: #ffffff !important;
+      font-size: 13px !important;
+      font-weight: 800 !important;
+      line-height: 1 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      cursor: pointer !important;
+    }
+    #scDismissibleToastClose:active {
+      transform: scale(0.9);
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -13571,7 +13642,20 @@
       const activeList = _scRawActiveOrd.filter(o => !(typeof window.scIsOrderExpired === "function" && window.scIsOrderExpired(o)));
       const _scRawClosedOrd = getMyClosedCustomerOrders();
       const _scActSrc = (typeof _scRawActiveOrd !== "undefined") ? _scRawActiveOrd : ((typeof getMyActiveCustomerOrders === "function") ? getMyActiveCustomerOrders() : []);
-      const _scExpFromAct = _scActSrc.filter(o => typeof window.scIsOrderExpired === "function" && window.scIsOrderExpired(o));
+      const _scExpMine = (window.__scExpiredOrdersMap && typeof window.__scExpiredOrdersMap.values === "function") ? Array.from(window.__scExpiredOrdersMap.values()).filter(o => {
+        try {
+          if (typeof isOrderBelongsToMeCustomer === "function") return isOrderBelongsToMeCustomer(o);
+          return typeof deviceId !== "undefined" && o.customerId === deviceId;
+        } catch (e) { return false; }
+      }) : [];
+      const _scExpDedupMap = new Map();
+      for (const _xo of _scActSrc.filter(o => typeof window.scIsOrderExpired === "function" && window.scIsOrderExpired(o))) {
+        if (_xo && _xo.id) _scExpDedupMap.set(_xo.id, _xo);
+      }
+      for (const _xo of _scExpMine) {
+        if (_xo && _xo.id && !_scExpDedupMap.has(_xo.id)) _scExpDedupMap.set(_xo.id, _xo);
+      }
+      const _scExpFromAct = Array.from(_scExpDedupMap.values());
       const _scSeenCls = new Set(_scRawClosedOrd.map(o => o.id));
       const closedList = [
         ..._scExpFromAct.filter(o => !_scSeenCls.has(o.id)).map(o => ({ ...o, status: "expired" })),
@@ -13581,7 +13665,7 @@
       const tEl = document.getElementById("myOrdModalTitle");
       if (tEl) tEl.innerText = `🧾 ${T("My Orders & Activity", "मेरे ऑर्डर व एक्टिविटी")}`;
       const cBtn = document.getElementById("myOrdModalCloseBtn");
-      if (cBtn) cBtn.innerText = `✖ ${T("Close", "बंद करें")}`;
+      if (cBtn) { cBtn.style.display = "none"; if (typeof window.scUpgradeOrdersHeader === "function") window.scUpgradeOrdersHeader(); }
 
       const tabA = document.getElementById("myOrdTabActive");
       const tabC = document.getElementById("myOrdTabClosed");
@@ -19761,6 +19845,210 @@
         }
       } catch (e) {}
     }, 2 * 60 * 1000);
+
+  
+
+    // === CLEAN ORDERS HEADER (MOBILE BACK ONLY) + TOAST X/5S ===
+    (function () {
+      window.__scMyOrdersPushed = window.__scMyOrdersPushed || false;
+
+      const SC_ALL_ACTIVE_EXPIRE_MS = 12 * 60 * 60 * 1000;
+      const FINAL_DONE_STATES = ["completed", "delivered", "cancelled", "canceled", "rejected", "declined"];
+      window.__scExpiredOrdersMap = window.__scExpiredOrdersMap || new Map();
+
+      function _toMs(v) {
+        if (!v) return 0;
+        if (typeof v === "number") return v;
+        if (typeof v === "string") {
+          const parsed = Date.parse(v);
+          return isNaN(parsed) ? 0 : parsed;
+        }
+        if (typeof v.toMillis === "function") return v.toMillis();
+        if (typeof v.seconds === "number") return v.seconds * 1000;
+        return 0;
+      }
+
+      window.scIsOrderExpired = (o) => {
+        if (!o) return false;
+        const st = String(o.status || "pending").toLowerCase().trim();
+        if (st === "expired") return true;
+        if (FINAL_DONE_STATES.includes(st)) return false;
+        const lastTs = Math.max(
+          _toMs(o.readyPingAt),
+          _toMs(o.readyAt),
+          _toMs(o.acceptedAt),
+          _toMs(o.updatedAt),
+          _toMs(o.createdAt)
+        );
+        if (!lastTs) return false;
+        return (Date.now() - lastTs) >= SC_ALL_ACTIVE_EXPIRE_MS;
+      };
+
+      const _prevProcExp = window.scProcessOrderExpiryList;
+      if (typeof _prevProcExp === "function") {
+        window.scProcessOrderExpiryList = (rawList) => {
+          const res = _prevProcExp(rawList);
+          if (Array.isArray(rawList)) {
+            for (const o of rawList) {
+              if (o && o.id && window.scIsOrderExpired(o)) {
+                window.__scExpiredOrdersMap.set(o.id, { ...o, status: "expired" });
+              }
+            }
+          }
+          if (Array.isArray(res)) {
+            for (const o of res) {
+              if (o && o.id && (String(o.status || "").toLowerCase() === "expired" || window.scIsOrderExpired(o))) {
+                window.__scExpiredOrdersMap.set(o.id, { ...o, status: "expired" });
+              }
+            }
+          }
+          return res;
+        };
+      }
+
+      function _findOrdersOverlay() {
+        const t = document.getElementById("myOrdModalTitle");
+        let el = t;
+        while (el && el !== document.body) {
+          try {
+            if (getComputedStyle(el).position === "fixed") return el;
+          } catch (e) {}
+          el = el.parentElement;
+        }
+        return null;
+      }
+
+      function _closeOrdersFallback() {
+        const ov = _findOrdersOverlay();
+        if (window.__scMyOrdersPushed) {
+          history.back();
+        } else if (typeof window.closeCustomerOrdersModal === "function") {
+          window.closeCustomerOrdersModal();
+        } else if (ov) {
+          ov.style.display = "none";
+        }
+      }
+
+      // Remove/hide any Close, Back or Home buttons on My Orders & Activity header
+      window.scUpgradeOrdersHeader = () => {
+        const cBtn = document.getElementById("myOrdModalCloseBtn");
+        if (cBtn) cBtn.style.display = "none";
+        const hBtn = document.getElementById("myOrdModalHomeBtn");
+        if (hBtn) hBtn.remove();
+
+        const ov = _findOrdersOverlay();
+        if (ov && !ov.dataset.scBackdropWired) {
+          ov.dataset.scBackdropWired = "1";
+          ov.addEventListener("click", (e) => {
+            if (e.target === ov) _closeOrdersFallback();
+          });
+        }
+      };
+
+      const _origOpenOrders = window.openCustomerOrdersModal;
+      const _origCloseOrders = window.closeCustomerOrdersModal;
+
+      function _closeOrdersClean() {
+        window.__scMyOrdersPushed = false;
+        if (typeof _origCloseOrders === "function") {
+          _origCloseOrders();
+        } else {
+          const ov = _findOrdersOverlay();
+          if (ov) ov.style.display = "none";
+        }
+      }
+
+      if (typeof _origOpenOrders === "function") {
+        window.openCustomerOrdersModal = function () {
+          const out = _origOpenOrders.apply(this, arguments);
+          try {
+            if (!window.__scMyOrdersPushed) {
+              history.pushState({ scOrdersModal: true }, "");
+              window.__scMyOrdersPushed = true;
+            }
+          } catch (e) {}
+          window.scUpgradeOrdersHeader();
+          setTimeout(window.scUpgradeOrdersHeader, 40);
+          return out;
+        };
+      }
+
+      if (typeof _origCloseOrders === "function") {
+        window.closeCustomerOrdersModal = function () {
+          window.__scMyOrdersPushed = false;
+          return _origCloseOrders.apply(this, arguments);
+        };
+      }
+
+      window.addEventListener("popstate", (e) => {
+        if (!window.__scMyOrdersPushed) return;
+        e.stopImmediatePropagation();
+        _closeOrdersClean();
+      }, true);
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        const ov = _findOrdersOverlay();
+        if (ov && ov.style.display !== "none" && getComputedStyle(ov).display !== "none") {
+          _closeOrdersFallback();
+        }
+      });
+
+      // Dismissible Toast / Notification Pop-up (✖ button + 5 second auto-hide)
+      let _scToastTimer = null;
+
+      window.scHideToast = () => {
+        if (_scToastTimer) {
+          clearTimeout(_scToastTimer);
+          _scToastTimer = null;
+        }
+        const el = document.getElementById("scDismissibleToast");
+        if (el) el.style.display = "none";
+      };
+
+      window.scShowToast = (msg, durationMs) => {
+        const text = String(msg == null ? "" : msg).trim();
+        if (!text) return;
+        const waitMs = (typeof durationMs === "number" && durationMs >= 3000 && durationMs <= 15000)
+          ? durationMs
+          : 5000;
+
+        let el = document.getElementById("scDismissibleToast");
+        if (!el) {
+          el = document.createElement("div");
+          el.id = "scDismissibleToast";
+          el.setAttribute("role", "status");
+          el.innerHTML =
+            '<span id="scDismissibleToastText"></span>' +
+            '<button type="button" id="scDismissibleToastClose" aria-label="Close">✖</button>';
+          document.body.appendChild(el);
+          const closeBtn = document.getElementById("scDismissibleToastClose");
+          if (closeBtn) {
+            closeBtn.onclick = (e) => {
+              e.stopPropagation();
+              window.scHideToast();
+            };
+          }
+        }
+
+        const txtEl = document.getElementById("scDismissibleToastText");
+        if (txtEl) txtEl.textContent = text;
+        el.style.display = "flex";
+
+        if (_scToastTimer) clearTimeout(_scToastTimer);
+        _scToastTimer = setTimeout(window.scHideToast, waitMs);
+      };
+
+      window.swiftToast = window.scShowToast;
+
+      window.scUpgradeOrdersHeader();
+      setTimeout(window.scUpgradeOrdersHeader, 500);
+      setTimeout(() => {
+        if (typeof window.scRefreshOrdersBadgeAndModal === "function") {
+          window.scRefreshOrdersBadgeAndModal();
+        }
+      }, 1000);
+    })();
 
   </script>
   <!-- PRODUCT DETAIL MODAL -->
