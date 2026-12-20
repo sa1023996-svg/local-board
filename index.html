@@ -3778,6 +3778,13 @@
       cursor: pointer !important;
     }
 
+  
+    /* === STRICT LOGOUT GUARD CSS === */
+    #scDangerLogoutCard,
+    body.dark-mode #scDangerLogoutCard {
+      display: none !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -20521,7 +20528,7 @@
           const r = el.getBoundingClientRect();
           return r.width > 0 && r.height > 0;
         })(themeCard);
-        card.style.display = (_isLoggedInNow() && _themeRowVisible) ? "flex" : "none";
+        if (typeof window.scStrictSyncLogout === "function") { window.scStrictSyncLogout(); } else { card.style.setProperty("display", "none", "important"); }
       };
 
       document.addEventListener("keydown", (e) => {
@@ -20552,7 +20559,7 @@
       window.syncSwiftDangerLogoutCard();
       setTimeout(window.syncSwiftDangerLogoutCard, 500);
       setTimeout(window.syncSwiftDangerLogoutCard, 1800);
-      setInterval(window.syncSwiftDangerLogoutCard, 400);
+      /* disabled legacy logout interval */
     })();
 
   
@@ -20636,6 +20643,144 @@
           setTimeout(window.syncSwiftDangerLogoutCard, 120);
         }
       });
+    })();
+
+  
+
+    // === STRICT LOGOUT GUARD (SETTINGS ONLY, ZERO HOME LEAK) ===
+    (function () {
+      function _T(en, hi) {
+        return (typeof T === "function") ? T(en, hi) : en;
+      }
+
+      function _elVisible(el) {
+        if (!el) return false;
+        let cur = el;
+        while (cur && cur !== document.body) {
+          const cs = getComputedStyle(cur);
+          if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) {
+            return false;
+          }
+          cur = cur.parentElement;
+        }
+        const r = el.getBoundingClientRect();
+        return r.width > 12 && r.height > 12;
+      }
+
+      function _isLoggedInNow() {
+        try {
+          if (typeof fbAuthInstance !== "undefined" && fbAuthInstance && fbAuthInstance.currentUser) {
+            return true;
+          }
+        } catch (e) {}
+        return !!document.querySelector('button[onclick*="logoutAllSwiftDevices"]');
+      }
+
+      function _findSwitchThemeBtn() {
+        const btns = Array.from(document.querySelectorAll('button[onclick*="toggleDarkMode"]'));
+        const named = btns.find(b => /switch\s*theme|थीम/i.test((b.textContent || "").trim()));
+        return named || btns[btns.length - 1] || null;
+      }
+
+      function _isOtherTabActive() {
+        try {
+          if (typeof getActuallyVisibleTab === "function") {
+            const tab = String(getActuallyVisibleTab() || "").toLowerCase().trim();
+            if (tab && tab !== "profile" && tab !== "settings") return true;
+          }
+        } catch (e) {}
+        const navAct = document.querySelector(".bottom-nav .active, #bottomNav .active, nav .active, .nav-btn.active, .tab-btn.active");
+        if (navAct) {
+          const t = String(navAct.textContent || "").toLowerCase();
+          if (/home|shops|buy\/sell|merchant|friends|होम|दुकान|खरीद|मर्चेंट|दोस्त/.test(t) && !/profile|प्रोफ़ाइल/.test(t)) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function _isPrivacySettingsVisible() {
+        const priv = document.getElementById("profilePrivacyCard");
+        if (priv && _elVisible(priv)) return true;
+        const els = document.querySelectorAll("h1, h2, h3, div, span");
+        for (const el of els) {
+          if (el.children.length > 0) continue;
+          const txt = String(el.textContent || "").replace(/\s+/g, " ").trim();
+          if (/settings\s*&\s*privacy|सेटिंग्स\s*(और|व)\s*प्राइवेसी/i.test(txt) && _elVisible(el)) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function _setCardVis(card, show) {
+        const nextVal = show ? "flex" : "none";
+        if (card.dataset.scVisVal !== nextVal || card.style.getPropertyValue("display") !== nextVal || card.style.getPropertyPriority("display") !== "important") {
+          card.dataset.scVisVal = nextVal;
+          card.style.setProperty("display", nextVal, "important");
+        }
+      }
+
+      window.scStrictSyncLogout = () => {
+        const themeBtn = _findSwitchThemeBtn();
+        let card = document.getElementById("scDangerLogoutCard");
+
+        if (themeBtn && themeBtn.parentElement) {
+          const themeCard = themeBtn.parentElement;
+          if (!card) {
+            card = document.createElement("div");
+            card.id = "scDangerLogoutCard";
+            card.className = "sc-danger-logout-card";
+            card.innerHTML = '<button type="button" id="scDangerLogoutBtn" onclick="openSwiftLogoutConfirmModal()"></button>';
+            themeCard.insertAdjacentElement("afterend", card);
+          } else if (themeCard.nextElementSibling !== card) {
+            themeCard.insertAdjacentElement("afterend", card);
+          }
+        }
+        if (!card) return;
+
+        const t1 = card.querySelector("#scDangerTitle");
+        if (t1) t1.remove();
+        const t2 = card.querySelector("#scDangerSub");
+        if (t2) t2.remove();
+
+        const btn = document.getElementById("scDangerLogoutBtn");
+        if (btn) btn.innerText = _T("Logout", "लॉगआउट");
+
+        const storyBar = document.getElementById("storyBar");
+        const homeVisible = storyBar ? _elVisible(storyBar) : false;
+        const show = _isLoggedInNow() && !_isOtherTabActive() && !homeVisible && _elVisible(themeBtn) && _isPrivacySettingsVisible();
+        _setCardVis(card, show);
+      };
+
+      window.syncSwiftDangerLogoutCard = window.scStrictSyncLogout;
+
+      const initCard = document.getElementById("scDangerLogoutCard");
+      if (initCard) _setCardVis(initCard, false);
+
+      const _origSwitch = window.switchToMainTab;
+      if (typeof _origSwitch === "function") {
+        window.switchToMainTab = function (tab) {
+          const c = document.getElementById("scDangerLogoutCard");
+          if (c && String(tab || "").toLowerCase() !== "profile") {
+            _setCardVis(c, false);
+          }
+          const out = _origSwitch.apply(this, arguments);
+          setTimeout(window.scStrictSyncLogout, 30);
+          setTimeout(window.scStrictSyncLogout, 160);
+          return out;
+        };
+      }
+
+      document.addEventListener("click", () => {
+        setTimeout(window.scStrictSyncLogout, 40);
+        setTimeout(window.scStrictSyncLogout, 180);
+      });
+
+      window.scStrictSyncLogout();
+      setTimeout(window.scStrictSyncLogout, 400);
+      setTimeout(window.scStrictSyncLogout, 1200);
+      setInterval(window.scStrictSyncLogout, 600);
     })();
 
   </script>
