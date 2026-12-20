@@ -3587,19 +3587,7 @@
 
   
     /* === ORDER STATUS COLORS (YELLOW EXPIRED / RED REJECTED) === */
-    #myOrdersListSlot .sc-ord-card-expired {
-      background: #fffbeb !important;
-      border: 1.5px solid #f59e0b !important;
-      border-left: 5px solid #d97706 !important;
-      box-shadow: 0 3px 12px rgba(245, 158, 11, 0.16) !important;
-    }
-    body.dark-mode #myOrdersListSlot .sc-ord-card-expired {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(180, 83, 9, 0.08)) !important;
-      border: 1.5px solid rgba(250, 204, 21, 0.78) !important;
-      border-left: 5px solid #facc15 !important;
-      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.16) !important;
-    }
-    #myOrdersListSlot .sc-ord-card-expired .sc-ord-status-pill {
+#myOrdersListSlot .sc-ord-card-expired .sc-ord-status-pill {
       display: inline-block !important;
       padding: 3px 9px !important;
       margin-top: 3px !important;
@@ -3615,25 +3603,7 @@
       color: #fde047 !important;
       border: 1px solid rgba(250, 204, 21, 0.62) !important;
     }
-    #myOrdersListSlot .sc-ord-card-expired button {
-      background: linear-gradient(90deg, #d97706, #b45309) !important;
-      color: #ffffff !important;
-      border: none !important;
-    }
-
-    #myOrdersListSlot .sc-ord-card-rejected {
-      background: #fef2f2 !important;
-      border: 1.5px solid #ef4444 !important;
-      border-left: 5px solid #dc2626 !important;
-      box-shadow: 0 3px 12px rgba(239, 68, 68, 0.16) !important;
-    }
-    body.dark-mode #myOrdersListSlot .sc-ord-card-rejected {
-      background: linear-gradient(135deg, rgba(239, 68, 68, 0.22), rgba(127, 29, 29, 0.10)) !important;
-      border: 1.5px solid rgba(248, 113, 113, 0.80) !important;
-      border-left: 5px solid #ef4444 !important;
-      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.16) !important;
-    }
-    #myOrdersListSlot .sc-ord-card-rejected .sc-ord-status-pill {
+#myOrdersListSlot .sc-ord-card-rejected .sc-ord-status-pill {
       display: inline-block !important;
       padding: 3px 9px !important;
       margin-top: 3px !important;
@@ -3649,18 +3619,7 @@
       color: #fca5a5 !important;
       border: 1px solid rgba(248, 113, 113, 0.65) !important;
     }
-    #myOrdersListSlot .sc-ord-card-rejected button {
-      background: linear-gradient(90deg, #dc2626, #b91c1c) !important;
-      color: #ffffff !important;
-      border: none !important;
-    }
-
-    #myOrdersListSlot .sc-ord-card-completed {
-      border-left: 4px solid #22c55e !important;
-    }
-
-  
-    /* === DANGER ZONE LOGOUT + OK/NO CONFIRM MODAL === */
+/* === DANGER ZONE LOGOUT + OK/NO CONFIRM MODAL === */
     button[onclick="logoutSwiftAccount()"] {
       display: none !important;
     }
@@ -3746,6 +3705,39 @@
     #scLogoutConfirmOk {
       background: #dc2626 !important;
       color: #ffffff !important;
+    }
+
+  
+    /* === CLEAN CLOSED ORDER CARDS (PILL ONLY + CENTER HALF BUTTON) === */
+    #myOrdersListSlot .sc-ord-card-expired,
+    #myOrdersListSlot .sc-ord-card-rejected,
+    #myOrdersListSlot .sc-ord-card-completed {
+      box-shadow: none !important;
+    }
+    #myOrdersListSlot .sc-closed-receipt-row {
+      display: flex !important;
+      justify-content: center !important;
+      align-items: center !important;
+      width: 100% !important;
+    }
+    #myOrdersListSlot button.sc-closed-receipt-btn {
+      width: 50% !important;
+      min-width: 140px !important;
+      max-width: 195px !important;
+      flex: 0 0 50% !important;
+      margin: 0 auto !important;
+      padding: 8px 12px !important;
+      background: #2563eb !important;
+      color: #ffffff !important;
+      border: none !important;
+      border-radius: 8px !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      text-align: center !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 4px !important;
     }
 
   </style>
@@ -20517,6 +20509,61 @@
       setTimeout(window.syncSwiftDangerLogoutCard, 500);
       setTimeout(window.syncSwiftDangerLogoutCard, 1800);
       setInterval(window.syncSwiftDangerLogoutCard, 3000);
+    })();
+
+  
+
+    // === CLEAN CLOSED ORDER CARDS (PILL ONLY + CENTER HALF BUTTON) ===
+    (function () {
+      let _closedBtnObs = null;
+
+      window.scCenterClosedReceiptButtons = () => {
+        const slot = document.getElementById("myOrdersListSlot");
+        if (!slot) return;
+        const closedTab = document.getElementById("myOrdTabClosed");
+        slot.querySelectorAll('button[onclick*="openPosReceiptModal"]').forEach((btn) => {
+          const row = btn.parentElement;
+          if (!row) return;
+          const hasNav = !!row.querySelector('a.swift-nav-go-btn, a[href*="google.com/maps"]');
+          const isClosedCard = closedTab
+            ? closedTab.classList.contains("active")
+            : (!hasNav && row.children.length === 1);
+          row.classList.toggle("sc-closed-receipt-row", isClosedCard);
+          btn.classList.toggle("sc-closed-receipt-btn", isClosedCard);
+        });
+      };
+
+      function _attachClosedBtnObserver() {
+        const slot = document.getElementById("myOrdersListSlot");
+        if (!slot || _closedBtnObs) return;
+        _closedBtnObs = new MutationObserver(() => {
+          window.scCenterClosedReceiptButtons();
+        });
+        _closedBtnObs.observe(slot, { childList: true });
+        window.scCenterClosedReceiptButtons();
+      }
+
+      const _prevOpenModal = window.openCustomerOrdersModal;
+      if (typeof _prevOpenModal === "function") {
+        window.openCustomerOrdersModal = function () {
+          const out = _prevOpenModal.apply(this, arguments);
+          _attachClosedBtnObserver();
+          setTimeout(window.scCenterClosedReceiptButtons, 30);
+          setTimeout(window.scCenterClosedReceiptButtons, 180);
+          return out;
+        };
+      }
+
+      document.addEventListener("click", (e) => {
+        if (e.target && e.target.closest && e.target.closest("#myOrdTabActive, #myOrdTabClosed")) {
+          setTimeout(window.scCenterClosedReceiptButtons, 30);
+          setTimeout(window.scCenterClosedReceiptButtons, 120);
+        }
+      });
+
+      _attachClosedBtnObserver();
+      setTimeout(_attachClosedBtnObserver, 600);
+      setTimeout(window.scCenterClosedReceiptButtons, 1200);
     })();
 
   </script>
