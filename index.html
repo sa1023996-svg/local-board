@@ -3216,6 +3216,118 @@
       margin: 10px 0 12px 0;
     }
 
+  
+    /* === PROFILE BIO + SQUARE SOCIAL LOGOS === */
+    #swiftCleanEditProfileModal {
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 12px !important;
+    }
+    #swiftCleanEditProfileModal > div {
+      max-height: 88vh !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+    }
+    .sc-bio-social-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 0 0 10px 0;
+      box-sizing: border-box;
+      color: #0f172a;
+    }
+    body.dark-mode .sc-bio-social-card {
+      background: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f1f5f9 !important;
+    }
+    .sc-bio-text {
+      font-size: 13.5px;
+      line-height: 1.45;
+      white-space: pre-line;
+      word-break: break-word;
+      margin-bottom: 8px;
+      color: inherit;
+    }
+    .sc-bio-details-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+      color: #334155;
+    }
+    body.dark-mode .sc-bio-details-list {
+      color: #cbd5e1 !important;
+    }
+    .sc-bio-detail-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      line-height: 1.35;
+    }
+    .sc-bio-detail-row strong {
+      color: #0f172a;
+      font-weight: 700;
+    }
+    body.dark-mode .sc-bio-detail-row strong {
+      color: #f8fafc !important;
+    }
+    .sc-social-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .sc-social-row.no-top-border {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+    .sc-social-sq {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none !important;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+      transition: transform 0.12s ease;
+      flex-shrink: 0;
+    }
+    .sc-social-sq:active {
+      transform: scale(0.92);
+    }
+    .sc-social-sq.ig {
+      background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%);
+    }
+    .sc-social-sq.fb {
+      background: #1877F2;
+    }
+    .sc-social-sq.yt {
+      background: #FF0000;
+    }
+    .sc-bio-empty-btn {
+      width: 100%;
+      margin: 0 !important;
+      padding: 9px 12px !important;
+      border-radius: 9px !important;
+      border: 1px dashed #64748b !important;
+      background: transparent !important;
+      color: #2563eb !important;
+      font-size: 12.5px !important;
+      font-weight: 700 !important;
+      cursor: pointer;
+    }
+    body.dark-mode .sc-bio-empty-btn {
+      color: #60a5fa !important;
+      border-color: #475569 !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -4490,8 +4602,27 @@
     };
 
     onSnapshot(collection(db, "stories"), (snap) => {
-      allStories = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const rawStories = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const _getTs = (st) => {
+        if (!st) return 0;
+        if (st.createdAt === null) return Date.now();
+        if (typeof st.createdAt === "number") return st.createdAt;
+        if (st.createdAt && typeof st.createdAt.toMillis === "function") return st.createdAt.toMillis();
+        if (st.createdAt && typeof st.createdAt.seconds === "number") return st.createdAt.seconds * 1000;
+        return 0;
+      };
+      if (typeof window.filterAndPurgeExpiredStories === "function") {
+        allStories = window.filterAndPurgeExpiredStories(rawStories);
+      } else {
+        const cutoff = Date.now() - (24 * 60 * 60 * 1000);
+        allStories = rawStories.filter(st => _getTs(st) > cutoff);
+      }
+      allStories.sort((a, b) => _getTs(b) - _getTs(a));
       renderStories();
+      const pv = document.getElementById("profileView");
+      if (pv && pv.style.display !== "none" && typeof window.renderFacebookUserProfile === "function") {
+        try { window.renderFacebookUserProfile(); } catch (e) {}
+      }
     });
 
     // Live GPS Movement Tracking: Auto-hide posts/stories if you move > 3 KM away
@@ -15846,6 +15977,15 @@
           <label class="scep-field-lbl" id="scepLblStudied">🎓 Studied at (Optional)</label>
           <input type="text" id="scepInpStudied" class="scep-input" placeholder="School / College">
 
+          <label class="scep-field-lbl" id="scepLblInsta">📸 Instagram Link (Optional)</label>
+          <input type="text" id="scepInpInsta" class="scep-input" placeholder="https://instagram.com/username या @username">
+
+          <label class="scep-field-lbl" id="scepLblFb">📘 Facebook Link (Optional)</label>
+          <input type="text" id="scepInpFb" class="scep-input" placeholder="https://facebook.com/username">
+
+          <label class="scep-field-lbl" id="scepLblYt">▶️ YouTube Link (Optional)</label>
+          <input type="text" id="scepInpYt" class="scep-input" placeholder="https://youtube.com/@channel">
+
           <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:14px;">
             <button type="button" id="scepCancelBtn" onclick="document.getElementById('swiftCleanEditProfileModal').style.display='none'" style="margin:0;padding:10px;background:#64748b;color:#fff;border-radius:9px;font-weight:bold;">Cancel</button>
             <button type="button" id="scepSaveBtn" onclick="saveSwiftCleanProfile()" style="margin:0;padding:10px;background:#2563eb;color:#fff;border-radius:9px;font-weight:bold;">💾 Save</button>
@@ -15909,6 +16049,18 @@
         userProfile.lives = livesIn;
         userProfile.from = fromPlace;
         userProfile.work = worksAt;
+        const _igVal = (typeof window.normSwiftSocialUrl === "function") ? window.normSwiftSocialUrl("instagram", document.getElementById("scepInpInsta")?.value) : (document.getElementById("scepInpInsta")?.value || "").trim();
+        const _fbVal = (typeof window.normSwiftSocialUrl === "function") ? window.normSwiftSocialUrl("facebook", document.getElementById("scepInpFb")?.value) : (document.getElementById("scepInpFb")?.value || "").trim();
+        const _ytVal = (typeof window.normSwiftSocialUrl === "function") ? window.normSwiftSocialUrl("youtube", document.getElementById("scepInpYt")?.value) : (document.getElementById("scepInpYt")?.value || "").trim();
+        userProfile.instagram = _igVal;
+        userProfile.facebook = _fbVal;
+        userProfile.youtube = _ytVal;
+        try { localStorage.setItem("swiftcart_social_links", JSON.stringify({ instagram: _igVal, facebook: _fbVal, youtube: _ytVal })); } catch (e) {}
+        if (typeof fbExtraDetails === "object" && fbExtraDetails) {
+          fbExtraDetails.instagram = _igVal;
+          fbExtraDetails.facebook = _fbVal;
+          fbExtraDetails.youtube = _ytVal;
+        }
       }
 
       if (typeof fbExtraDetails === "object" && fbExtraDetails) {
@@ -18293,6 +18445,237 @@
         location.reload();
       });
     }
+
+  
+
+    // === PROFILE BIO + SQUARE SOCIAL LOGOS + 24H STORY AUTO-DELETE ===
+    window.__scDeletedStoryIds = window.__scDeletedStoryIds || new Set();
+
+    function scEscHtml(v) {
+      return String(v || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function scStoryTsMs(st) {
+      if (!st) return 0;
+      if (st.createdAt === null) return Date.now();
+      if (typeof st.createdAt === "number") return st.createdAt;
+      if (st.createdAt && typeof st.createdAt.toMillis === "function") return st.createdAt.toMillis();
+      if (st.createdAt && typeof st.createdAt.seconds === "number") return st.createdAt.seconds * 1000;
+      return 0;
+    }
+
+    window.filterAndPurgeExpiredStories = (list) => {
+      if (!Array.isArray(list)) return [];
+      const DAY_MS = 24 * 60 * 60 * 1000;
+      const now = Date.now();
+      const alive = [];
+      for (const st of list) {
+        const ts = scStoryTsMs(st);
+        if (ts > 0 && (now - ts) < DAY_MS) {
+          alive.push(st);
+        } else if (st && st.id && !window.__scDeletedStoryIds.has(st.id)) {
+          const isMine = !st.deviceId || (typeof deviceId !== "undefined" && st.deviceId === deviceId);
+          if (isMine && typeof deleteDoc === "function" && typeof doc === "function" && typeof db !== "undefined") {
+            window.__scDeletedStoryIds.add(st.id);
+            deleteDoc(doc(db, "stories", st.id)).catch(() => {});
+          }
+        }
+      }
+      return alive;
+    };
+
+    function runPeriodicStoryExpiryCheck() {
+      try {
+        if (typeof allStories === "undefined" || !Array.isArray(allStories)) return;
+        const before = allStories.length;
+        const filtered = window.filterAndPurgeExpiredStories(allStories);
+        if (filtered.length !== before) {
+          allStories = filtered;
+          if (typeof renderStories === "function") renderStories();
+          const pv = document.getElementById("profileView");
+          if (pv && pv.style.display !== "none" && typeof window.renderFacebookUserProfile === "function") {
+            window.renderFacebookUserProfile();
+          }
+        }
+      } catch (e) {}
+    }
+
+    setTimeout(runPeriodicStoryExpiryCheck, 2000);
+    setInterval(runPeriodicStoryExpiryCheck, 2 * 60 * 1000);
+
+    window.normSwiftSocialUrl = (platform, raw) => {
+      let v = String(raw || "").trim();
+      if (!v) return "";
+      if (/^(javascript|data|vbscript):/i.test(v)) return "";
+      if (/^https?:\/\//i.test(v)) return v;
+      v = v.replace(/^@+/, "");
+      if (v.includes(".") && !v.includes(" ")) return "https://" + v;
+      if (platform === "instagram") return "https://instagram.com/" + v;
+      if (platform === "facebook") return "https://facebook.com/" + v;
+      if (platform === "youtube") return "https://youtube.com/@" + v;
+      return "https://" + v;
+    };
+
+    function getSavedSwiftSocialLinks() {
+      const up = (typeof userProfile === "object" && userProfile) ? userProfile : {};
+      const ex = (typeof fbExtraDetails === "object" && fbExtraDetails) ? fbExtraDetails : {};
+      let ls = {};
+      try { ls = JSON.parse(localStorage.getItem("swiftcart_social_links") || "{}") || {}; } catch (e) {}
+      const ig = (up.instagram || ex.instagram || ls.instagram || "").trim();
+      const fb = (up.facebook || ex.facebook || ls.facebook || "").trim();
+      const yt = (up.youtube || ex.youtube || ls.youtube || "").trim();
+      return { instagram: ig, facebook: fb, youtube: yt };
+    }
+
+    function hideDuplicateAtAGlance(container) {
+      if (!container) return;
+      container.querySelectorAll("div").forEach(el => {
+        if (el.id === "scProfileBioSocialCard" || el.closest("#scProfileBioSocialCard")) return;
+        if (el.querySelector(".sp-tabs-bar") || el.querySelector("#scProfileBioSocialCard")) return;
+        const first = el.firstElementChild;
+        const headTxt = (first ? first.textContent : "").trim();
+        if (/^at a glance$/i.test(headTxt) && (el.textContent || "").trim().length < 450) {
+          el.style.display = "none";
+        }
+      });
+    }
+
+    window.renderSwiftProfileBioSocialCard = () => {
+      const _T = (en, hi) => (typeof T === "function" ? T(en, hi) : en);
+      const pView = document.getElementById("profileView") || document.getElementById("fbProfileWrap") || document.body;
+      const tabsBar = pView.querySelector(".sp-tabs-bar") || document.querySelector(".sp-tabs-bar");
+      if (!tabsBar) return;
+
+      hideDuplicateAtAGlance(pView);
+
+      const up = (typeof userProfile === "object" && userProfile) ? userProfile : {};
+      const ex = (typeof fbExtraDetails === "object" && fbExtraDetails) ? fbExtraDetails : {};
+      const soc = getSavedSwiftSocialLinks();
+
+      const bio = String(ex.bio || up.bio || "").trim();
+      const works = String(ex.worksAt || up.work || "").trim();
+      const lives = String(ex.livesIn || up.lives || "").trim();
+      const from = String(ex.fromPlace || up.from || "").trim();
+      const studied = String(ex.studiedAt || "").trim();
+
+      const details = [];
+      if (works) details.push(`<div class="sc-bio-detail-row"><span>💼</span><span>${_T("Works at", "काम:")} <strong>${scEscHtml(works)}</strong></span></div>`);
+      if (lives) details.push(`<div class="sc-bio-detail-row"><span>📍</span><span>${_T("Lives in", "रहते हैं:")} <strong>${scEscHtml(lives)}</strong></span></div>`);
+      if (from) details.push(`<div class="sc-bio-detail-row"><span>🏠</span><span>${_T("From", "मूल स्थान:")} <strong>${scEscHtml(from)}</strong></span></div>`);
+      if (studied) details.push(`<div class="sc-bio-detail-row"><span>🎓</span><span>${_T("Studied at", "पढ़ाई:")} <strong>${scEscHtml(studied)}</strong></span></div>`);
+
+      const socialBtns = [];
+      if (soc.instagram) {
+        const href = scEscHtml(window.normSwiftSocialUrl("instagram", soc.instagram));
+        socialBtns.push(`<a class="sc-social-sq ig" href="${href}" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg></a>`);
+      }
+      if (soc.facebook) {
+        const href = scEscHtml(window.normSwiftSocialUrl("facebook", soc.facebook));
+        socialBtns.push(`<a class="sc-social-sq fb" href="${href}" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24" width="22" height="22" fill="#ffffff"><path d="M15.12 5.32H17V2.14A26.11 26.11 0 0 0 14.26 2c-2.72 0-4.58 1.66-4.58 4.7v2.62H6.61v3.56h3.07V22h3.68v-9.12h3.06l.46-3.56h-3.52V6.65c0-1.05.29-1.73 1.76-1.73z"/></svg></a>`);
+      }
+      if (soc.youtube) {
+        const href = scEscHtml(window.normSwiftSocialUrl("youtube", soc.youtube));
+        socialBtns.push(`<a class="sc-social-sq yt" href="${href}" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24" width="22" height="22" fill="#ffffff"><path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.55A3.02 3.02 0 0 0 .5 6.19C0 8.07 0 12 0 12s0 3.93.5 5.81a3.02 3.02 0 0 0 2.12 2.14c1.88.55 9.38.55 9.38.55s7.5 0 9.38-.55a3.02 3.02 0 0 0 2.12-2.14C24 15.93 24 12 24 12s0-3.93-.5-5.81zM9.54 15.57V8.43L15.82 12l-6.28 3.57z"/></svg></a>`);
+      }
+
+      let card = document.getElementById("scProfileBioSocialCard");
+      if (!card) {
+        card = document.createElement("div");
+        card.id = "scProfileBioSocialCard";
+        card.className = "sc-bio-social-card";
+      }
+
+      const hasText = Boolean(bio || details.length > 0);
+      if (!hasText && socialBtns.length === 0) {
+        card.innerHTML = `<button type="button" class="sc-bio-empty-btn" onclick="openSwiftCleanEditModal()">➕ ${_T("Add Bio, Work & Social Links", "बायो, काम और सोशल लिंक जोड़ें")}</button>`;
+      } else {
+        card.innerHTML =
+          (bio ? `<div class="sc-bio-text">${scEscHtml(bio)}</div>` : "") +
+          (details.length > 0 ? `<div class="sc-bio-details-list">${details.join("")}</div>` : "") +
+          (socialBtns.length > 0 ? `<div class="sc-social-row ${hasText ? "" : "no-top-border"}">${socialBtns.join("")}</div>` : "");
+      }
+
+      if (tabsBar.nextElementSibling !== card) {
+        tabsBar.insertAdjacentElement("afterend", card);
+      }
+    };
+
+    // Populate social inputs when opening Edit Profile modal
+    const _scOrigOpenEdit = window.openSwiftCleanEditModal;
+    if (typeof _scOrigOpenEdit === "function") {
+      window.openSwiftCleanEditModal = () => {
+        _scOrigOpenEdit();
+        const _T = (en, hi) => (typeof T === "function" ? T(en, hi) : en);
+        const soc = getSavedSwiftSocialLinks();
+        const lIg = document.getElementById("scepLblInsta");
+        const lFb = document.getElementById("scepLblFb");
+        const lYt = document.getElementById("scepLblYt");
+        if (lIg) lIg.innerText = _T("📸 Instagram Link (Optional)", "📸 इंस्टाग्राम लिंक (वैकल्पिक)");
+        if (lFb) lFb.innerText = _T("📘 Facebook Link (Optional)", "📘 फेसबुक लिंक (वैकल्पिक)");
+        if (lYt) lYt.innerText = _T("▶️ YouTube Link (Optional)", "▶️ यूट्यूब लिंक (वैकल्पिक)");
+        const iIg = document.getElementById("scepInpInsta");
+        const iFb = document.getElementById("scepInpFb");
+        const iYt = document.getElementById("scepInpYt");
+        if (iIg) iIg.value = soc.instagram;
+        if (iFb) iFb.value = soc.facebook;
+        if (iYt) iYt.value = soc.youtube;
+      };
+    }
+
+    // Re-render card & sync social links to Firestore after saving Edit Profile
+    const _scOrigSaveProf = window.saveSwiftCleanProfile;
+    if (typeof _scOrigSaveProf === "function") {
+      window.saveSwiftCleanProfile = async () => {
+        await _scOrigSaveProf();
+        try {
+          if (typeof fbAuthInstance !== "undefined" && fbAuthInstance && fbAuthInstance.currentUser && typeof setDoc === "function") {
+            const soc = getSavedSwiftSocialLinks();
+            await setDoc(doc(db, "auth_accounts", fbAuthInstance.currentUser.uid), {
+              userProfile: (typeof userProfile === "object" && userProfile) ? userProfile : soc,
+              socialLinks: soc
+            }, { merge: true });
+          }
+        } catch (e) {}
+        setTimeout(window.renderSwiftProfileBioSocialCard, 80);
+      };
+    }
+
+    // Keep card rendered whenever Profile renders or tab switches
+    const _scOrigRenderFbProf = window.renderFacebookUserProfile;
+    if (typeof _scOrigRenderFbProf === "function") {
+      window.renderFacebookUserProfile = () => {
+        _scOrigRenderFbProf();
+        window.renderSwiftProfileBioSocialCard();
+        setTimeout(window.renderSwiftProfileBioSocialCard, 100);
+      };
+    }
+
+    const _scOrigSwitchTab = window.switchToMainTab;
+    if (typeof _scOrigSwitchTab === "function") {
+      window.switchToMainTab = (tab, pushHistory = true) => {
+        const res = _scOrigSwitchTab(tab, pushHistory);
+        if (tab === "profile") {
+          setTimeout(() => {
+            runPeriodicStoryExpiryCheck();
+            window.renderSwiftProfileBioSocialCard();
+          }, 80);
+        }
+        return res;
+      };
+    }
+
+    document.addEventListener("click", (e) => {
+      if (e.target && e.target.closest && e.target.closest(".sp-tab-btn")) {
+        setTimeout(window.renderSwiftProfileBioSocialCard, 60);
+      }
+    });
+
+    setTimeout(window.renderSwiftProfileBioSocialCard, 900);
 
   </script>
   <!-- PRODUCT DETAIL MODAL -->
