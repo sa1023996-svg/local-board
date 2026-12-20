@@ -8935,7 +8935,8 @@
       });
 
       onSnapshot(collection(db, "self_service_orders"), (snap) => {
-        const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const _scRawList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const list = (typeof window.scProcessOrderExpiryList === "function") ? window.scProcessOrderExpiryList(_scRawList) : _scRawList;
         const myEmail = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.email || "").toLowerCase() : "";
         const staffEmp = allMerchantsList.find(m => Array.isArray(m.staffEmails) && myEmail && m.staffEmails.includes(myEmail));
         const watchShopId = staffEmp ? staffEmp.merchantId : deviceId;
@@ -10092,7 +10093,8 @@
     // 8) Live Hindi Voice Alert Watcher for Both Cashier (New Orders) & Kitchen Staff (Paid KOT)
     try {
       onSnapshot(collection(db, "self_service_orders"), (snap) => {
-        const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const _scRawList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const list = (typeof window.scProcessOrderExpiryList === "function") ? window.scProcessOrderExpiryList(_scRawList) : _scRawList;
         const myEmail = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.email || "").toLowerCase() : "";
         const kitEmp = allMerchantsList.find(m => Array.isArray(m.kitchenStaffEmails) && myEmail && m.kitchenStaffEmails.includes(myEmail));
         const cntEmp = allMerchantsList.find(m => Array.isArray(m.staffEmails) && myEmail && m.staffEmails.includes(myEmail));
@@ -12991,6 +12993,7 @@
         if (o.status === "kitchen") { stLabel = T("🍳 Accepted • Preparing", "🍳 एक्सेप्ट हुआ • बन रहा है"); stColor = "#2563eb"; }
         else if (o.status === "ready") { stLabel = T("📦 Ready for Pickup!", "📦 तैयार है! काउंटर से लें"); stColor = "#16a34a"; }
         else if (o.status === "completed") { stLabel = T("✅ Order Completed", "✅ ऑर्डर पूरा हुआ"); stColor = "#16a34a"; }
+        else if (o.status === "expired" || (typeof window.scIsOrderExpired === "function" && window.scIsOrderExpired(o))) { stLabel = T("⌛ Order Expired", "⌛ ऑर्डर एक्सपायर हो गया"); stColor = "#94a3b8"; }
 
         return `
           <div class="invoice-box" style="margin-bottom:8px;">
@@ -13070,7 +13073,7 @@
       // Update Pending Red Badge (excluding cancelled orders)
       const pendingBtn = mv.querySelector(".m-subtabs button[onclick*=\"'pending'\"]");
       if (pendingBtn) {
-        const activeCount = allSelfServiceOrders.filter(o => o.merchantId === activeShopId && o.status !== "completed" && o.status !== "cancelled").length;
+        const activeCount = allSelfServiceOrders.filter(o => o.merchantId === activeShopId && o.status !== "completed" && o.status !== "cancelled" && o.status !== "expired").length;
         pendingBtn.innerHTML = `⏳ ${T("Pending", "पेंडिंग")} <span class="m-pending-red-badge">${activeCount}</span>`;
       }
 
@@ -13348,7 +13351,8 @@
 
     try {
       onSnapshot(collection(db, "self_service_orders"), (snap) => {
-        const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const _scRawList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const list = (typeof window.scProcessOrderExpiryList === "function") ? window.scProcessOrderExpiryList(_scRawList) : _scRawList;
         const myEmail = (fbAuthInstance && fbAuthInstance.currentUser)
           ? (fbAuthInstance.currentUser.email || "").toLowerCase()
           : "";
@@ -13363,7 +13367,7 @@
 
         if (!unifiedWatcherBooted) {
           list.forEach(o => {
-            if (o.status !== "completed" && o.status !== "cancelled") seenMerchantNewOrderIds.add(o.id);
+            if (o.status !== "completed" && o.status !== "cancelled" && o.status !== "expired") seenMerchantNewOrderIds.add(o.id);
             if (o.kotSent) seenKitchenKotIds.add(o.id);
             if (o.status === "ready" || o.status === "completed") seenCustomerReadyIds.add(o.id);
             if (o.status === "kitchen" || o.accepted || o.status === "ready" || o.status === "completed") seenCustomerAcceptedIds.add(o.id);
@@ -13379,7 +13383,7 @@
             .join(", ");
 
           // --- A) MERCHANT / CASHIER / KITCHEN NEW ORDER ALERT ---
-          if (myMerchantWatchIds.has(o.merchantId) && o.status !== "completed" && o.status !== "cancelled") {
+          if (myMerchantWatchIds.has(o.merchantId) && o.status !== "completed" && o.status !== "cancelled" && o.status !== "expired") {
             if (isKitchenRole) {
               if (o.kotSent && !seenKitchenKotIds.has(o.id)) {
                 seenKitchenKotIds.add(o.id);
@@ -13456,7 +13460,7 @@
 
     function getMyActiveCustomerOrders() {
       return (allSelfServiceOrders || []).filter(o =>
-        o.customerId === deviceId && o.status !== "completed" && o.status !== "cancelled"
+        o.customerId === deviceId && o.status !== "completed" && o.status !== "cancelled" && o.status !== "expired"
       );
     }
 
@@ -13563,8 +13567,16 @@
     };
 
     window.renderCustomerOrdersModal = () => {
-      const activeList = getMyActiveCustomerOrders();
-      const closedList = getMyClosedCustomerOrders();
+      const _scRawActiveOrd = getMyActiveCustomerOrders();
+      const activeList = _scRawActiveOrd.filter(o => !(typeof window.scIsOrderExpired === "function" && window.scIsOrderExpired(o)));
+      const _scRawClosedOrd = getMyClosedCustomerOrders();
+      const _scActSrc = (typeof _scRawActiveOrd !== "undefined") ? _scRawActiveOrd : ((typeof getMyActiveCustomerOrders === "function") ? getMyActiveCustomerOrders() : []);
+      const _scExpFromAct = _scActSrc.filter(o => typeof window.scIsOrderExpired === "function" && window.scIsOrderExpired(o));
+      const _scSeenCls = new Set(_scRawClosedOrd.map(o => o.id));
+      const closedList = [
+        ..._scExpFromAct.filter(o => !_scSeenCls.has(o.id)).map(o => ({ ...o, status: "expired" })),
+        ..._scRawClosedOrd.map(o => (typeof window.scIsOrderExpired === "function" && window.scIsOrderExpired(o)) ? { ...o, status: "expired" } : o)
+      ].sort((a, b) => ((typeof window.scOrderTs === "function" ? window.scOrderTs(b) : (b.createdAt || 0)) - (typeof window.scOrderTs === "function" ? window.scOrderTs(a) : (a.createdAt || 0))));
 
       const tEl = document.getElementById("myOrdModalTitle");
       if (tEl) tEl.innerText = `🧾 ${T("My Orders & Activity", "मेरे ऑर्डर व एक्टिविटी")}`;
@@ -13616,6 +13628,7 @@
         if (o.status === "ready") { stLabel = T("📦 Ready for Pickup!", "📦 तैयार है! काउंटर से लें"); stColor = "#16a34a"; }
         if (o.status === "completed") { stLabel = T("✅ Completed", "✅ पूरा हुआ"); stColor = "#16a34a"; }
         if (o.status === "cancelled") { stLabel = T("❌ Cancelled", "❌ कैंसिल हुआ"); stColor = "#ef4444"; }
+        if (o.status === "expired" || (typeof window.scIsOrderExpired === "function" && window.scIsOrderExpired(o))) { stLabel = T("⌛ Order Expired", "⌛ ऑर्डर एक्सपायर हो गया"); stColor = "#94a3b8"; }
 
         return `
           <div class="box" style="border-left:4px solid ${stColor};margin-bottom:10px;">
@@ -19623,6 +19636,131 @@
         window.collapseStoryBarByUser();
       }, 1500);
     })();
+
+  
+
+    // === 12H ORDER AUTO-EXPIRY (NEUTRAL WORDING) ===
+    const SC_ORDER_EXPIRE_MS = 12 * 60 * 60 * 1000;
+    const SC_EXPIRED_DELETE_MS = 7 * 24 * 60 * 60 * 1000;
+
+    const scToMs = (v) => {
+      if (!v) return 0;
+      if (typeof v === "number") return v;
+      if (typeof v === "string") {
+        const parsed = Date.parse(v);
+        return isNaN(parsed) ? 0 : parsed;
+      }
+      if (typeof v.toMillis === "function") return v.toMillis();
+      if (typeof v.seconds === "number") return v.seconds * 1000;
+      return 0;
+    };
+    window.scOrderTs = scToMs;
+
+    window.scIsOnlineOrder = (o) => {
+      if (!o) return false;
+      const pm = String(o.paymentMode || o.paymentMethod || o.payMode || o.paymentType || "").toLowerCase();
+      if (/online|upi|razorpay|card|gpay|phonepe|paytm|netbank/.test(pm)) return true;
+      if (String(o.txnRef || "").trim().length > 0) return true;
+      if (o.isPaid === true && pm !== "cash") return true;
+      return false;
+    };
+
+    window.scIsOrderExpired = (o) => {
+      if (!o) return false;
+      const st = String(o.status || "pending").toLowerCase().trim();
+      if (st === "expired") return true;
+      const isWaiting = (st === "pending" || st === "new" || st === "waiting" || st === "") && !o.accepted && !o.acceptedAt;
+      if (!isWaiting) return false;
+      const ts = scToMs(o.createdAt);
+      if (!ts) return false;
+      return (Date.now() - ts) >= SC_ORDER_EXPIRE_MS;
+    };
+
+    window.__scExpirySyncedIds = window.__scExpirySyncedIds || new Set();
+    window.__scExpiryDeletedIds = window.__scExpiryDeletedIds || new Set();
+
+    window.scProcessOrderExpiryList = (rawList) => {
+      if (!Array.isArray(rawList)) return [];
+      const now = Date.now();
+      const out = [];
+      for (const o of rawList) {
+        if (!o) continue;
+        const st = String(o.status || "pending").toLowerCase().trim();
+        if (window.scIsOrderExpired(o)) {
+          const expAt = scToMs(o.expiredAt) || 0;
+          if (st !== "expired" && o.id && !window.__scExpirySyncedIds.has(o.id)) {
+            window.__scExpirySyncedIds.add(o.id);
+            if (typeof updateDoc === "function" && typeof doc === "function" && typeof db !== "undefined") {
+              updateDoc(doc(db, "self_service_orders", o.id), {
+                status: "expired",
+                expiredAt: now
+              }).catch(() => {});
+            }
+          }
+          let isOwnerOrShop = false;
+          try {
+            if (typeof isOrderBelongsToMeCustomer === "function" && isOrderBelongsToMeCustomer(o)) isOwnerOrShop = true;
+            else if (typeof deviceId !== "undefined" && o.customerId === deviceId) isOwnerOrShop = true;
+            else if (typeof shopProfile === "object" && shopProfile && shopProfile.merchantId && shopProfile.merchantId === o.merchantId) isOwnerOrShop = true;
+          } catch (e) {}
+
+          if (st === "expired" && expAt > 0 && (now - expAt) >= SC_EXPIRED_DELETE_MS && !window.scIsOnlineOrder(o) && isOwnerOrShop) {
+            if (o.id && !window.__scExpiryDeletedIds.has(o.id)) {
+              window.__scExpiryDeletedIds.add(o.id);
+              if (typeof deleteDoc === "function" && typeof doc === "function" && typeof db !== "undefined") {
+                deleteDoc(doc(db, "self_service_orders", o.id)).catch(() => {});
+              }
+            }
+            continue;
+          }
+          out.push(st === "expired" ? o : { ...o, status: "expired", expiredAt: expAt || now });
+        } else {
+          out.push(o);
+        }
+      }
+      return out;
+    };
+
+    window.scRefreshOrdersBadgeAndModal = () => {
+      try {
+        const badge = document.getElementById("shopsOrdersBadge");
+        if (badge && typeof getMyActiveCustomerOrders === "function") {
+          const realAct = getMyActiveCustomerOrders().filter(o => !window.scIsOrderExpired(o));
+          const cnt = realAct.length;
+          badge.style.display = cnt > 0 ? "flex" : "none";
+          badge.innerText = cnt > 9 ? "9+" : String(cnt);
+        }
+      } catch (e) {}
+    };
+
+    const _scOrigTopHead = window.renderSwiftTopHeader;
+    if (typeof _scOrigTopHead === "function") {
+      window.renderSwiftTopHeader = function () {
+        const out = _scOrigTopHead.apply(this, arguments);
+        window.scRefreshOrdersBadgeAndModal();
+        return out;
+      };
+    }
+
+    const _scOrigCustInv = window.renderCustomerActiveInvoices;
+    if (typeof _scOrigCustInv === "function") {
+      window.renderCustomerActiveInvoices = function () {
+        const out = _scOrigCustInv.apply(this, arguments);
+        window.scRefreshOrdersBadgeAndModal();
+        return out;
+      };
+    }
+
+    setTimeout(window.scRefreshOrdersBadgeAndModal, 800);
+    setInterval(() => {
+      window.scRefreshOrdersBadgeAndModal();
+      try {
+        const t = document.getElementById("myOrdModalTitle");
+        if (t && t.offsetParent !== null && typeof window.renderMyOrdersModal === "function") {
+          window.renderMyOrdersModal();
+        }
+      } catch (e) {}
+    }, 2 * 60 * 1000);
 
   </script>
   <!-- PRODUCT DETAIL MODAL -->
