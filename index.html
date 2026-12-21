@@ -3785,6 +3785,284 @@
       display: none !important;
     }
 
+  
+    /* === FULLSCREEN PROFILE SUBPAGES (SETTINGS / SEARCH / MORE) === */
+    .fb-top-icons {
+      position: relative;
+      z-index: 30 !important;
+      pointer-events: auto !important;
+    }
+    .fb-top-icons .fb-ico-circle {
+      position: relative;
+      z-index: 31 !important;
+      pointer-events: auto !important;
+      cursor: pointer !important;
+    }
+    .fb-top-icons button[onclick*="toggleFbProfileEdit"],
+    .fb-top-icons button[title="Edit Profile"] {
+      display: none !important;
+    }
+
+    body.sc-prof-subpage-open {
+      overflow: hidden !important;
+    }
+    body.sc-prof-subpage-open #profileView,
+    body.sc-prof-subpage-open #homeView,
+    body.sc-prof-subpage-open #shopsView,
+    body.sc-prof-subpage-open #buySellView,
+    body.sc-prof-subpage-open #merchantView,
+    body.sc-prof-subpage-open #friendsView,
+    body.sc-prof-subpage-open #bottomNav,
+    body.sc-prof-subpage-open .bottom-nav,
+    body.sc-prof-subpage-open #floatingLiveCallBtn {
+      display: none !important;
+    }
+
+    #threeLinesSettingsModal.sc-subpage-active {
+      display: block !important;
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      z-index: 10055 !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      padding: 14px 12px 32px 12px !important;
+      box-sizing: border-box !important;
+    }
+    #threeLinesSettingsModal button[onclick*="triggerAppBack"],
+    #threeLinesSettingsModal .fb-top-icons,
+    #threeLinesSettingsModal .fb-cover,
+    #threeLinesSettingsModal .fb-av-holder,
+    #threeLinesSettingsModal #fbUserAvFile,
+    #threeLinesSettingsModal button[onclick*="toggleFbProfileEdit"],
+    #threeLinesSettingsModal button[onclick*="openSwiftCleanEditModal"],
+    #threeLinesSettingsModal h2 {
+      display: none !important;
+    }
+    #settingsModalSlot .fb-prof-wrap {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    #settingsModalSlot > .box {
+      margin-bottom: 10px !important;
+    }
+
+    .sc-subpage-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 10055;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 14px 12px 32px 12px;
+      box-sizing: border-box;
+    }
+    body.dark-mode .sc-subpage-screen {
+      background: #0f172a !important;
+      color: #f8fafc !important;
+    }
+    .sc-subpage-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 2px 2px 12px 2px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+      margin-bottom: 12px;
+    }
+    .sc-subpage-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.1px;
+    }
+
+    /* Search subpage */
+    .sc-srch-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+    }
+    body.dark-mode .sc-srch-bar {
+      background: #1e293b !important;
+      border-color: #334155 !important;
+    }
+    #scProfSearchInp {
+      flex: 1 1 auto;
+      min-width: 0;
+      border: none !important;
+      outline: none !important;
+      background: transparent !important;
+      color: inherit !important;
+      font-size: 14.5px !important;
+      margin: 0 !important;
+      padding: 4px 0 !important;
+      box-shadow: none !important;
+    }
+    #scProfSearchClear {
+      width: auto !important;
+      margin: 0 !important;
+      padding: 4px 9px !important;
+      border-radius: 8px !important;
+      border: none !important;
+      background: rgba(148, 163, 184, 0.24) !important;
+      color: inherit !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      display: none;
+      cursor: pointer;
+    }
+    .sc-srch-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .sc-srch-pill {
+      width: auto !important;
+      margin: 0 !important;
+      padding: 6px 12px !important;
+      border-radius: 999px !important;
+      border: 1px solid #cbd5e1 !important;
+      background: #ffffff !important;
+      color: #334155 !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      cursor: pointer;
+    }
+    body.dark-mode .sc-srch-pill {
+      background: #1e293b !important;
+      border-color: #334155 !important;
+      color: #cbd5e1 !important;
+    }
+    .sc-srch-pill.active {
+      background: #2563eb !important;
+      border-color: #2563eb !important;
+      color: #ffffff !important;
+    }
+    .sc-srch-sec-lbl {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      opacity: 0.72;
+      margin: 12px 2px 6px 2px;
+    }
+    .sc-srch-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    body.dark-mode .sc-srch-item {
+      background: #1e293b !important;
+      border-color: #334155 !important;
+    }
+    .sc-srch-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: rgba(37, 99, 235, 0.14);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .sc-srch-meta {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .sc-srch-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sc-srch-sub {
+      font-size: 11.5px;
+      opacity: 0.75;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* More Options subpage */
+    .sc-more-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      background: #ffffff !important;
+      color: #0f172a !important;
+      border: 1px solid #e2e8f0 !important;
+      border-radius: 13px !important;
+      padding: 13px 14px !important;
+      margin: 0 0 9px 0 !important;
+      cursor: pointer;
+      box-sizing: border-box;
+    }
+    body.dark-mode .sc-more-item {
+      background: #1e293b !important;
+      color: #f8fafc !important;
+      border-color: #334155 !important;
+    }
+    .sc-more-item:active {
+      transform: scale(0.98);
+    }
+    .sc-more-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(37, 99, 235, 0.14);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .sc-more-txt {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .sc-more-lbl {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .sc-more-sub {
+      font-size: 11.5px;
+      opacity: 0.72;
+      margin-top: 2px;
+    }
+    .sc-more-chev {
+      font-size: 18px;
+      opacity: 0.5;
+      font-weight: 700;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -7464,11 +7742,10 @@
       fbWrap.innerHTML = `
         <div class="fb-prof-wrap">
           <div class="fb-top-icons">
-            <button type="button" class="fb-ico-circle" onclick="openThreeLinesSettings()" title="Settings & Privacy">≡</button>
+            <button type="button" class="fb-ico-circle" data-sc-prof-act="settings" onclick="openThreeLinesSettings()" title="Settings & Privacy">≡</button>
             <div style="display:flex;gap:8px;">
-              <button type="button" class="fb-ico-circle" onclick="toggleFbProfileEdit()" title="Edit Profile">✏️</button>
-              <button type="button" class="fb-ico-circle" onclick="switchToMainTab('buysell', true)" title="Search Market">🔍</button>
-              <button type="button" class="fb-ico-circle" onclick="openThreeLinesSettings()" title="More">•••</button>
+              <button type="button" class="fb-ico-circle" data-sc-prof-act="search" onclick="openSwiftProfileSearch()" title="Search">🔍</button>
+              <button type="button" class="fb-ico-circle" data-sc-prof-act="more" onclick="openSwiftProfileMore()" title="More">•••</button>
             </div>
           </div>
 
@@ -16635,6 +16912,9 @@
       const settingsSlot = document.getElementById("settingsModalSlot");
       fbWrap.querySelectorAll("div").forEach(card => {
         if (card.closest("#threeLinesSettingsModal")) return;
+        if (card.classList && card.classList.contains("fb-prof-wrap")) return;
+        if (card.querySelector && card.querySelector(".fb-top-icons, .fb-cover, .fb-av-holder, #fbUserAvFile, .fb-glance-row")) return;
+        if (card.querySelector && card.querySelector("button[onclick*='toggleFbProfileEdit'], button[onclick*='openSwiftCleanEditModal']")) return;
         const txt = (card.textContent || "").trim();
         if (/^🌐\s*App Language:/i.test(txt) || (/App Language:/i.test(txt) && card.querySelector("button"))) {
           if (settingsSlot && !settingsSlot.querySelector("[data-moved-lang-card='1']")) {
@@ -20749,7 +21029,8 @@
 
         const storyBar = document.getElementById("storyBar");
         const homeVisible = storyBar ? _elVisible(storyBar) : false;
-        const show = _isLoggedInNow() && !_isOtherTabActive() && !homeVisible && _elVisible(themeBtn) && _isPrivacySettingsVisible();
+        const _inProfSettings = (window.__scActiveProfSubpage === "settings") || (function(){ const m = document.getElementById("threeLinesSettingsModal"); return !!(m && _elVisible(m)); })();
+        const show = _isLoggedInNow() && (_inProfSettings || (!_isOtherTabActive() && !homeVisible)) && _elVisible(themeBtn) && _isPrivacySettingsVisible();
         _setCardVis(card, show);
       };
 
@@ -20781,6 +21062,655 @@
       setTimeout(window.scStrictSyncLogout, 400);
       setTimeout(window.scStrictSyncLogout, 1200);
       setInterval(window.scStrictSyncLogout, 600);
+    })();
+
+  
+
+    // === FULLSCREEN PROFILE SUBPAGES (SETTINGS / SEARCH / MORE) ===
+    (function () {
+      window.__scActiveProfSubpage = null;
+      let _savedScrollY = 0;
+      let _searchFilter = "all";
+
+      function _T(en, hi) {
+        return (typeof T === "function") ? T(en, hi) : en;
+      }
+
+      function _esc(v) {
+        return String(v == null ? "" : v)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function _storyTs(st) {
+        if (!st) return 0;
+        if (st.createdAt === null) return Date.now();
+        if (typeof st.createdAt === "number") return st.createdAt;
+        if (st.createdAt && typeof st.createdAt.toMillis === "function") return st.createdAt.toMillis();
+        if (st.createdAt && typeof st.createdAt.seconds === "number") return st.createdAt.seconds * 1000;
+        return 0;
+      }
+
+      // Remove pencil icon & wire top-bar buttons reliably even after re-renders
+      window.scNormalizeProfileTopIcons = () => {
+        document.querySelectorAll(".fb-top-icons .fb-ico-circle").forEach((btn) => {
+          const title = (btn.getAttribute("title") || "").toLowerCase();
+          const txt = (btn.textContent || "").trim();
+          const oc = (btn.getAttribute("onclick") || "");
+          if (title.includes("edit profile") || oc.includes("toggleFbProfileEdit") || txt.includes("✏")) {
+            btn.style.display = "none";
+            return;
+          }
+          if (txt === "≡" || txt === "☰" || title.includes("settings")) {
+            btn.dataset.scProfAct = "settings";
+          } else if (txt.includes("🔍") || title.includes("search")) {
+            btn.dataset.scProfAct = "search";
+          } else if (txt === "•••" || txt === "⋯" || txt === "..." || title.includes("more")) {
+            btn.dataset.scProfAct = "more";
+          }
+        });
+      };
+
+      // Rescue App Language / Account Synced / Safety & Privacy out of any moved .fb-prof-wrap inside #settingsModalSlot
+      window.scCleanSettingsModalSlot = () => {
+        const slot = document.getElementById("settingsModalSlot");
+        if (!slot) return;
+
+        // Rescue #fbUserAvFile if it only exists inside #threeLinesSettingsModal
+        const pv = document.getElementById("profileView");
+        const avInSettings = slot.querySelector("#fbUserAvFile");
+        if (avInSettings && pv) {
+          const allAv = document.querySelectorAll("#fbUserAvFile");
+          if (allAv.length === 1) {
+            pv.appendChild(avInSettings);
+          }
+        }
+
+        // Helper: find deepest clean card inside containers matching regex
+        function _rescueSmallest(regex, maxLen, requireBtn) {
+          const roots = [slot, pv].filter(Boolean);
+          let best = null;
+          let bestLen = Infinity;
+          for (const root of roots) {
+            const divs = Array.from(root.querySelectorAll("div"));
+            for (const d of divs) {
+              if (d === slot || d === pv || d.id === "settingsModalSlot") continue;
+              if (d.closest && d.closest("#scDangerLogoutCard")) continue;
+              if (d.classList && d.classList.contains("fb-prof-wrap")) continue;
+              if (d.querySelector && d.querySelector(".fb-cover, .fb-top-icons, .fb-av-holder, h2, #profilePrivacyCard")) continue;
+              if (d.id === "profilePrivacyCard") continue;
+              if (requireBtn && (!d.querySelector || !d.querySelector("button"))) continue;
+              const txt = String(d.textContent || "").replace(/\s+/g, " ").trim();
+              if (!txt || txt.length < 10 || txt.length > maxLen) continue;
+              if (!regex.test(txt)) continue;
+              // Skip inner flex wrapper if parent is already a compact .box card with same content
+              if (d.parentElement && d.parentElement.classList && d.parentElement.classList.contains("box")) {
+                const pTxt = String(d.parentElement.textContent || "").replace(/\s+/g, " ").trim();
+                if (pTxt.length <= maxLen && !d.parentElement.classList.contains("fb-prof-wrap") && !d.parentElement.querySelector(".fb-cover, .fb-top-icons, .fb-av-holder, h2")) {
+                  continue;
+                }
+              }
+              if (txt.length < bestLen) {
+                best = d;
+                bestLen = txt.length;
+              }
+            }
+          }
+          return best;
+        }
+
+        // Only run rescue for App Language / Account Synced if a duplicate .fb-prof-wrap exists inside slot or card is missing from slot direct children
+        const hasLangDirect = Array.from(slot.children).some(ch => !ch.classList.contains("fb-prof-wrap") && /app\s*language/i.test(ch.textContent || "") && (ch.textContent || "").length < 140);
+        if (!hasLangDirect) {
+          const langRow = _rescueSmallest(/app\s*language\s*:/i, 120, true);
+          if (langRow) {
+            langRow.classList.add("box");
+            langRow.style.display = "flex";
+            langRow.style.justifyContent = "space-between";
+            langRow.style.alignItems = "center";
+            langRow.style.gap = "10px";
+            slot.prepend(langRow);
+          }
+        }
+
+        const hasSyncDirect = Array.from(slot.children).some(ch => !ch.classList.contains("fb-prof-wrap") && /account\s*synced|backup\s*&\s*account\s*login/i.test(ch.textContent || "") && (ch.textContent || "").length < 260);
+        if (!hasSyncDirect) {
+          const syncCard = _rescueSmallest(/account\s*synced|backup\s*&\s*account\s*login/i, 240, true);
+          if (syncCard) {
+            syncCard.classList.add("box");
+            slot.appendChild(syncCard);
+          }
+        }
+
+        const privCard = document.getElementById("profilePrivacyCard");
+        if (privCard && privCard.parentElement !== slot) {
+          slot.appendChild(privCard);
+        }
+
+        // Remove leftover duplicate profile wrappers & stray profile elements inside #settingsModalSlot
+        slot.querySelectorAll(".fb-prof-wrap").forEach(el => el.remove());
+        slot.querySelectorAll(".fb-top-icons, .fb-cover, .fb-av-holder, .fb-glance-row").forEach(el => el.remove());
+        slot.querySelectorAll("button").forEach(b => {
+          const t = (b.textContent || "").trim();
+          const oc = (b.getAttribute("onclick") || "");
+          if (/^(✏️\s*)?edit\s*profile$/i.test(t) || oc.includes("toggleFbProfileEdit") || oc.includes("openSwiftCleanEditModal")) {
+            const pRow = b.parentElement;
+            b.remove();
+            if (pRow && pRow !== slot && pRow.children.length <= 1 && /create\s*post/i.test(pRow.textContent || "")) {
+              pRow.remove();
+            }
+          }
+        });
+      };
+
+      function _ensureSearchModal() {
+        let m = document.getElementById("scProfileSearchModal");
+        if (m) return m;
+        m = document.createElement("div");
+        m.id = "scProfileSearchModal";
+        m.className = "sc-subpage-screen";
+        m.innerHTML =
+          '<div class="sc-subpage-head">' +
+            '<div class="sc-subpage-title" id="scSrchHeadTitle"></div>' +
+          '</div>' +
+          '<div class="sc-srch-bar">' +
+            '<span style="font-size:16px;opacity:0.75;">🔍</span>' +
+            '<input type="text" id="scProfSearchInp" autocomplete="off">' +
+            '<button type="button" id="scProfSearchClear"></button>' +
+          '</div>' +
+          '<div class="sc-srch-pills" id="scSrchPills">' +
+            '<button type="button" class="sc-srch-pill active" data-f="all"></button>' +
+            '<button type="button" class="sc-srch-pill" data-f="posts"></button>' +
+            '<button type="button" class="sc-srch-pill" data-f="shops"></button>' +
+            '<button type="button" class="sc-srch-pill" data-f="people"></button>' +
+          '</div>' +
+          '<div id="scProfSearchResults"></div>';
+        document.body.appendChild(m);
+
+        const inp = document.getElementById("scProfSearchInp");
+        const clr = document.getElementById("scProfSearchClear");
+        inp.addEventListener("input", () => {
+          clr.style.display = inp.value ? "inline-flex" : "none";
+          _renderSearchResults();
+        });
+        clr.onclick = () => {
+          inp.value = "";
+          clr.style.display = "none";
+          _renderSearchResults();
+          inp.focus();
+        };
+        document.getElementById("scSrchPills").addEventListener("click", (e) => {
+          const btn = e.target.closest(".sc-srch-pill");
+          if (!btn) return;
+          _searchFilter = btn.dataset.f || "all";
+          document.querySelectorAll(".sc-srch-pill").forEach(p => p.classList.toggle("active", p === btn));
+          _renderSearchResults();
+        });
+        return m;
+      }
+
+      function _updateSearchLabels() {
+        const t = document.getElementById("scSrchHeadTitle");
+        if (t) t.innerText = _T("🔍 Search", "🔍 खोजें");
+        const inp = document.getElementById("scProfSearchInp");
+        if (inp) inp.placeholder = _T("Search posts, shops, people...", "पोस्ट, दुकान या लोग खोजें...");
+        const clr = document.getElementById("scProfSearchClear");
+        if (clr) clr.innerText = _T("Clear", "साफ़");
+        const labels = {
+          all: _T("All", "सभी"),
+          posts: _T("Posts", "पोस्ट"),
+          shops: _T("Shops", "दुकानें"),
+          people: _T("People", "लोग")
+        };
+        document.querySelectorAll(".sc-srch-pill").forEach(btn => {
+          const k = btn.dataset.f;
+          if (labels[k]) btn.innerText = labels[k];
+        });
+      }
+
+      function _collectPostItems() {
+        const seen = new Set();
+        const items = [];
+        // From loaded JS post arrays if present
+        const candidateArrays = [];
+        try { if (typeof allPosts !== "undefined" && Array.isArray(allPosts)) candidateArrays.push(allPosts); } catch (e) {}
+        try { if (typeof myPosts !== "undefined" && Array.isArray(myPosts)) candidateArrays.push(myPosts); } catch (e) {}
+        for (const arr of candidateArrays) {
+          for (const po of arr) {
+            if (!po) continue;
+            const title = String(po.title || po.caption || po.text || po.body || po.description || "").trim();
+            const author = String(po.name || po.userName || po.authorName || "").trim();
+            const img = String(po.imageUrl || po.thumbUrl || po.photoUrl || "").trim();
+            const key = String(po.id || (title + "|" + author)).slice(0, 80);
+            if (!title || seen.has(key)) continue;
+            seen.add(key);
+            items.push({ title: title.slice(0, 90), sub: author || _T("Post", "पोस्ट"), img, type: "post", id: po.id || "" });
+          }
+        }
+        // Fallback: scrape rendered post cards from #myPostsFeed so user's own posts always show
+        const feed = document.getElementById("myPostsFeed");
+        if (feed) {
+          Array.from(feed.children).forEach((card, idx) => {
+            const rawTxt = String(card.textContent || "").replace(/\bDelete\b/gi, "").replace(/\s+/g, " ").trim();
+            if (!rawTxt || rawTxt.length < 2) return;
+            const key = "dom_" + rawTxt.slice(0, 50);
+            if (seen.has(key)) return;
+            seen.add(key);
+            const imgEl = card.querySelector("img");
+            items.push({
+              title: rawTxt.slice(0, 85),
+              sub: _T("My Post", "मेरी पोस्ट"),
+              img: imgEl ? (imgEl.getAttribute("src") || "") : "",
+              type: "post",
+              id: "dom_" + idx
+            });
+          });
+        }
+        return items;
+      }
+
+      function _renderSearchResults() {
+        const res = document.getElementById("scProfSearchResults");
+        const inp = document.getElementById("scProfSearchInp");
+        if (!res || !inp) return;
+        const q = String(inp.value || "").trim().toLowerCase();
+
+        const posts = _collectPostItems();
+        const shops = [];
+        try {
+          if (typeof allMerchantsList !== "undefined" && Array.isArray(allMerchantsList)) {
+            allMerchantsList.forEach(m => {
+              if (!m) return;
+              shops.push({
+                id: m.merchantId || m.id || "",
+                name: String(m.name || m.shopName || "Shop").trim(),
+                sub: String(m.category || m.address || m.bizMode || _T("Local Shop", "लोकल दुकान")).trim(),
+                img: String(m.logoUrl || m.bannerUrl || m.imageUrl || "").trim()
+              });
+            });
+          }
+        } catch (e) {}
+
+        const people = [];
+        const pSeen = new Set();
+        try {
+          if (typeof allUsersMap !== "undefined" && allUsersMap && typeof allUsersMap === "object") {
+            Object.entries(allUsersMap).forEach(([uid, u]) => {
+              if (!u || !u.name) return;
+              const nm = String(u.name).trim();
+              const k = nm.toLowerCase();
+              if (!nm || pSeen.has(k)) return;
+              pSeen.add(k);
+              people.push({
+                id: uid,
+                name: nm,
+                sub: String(u.work || u.lives || u.bio || _T("Member", "सदस्य")).trim(),
+                img: String(u.avatarUrl || "").trim()
+              });
+            });
+          }
+          if (typeof allFriendDocs !== "undefined" && Array.isArray(allFriendDocs)) {
+            allFriendDocs.forEach(f => {
+              const nm = String(f.fromName || f.toName || f.name || "").trim();
+              const k = nm.toLowerCase();
+              if (!nm || pSeen.has(k)) return;
+              pSeen.add(k);
+              people.push({
+                id: f.id || "",
+                name: nm,
+                sub: _T("Friend", "दोस्त"),
+                img: ""
+              });
+            });
+          }
+        } catch (e) {}
+
+        const matchPosts = (_searchFilter === "all" || _searchFilter === "posts")
+          ? posts.filter(x => !q || (x.title + " " + x.sub).toLowerCase().includes(q)).slice(0, 12)
+          : [];
+        const matchShops = (_searchFilter === "all" || _searchFilter === "shops")
+          ? shops.filter(x => !q || (x.name + " " + x.sub).toLowerCase().includes(q)).slice(0, 12)
+          : [];
+        const matchPeople = (_searchFilter === "all" || _searchFilter === "people")
+          ? people.filter(x => !q || (x.name + " " + x.sub).toLowerCase().includes(q)).slice(0, 12)
+          : [];
+
+        const html = [];
+
+        if (matchPosts.length > 0) {
+          html.push(`<div class="sc-srch-sec-lbl">📝 ${_T("Posts", "पोस्ट")} (${matchPosts.length})</div>`);
+          matchPosts.forEach(p => {
+            const ico = p.img ? `<img class="sc-srch-ico" src="${_esc(p.img)}" alt="">` : `<div class="sc-srch-ico">📝</div>`;
+            html.push(
+              `<div class="sc-srch-item" data-sc-srch-act="post">` +
+                `${ico}` +
+                `<div class="sc-srch-meta"><div class="sc-srch-name">${_esc(p.title)}</div><div class="sc-srch-sub">${_esc(p.sub)}</div></div>` +
+                `<span class="sc-more-chev">›</span>` +
+              `</div>`
+            );
+          });
+        }
+
+        if (matchShops.length > 0) {
+          html.push(`<div class="sc-srch-sec-lbl">🏪 ${_T("Shops", "दुकानें")} (${matchShops.length})</div>`);
+          matchShops.forEach(sh => {
+            const ico = sh.img ? `<img class="sc-srch-ico" src="${_esc(sh.img)}" alt="">` : `<div class="sc-srch-ico">🏪</div>`;
+            html.push(
+              `<div class="sc-srch-item" data-sc-srch-act="shop" data-id="${_esc(sh.id)}">` +
+                `${ico}` +
+                `<div class="sc-srch-meta"><div class="sc-srch-name">${_esc(sh.name)}</div><div class="sc-srch-sub">${_esc(sh.sub)}</div></div>` +
+                `<span class="sc-more-chev">›</span>` +
+              `</div>`
+            );
+          });
+        }
+
+        if (matchPeople.length > 0) {
+          html.push(`<div class="sc-srch-sec-lbl">👤 ${_T("People", "लोग")} (${matchPeople.length})</div>`);
+          matchPeople.forEach(pe => {
+            const ico = pe.img ? `<img class="sc-srch-ico" src="${_esc(pe.img)}" alt="">` : `<div class="sc-srch-ico">👤</div>`;
+            html.push(
+              `<div class="sc-srch-item" data-sc-srch-act="person">` +
+                `${ico}` +
+                `<div class="sc-srch-meta"><div class="sc-srch-name">${_esc(pe.name)}</div><div class="sc-srch-sub">${_esc(pe.sub)}</div></div>` +
+                `<span class="sc-more-chev">›</span>` +
+              `</div>`
+            );
+          });
+        }
+
+        if (q) {
+          html.push(
+            `<div class="sc-srch-item" data-sc-srch-act="buysell" style="margin-top:10px;">` +
+              `<div class="sc-srch-ico">🛒</div>` +
+              `<div class="sc-srch-meta"><div class="sc-srch-name">${_esc(_T("Search in Buy & Sell", "Buy & Sell में खोजें"))}: "${_esc(inp.value.trim())}"</div><div class="sc-srch-sub">${_T("Open local marketplace results", "लोकल मार्केट में परिणाम देखें")}</div></div>` +
+              `<span class="sc-more-chev">›</span>` +
+            `</div>`
+          );
+        }
+
+        if (html.length === 0) {
+          html.push(`<div class="box" style="text-align:center;opacity:0.75;padding:18px;">${_T("No matching results found.", "कोई मिलता-जुलता परिणाम नहीं मिला।")}</div>`);
+        }
+
+        res.innerHTML = html.join("");
+
+        res.querySelectorAll(".sc-srch-item").forEach((el) => {
+          el.onclick = () => {
+            const act = el.dataset.scSrchAct;
+            const id = el.dataset.id || "";
+            const qVal = inp.value.trim();
+            _exitSubpageForAction();
+            if (act === "post") {
+              if (typeof window.switchToMainTab === "function") window.switchToMainTab("profile");
+              setTimeout(() => {
+                const btn = Array.from(document.querySelectorAll(".sp-tab-btn")).find(b => /posts|पोस्ट/i.test(b.textContent || ""));
+                if (btn) btn.click();
+              }, 80);
+            } else if (act === "shop") {
+              if (id && typeof window.openShopStorefront === "function") {
+                try { window.openShopStorefront(id); return; } catch (e) {}
+              }
+              if (typeof window.switchToMainTab === "function") window.switchToMainTab("shops");
+            } else if (act === "person") {
+              if (typeof window.switchToMainTab === "function") window.switchToMainTab("profile");
+              setTimeout(() => {
+                const btn = Array.from(document.querySelectorAll(".sp-tab-btn")).find(b => /friends|दोस्त/i.test(b.textContent || ""));
+                if (btn) btn.click();
+              }, 80);
+            } else if (act === "buysell") {
+              if (typeof window.switchToMainTab === "function") window.switchToMainTab("buysell");
+              setTimeout(() => {
+                const bsInp = document.querySelector('#buySellView input[type="search"], #buySellView input[placeholder*="Search"], #buySellView input[placeholder*="खोजें"]');
+                if (bsInp && qVal) {
+                  bsInp.value = qVal;
+                  bsInp.dispatchEvent(new Event("input", { bubbles: true }));
+                }
+              }, 160);
+            }
+          };
+        });
+      }
+
+      function _ensureMoreModal() {
+        let m = document.getElementById("scProfileMoreModal");
+        if (m) return m;
+        m = document.createElement("div");
+        m.id = "scProfileMoreModal";
+        m.className = "sc-subpage-screen";
+        document.body.appendChild(m);
+        return m;
+      }
+
+      function _renderMoreModal() {
+        const m = _ensureMoreModal();
+        const items = [
+          { act: "orders", ico: "🧾", lbl: _T("My Orders & Activity", "मेरे ऑर्डर और एक्टिविटी"), sub: _T("Active & closed orders", "एक्टिव और पुराने ऑर्डर") },
+          { act: "story", ico: "📸", lbl: _T("Add Story", "स्टोरी जोड़ें"), sub: _T("Photo or video (24h)", "फोटो या वीडियो (24 घंटे)") },
+          { act: "post", ico: "➕", lbl: _T("Create Post", "नई पोस्ट बनाएँ"), sub: _T("Share with your 3 KM area", "अपने 3 KM क्षेत्र में पोस्ट करें") },
+          { act: "friends", ico: "👥", lbl: _T("Friends & Requests", "दोस्त और रिक्वेस्ट"), sub: _T("Manage your connections", "अपने दोस्त देखें") },
+          { act: "copy", ico: "🔗", lbl: _T("Copy Profile Info", "प्रोफ़ाइल जानकारी कॉपी करें"), sub: _T("Name, bio & social links", "नाम, बायो और सोशल लिंक") },
+          { act: "merchant", ico: "🏪", lbl: _T("Merchant Dashboard", "मर्चेंट डैशबोर्ड"), sub: _T("Manage shop & orders", "दुकान और ऑर्डर मैनेज करें") },
+          { act: "settings", ico: "≡", lbl: _T("Settings & Privacy", "सेटिंग्स व प्राइवेसी"), sub: _T("Language, backup, theme & logout", "भाषा, बैकअप, थीम और लॉगआउट") }
+        ];
+        m.innerHTML =
+          `<div class="sc-subpage-head"><div class="sc-subpage-title">••• ${_T("More Options", "और विकल्प")}</div></div>` +
+          items.map(it =>
+            `<button type="button" class="sc-more-item" data-sc-more-act="${it.act}">` +
+              `<span class="sc-more-ico">${it.ico}</span>` +
+              `<span class="sc-more-txt"><div class="sc-more-lbl">${_esc(it.lbl)}</div><div class="sc-more-sub">${_esc(it.sub)}</div></span>` +
+              `<span class="sc-more-chev">›</span>` +
+            `</button>`
+          ).join("");
+
+        m.querySelectorAll(".sc-more-item").forEach((btn) => {
+          btn.onclick = () => {
+            const act = btn.dataset.scMoreAct;
+            if (act === "settings") {
+              window.openThreeLinesSettings();
+              return;
+            }
+            if (act === "copy") {
+              const up = (typeof userProfile === "object" && userProfile) ? userProfile : {};
+              const ex = (typeof fbExtraDetails === "object" && fbExtraDetails) ? fbExtraDetails : {};
+              const parts = [];
+              const nm = String(up.name || "SwiftCart User").trim();
+              if (nm) parts.push(nm);
+              if (ex.bio || up.bio) parts.push(String(ex.bio || up.bio).trim());
+              if (ex.worksAt || up.work) parts.push("Work: " + String(ex.worksAt || up.work).trim());
+              if (ex.livesIn || up.lives) parts.push("Lives in: " + String(ex.livesIn || up.lives).trim());
+              if (up.instagram) parts.push("Instagram: " + up.instagram);
+              if (up.facebook) parts.push("Facebook: " + up.facebook);
+              if (up.youtube) parts.push("YouTube: " + up.youtube);
+              const txt = parts.join("\n");
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(txt).catch(() => {});
+              }
+              if (typeof swiftToast === "function") swiftToast(_T("✅ Profile info copied!", "✅ प्रोफ़ाइल जानकारी कॉपी हो गई!"));
+              return;
+            }
+            _exitSubpageForAction();
+            if (act === "orders") {
+              if (typeof window.openCustomerOrdersModal === "function") window.openCustomerOrdersModal("active");
+            } else if (act === "story") {
+              const stInp = document.getElementById("storyPhotoInput");
+              if (stInp) stInp.click();
+            } else if (act === "post") {
+              setTimeout(() => {
+                const cpBtn = Array.from(document.querySelectorAll("#fbProfileContainer button, #profileView button"))
+                  .find(b => /create\s*post/i.test((b.textContent || "").trim()));
+                if (cpBtn) cpBtn.click();
+                else if (typeof window.switchToMainTab === "function") window.switchToMainTab("home");
+              }, 80);
+            } else if (act === "friends") {
+              if (typeof window.switchToMainTab === "function") window.switchToMainTab("profile");
+              setTimeout(() => {
+                const fBtn = Array.from(document.querySelectorAll(".sp-tab-btn")).find(b => /friends|दोस्त/i.test(b.textContent || ""));
+                if (fBtn) fBtn.click();
+              }, 80);
+            } else if (act === "merchant") {
+              if (typeof window.switchToMainTab === "function") window.switchToMainTab("merchant");
+            }
+          };
+        });
+      }
+
+      function _hideAllSubpageDom() {
+        const sm = document.getElementById("threeLinesSettingsModal");
+        if (sm) {
+          sm.classList.remove("sc-subpage-active");
+          sm.style.display = "none";
+        }
+        const sr = document.getElementById("scProfileSearchModal");
+        if (sr) sr.style.display = "none";
+        const mr = document.getElementById("scProfileMoreModal");
+        if (mr) mr.style.display = "none";
+      }
+
+      function _openSubpage(name) {
+        if (!window.__scActiveProfSubpage) {
+          _savedScrollY = window.scrollY || 0;
+          try { history.pushState({ scProfSubpage: name }, ""); } catch (e) {}
+        } else {
+          try { history.replaceState({ scProfSubpage: name }, ""); } catch (e) {}
+        }
+
+        _hideAllSubpageDom();
+        window.__scActiveProfSubpage = name;
+        document.body.classList.add("sc-prof-subpage-open");
+
+        if (name === "settings") {
+          window.scCleanSettingsModalSlot();
+          const sm = document.getElementById("threeLinesSettingsModal");
+          if (sm) {
+            sm.classList.add("sc-subpage-active");
+            sm.style.display = "block";
+            sm.scrollTop = 0;
+          }
+          setTimeout(window.scCleanSettingsModalSlot, 60);
+        } else if (name === "search") {
+          const sr = _ensureSearchModal();
+          _updateSearchLabels();
+          _renderSearchResults();
+          sr.style.display = "block";
+          sr.scrollTop = 0;
+          setTimeout(() => {
+            const inp = document.getElementById("scProfSearchInp");
+            if (inp) inp.focus();
+          }, 80);
+        } else if (name === "more") {
+          _renderMoreModal();
+          const mr = document.getElementById("scProfileMoreModal");
+          if (mr) {
+            mr.style.display = "block";
+            mr.scrollTop = 0;
+          }
+        }
+
+        if (typeof window.scStrictSyncLogout === "function") {
+          window.scStrictSyncLogout();
+          setTimeout(window.scStrictSyncLogout, 80);
+        }
+      }
+
+      function _closeSubpage(restoreScroll) {
+        _hideAllSubpageDom();
+        window.__scActiveProfSubpage = null;
+        document.body.classList.remove("sc-prof-subpage-open");
+        if (typeof window.scStrictSyncLogout === "function") {
+          window.scStrictSyncLogout();
+        }
+        window.scNormalizeProfileTopIcons();
+        if (restoreScroll) {
+          setTimeout(() => window.scrollTo(0, _savedScrollY || 0), 20);
+        }
+      }
+
+      function _exitSubpageForAction() {
+        try { history.replaceState(null, ""); } catch (e) {}
+        _closeSubpage(false);
+      }
+
+      window.openThreeLinesSettings = () => _openSubpage("settings");
+      window.openSwiftProfileSearch = () => _openSubpage("search");
+      window.openSwiftProfileMore = () => _openSubpage("more");
+
+      // Mobile Back button handler (capture phase so it cleanly returns to Profile)
+      window.addEventListener("popstate", (e) => {
+        if (!window.__scActiveProfSubpage) return;
+        e.stopImmediatePropagation();
+        _closeSubpage(true);
+      }, true);
+
+      // Laptop Escape key handler (doesn't interfere with Edit Profile or Logout Confirm modal)
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape" || !window.__scActiveProfSubpage) return;
+        const lm = document.getElementById("scLogoutConfirmModal");
+        if (lm && lm.style.display && lm.style.display !== "none") return;
+        const em = document.getElementById("swiftCleanEditProfileModal");
+        if (em && em.style.display && em.style.display !== "none") return;
+        history.back();
+      });
+
+      // Capture-phase delegation on Profile top bar icons
+      document.addEventListener("click", (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest(".fb-top-icons .fb-ico-circle") : null;
+        if (!btn) return;
+        window.scNormalizeProfileTopIcons();
+        const act = btn.dataset.scProfAct || "";
+        const oc = btn.getAttribute("onclick") || "";
+        if (oc.includes("toggleFbProfileEdit") || (btn.getAttribute("title") || "").toLowerCase().includes("edit profile")) {
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+          return;
+        }
+        if (act === "settings") {
+          e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+          window.openThreeLinesSettings();
+        } else if (act === "search") {
+          e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+          window.openSwiftProfileSearch();
+        } else if (act === "more") {
+          e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+          window.openSwiftProfileMore();
+        }
+      }, true);
+
+      // Re-clean icons & Settings slot after Profile renders or tab switches
+      const _prevRenderProf = window.renderFacebookUserProfile;
+      if (typeof _prevRenderProf === "function") {
+        window.renderFacebookUserProfile = function () {
+          const out = _prevRenderProf.apply(this, arguments);
+          window.scNormalizeProfileTopIcons();
+          window.scCleanSettingsModalSlot();
+          setTimeout(() => {
+            window.scNormalizeProfileTopIcons();
+            window.scCleanSettingsModalSlot();
+          }, 80);
+          return out;
+        };
+      }
+
+      const _prevSwitchTabSub = window.switchToMainTab;
+      if (typeof _prevSwitchTabSub === "function") {
+        window.switchToMainTab = function () {
+          if (window.__scActiveProfSubpage) {
+            _exitSubpageForAction();
+          }
+          return _prevSwitchTabSub.apply(this, arguments);
+        };
+      }
+
+      window.scNormalizeProfileTopIcons();
+      window.scCleanSettingsModalSlot();
+      setTimeout(() => {
+        window.scNormalizeProfileTopIcons();
+        window.scCleanSettingsModalSlot();
+      }, 600);
     })();
 
   </script>
