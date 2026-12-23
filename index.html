@@ -4063,6 +4063,248 @@
       font-weight: 700;
     }
 
+  
+    /* === GOOGLE SIGN-IN + OPTIONAL PHONE ONBOARDING === */
+    #swiftAuthModal {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
+    body.sc-gauth-open {
+      overflow: hidden !important;
+    }
+    body.sc-gauth-open #homeView,
+    body.sc-gauth-open #shopsView,
+    body.sc-gauth-open #buySellView,
+    body.sc-gauth-open #merchantView,
+    body.sc-gauth-open #friendsView,
+    body.sc-gauth-open #profileView,
+    body.sc-gauth-open #bottomNav,
+    body.sc-gauth-open .bottom-nav,
+    body.sc-gauth-open #floatingLiveCallBtn,
+    body.sc-gauth-open #scDangerLogoutCard {
+      display: none !important;
+    }
+
+    #scGoogleAuthScreen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 15000;
+      background: #020604;
+      color: #f8fafc;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 20px;
+      box-sizing: border-box;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      font-family: inherit;
+    }
+
+    .sc-ga-wrap {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .sc-ga-logo-ring {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: #0f3d1d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 22px;
+      overflow: hidden;
+      border: 2px solid rgba(34, 197, 94, 0.35);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      flex-shrink: 0;
+    }
+    .sc-ga-logo-ring img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: block;
+    }
+    .sc-ga-logo-fallback {
+      font-size: 36px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .sc-ga-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: #ffffff;
+      margin: 0 0 8px 0;
+      line-height: 1.25;
+      letter-spacing: -0.2px;
+    }
+    .sc-ga-sub {
+      font-size: 14px;
+      color: #9ca3af;
+      margin: 0 0 32px 0;
+      line-height: 1.4;
+    }
+
+    #scGoogleSignInBtn {
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 15px 18px !important;
+      border: none !important;
+      border-radius: 12px !important;
+      background: #1d6b28 !important;
+      color: #ffffff !important;
+      font-size: 15.5px !important;
+      font-weight: 700 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 10px !important;
+      cursor: pointer !important;
+      box-shadow: 0 6px 20px rgba(29, 107, 40, 0.35) !important;
+      transition: transform 0.12s ease, opacity 0.12s ease !important;
+    }
+    #scGoogleSignInBtn:active {
+      transform: scale(0.98);
+    }
+    #scGoogleSignInBtn:disabled {
+      opacity: 0.65 !important;
+      cursor: wait !important;
+    }
+
+    .sc-ga-g-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .sc-ga-status {
+      margin-top: 14px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #fca5a5;
+      min-height: 18px;
+      word-break: break-word;
+    }
+
+    /* Step 2: Details form (Email locked, Name prefilled, Mobile optional) */
+    #scGaStep2 {
+      width: 100%;
+      text-align: left;
+      background: #0d1510;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 16px;
+      padding: 20px 18px;
+      box-sizing: border-box;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+    .sc-ga-s2-head {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .sc-ga-s2-title {
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+    .sc-ga-s2-sub {
+      font-size: 12.5px;
+      color: #9ca3af;
+    }
+    .sc-ga-lbl {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin: 12px 0 5px 0;
+    }
+    .sc-ga-inp {
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 12px 13px !important;
+      border-radius: 10px !important;
+      border: 1px solid #334155 !important;
+      background: #161f1a !important;
+      color: #ffffff !important;
+      font-size: 14px !important;
+      box-sizing: border-box !important;
+      outline: none !important;
+    }
+    .sc-ga-inp:focus {
+      border-color: #22c55e !important;
+    }
+    .sc-ga-inp[readonly] {
+      background: #0b110e !important;
+      color: #94a3b8 !important;
+      border-color: rgba(148, 163, 184, 0.2) !important;
+      cursor: not-allowed !important;
+    }
+    .sc-ga-gender-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .sc-ga-gender-btn {
+      margin: 0 !important;
+      padding: 10px 12px !important;
+      border-radius: 10px !important;
+      border: 1px solid #334155 !important;
+      background: #161f1a !important;
+      color: #cbd5e1 !important;
+      font-size: 13px !important;
+      font-weight: 700 !important;
+      cursor: pointer !important;
+    }
+    .sc-ga-gender-btn.active {
+      border-color: #22c55e !important;
+      background: rgba(34, 197, 94, 0.2) !important;
+      color: #86efac !important;
+    }
+    #scGaSaveBtn {
+      width: 100% !important;
+      margin: 18px 0 0 0 !important;
+      padding: 13px 16px !important;
+      border: none !important;
+      border-radius: 12px !important;
+      background: #1d6b28 !important;
+      color: #ffffff !important;
+      font-size: 15px !important;
+      font-weight: 700 !important;
+      cursor: pointer !important;
+    }
+    #scGaSaveBtn:disabled {
+      opacity: 0.65 !important;
+    }
+    #scGaSwitchAccBtn {
+      width: 100% !important;
+      margin: 10px 0 0 0 !important;
+      padding: 8px !important;
+      border: none !important;
+      background: transparent !important;
+      color: #9ca3af !important;
+      font-size: 12.5px !important;
+      font-weight: 600 !important;
+      cursor: pointer !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -7146,9 +7388,9 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <div>
               <div style="font-weight:bold;font-size:13px;">🔑 Backup & Account Login</div>
-              <div style="font-size:11px;opacity:0.8;">Login with Email to protect your Shop & Profile</div>
+              <div style="font-size:11px;opacity:0.8;">Sign in with Google to protect your Shop & Profile</div>
             </div>
-            <button type="button" onclick="openSwiftAuthModal('login')" style="width:auto;margin:0;padding:7px 12px;background:#2563eb;color:#fff;border-radius:8px;font-size:12px;font-weight:bold;">Login / Sign Up</button>
+            <button type="button" onclick="openSwiftAuthModal('login')" style="width:auto;margin:0;padding:7px 12px;background:#2563eb;color:#fff;border-radius:8px;font-size:12px;font-weight:bold;">Sign in with Google</button>
           </div>
         `;
       }
@@ -21711,6 +21953,456 @@
         window.scNormalizeProfileTopIcons();
         window.scCleanSettingsModalSlot();
       }, 600);
+    })();
+
+  
+
+    // === GOOGLE SIGN-IN + OPTIONAL PHONE ONBOARDING ===
+    (function () {
+      let _attachedInst = null;
+      let _redirectCheckedInst = null;
+      let _activeUser = null;
+      let _selectedGaGender = "";
+      let _interactiveLoginPending = false;
+      let _processingUserUid = "";
+
+      function _T(en, hi) {
+        return (typeof T === "function") ? T(en, hi) : en;
+      }
+
+      function _hideLegacyModal() {
+        const oldM = document.getElementById("swiftAuthModal");
+        if (oldM) oldM.style.setProperty("display", "none", "important");
+      }
+
+      function _hideSettingsIfOpen() {
+        if (window.__scActiveProfSubpage) {
+          window.__scActiveProfSubpage = null;
+          document.body.classList.remove("sc-prof-subpage-open");
+          const sm = document.getElementById("threeLinesSettingsModal");
+          if (sm) {
+            sm.classList.remove("sc-subpage-active");
+            sm.style.display = "none";
+          }
+          const sr = document.getElementById("scProfileSearchModal");
+          if (sr) sr.style.display = "none";
+          const mr = document.getElementById("scProfileMoreModal");
+          if (mr) mr.style.display = "none";
+        }
+      }
+
+      function _ensureScreen() {
+        let el = document.getElementById("scGoogleAuthScreen");
+        if (el) return el;
+        el = document.createElement("div");
+        el.id = "scGoogleAuthScreen";
+        el.innerHTML =
+          '<div class="sc-ga-wrap">' +
+            '<div id="scGaStep1" style="width:100%;display:flex;flex-direction:column;align-items:center;">' +
+              '<div class="sc-ga-logo-ring">' +
+                '<img src="logo.png" alt="SwiftCart" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\';">' +
+                '<span class="sc-ga-logo-fallback" style="display:none;">S</span>' +
+              '</div>' +
+              '<h1 class="sc-ga-title" id="scGaTitle"></h1>' +
+              '<p class="sc-ga-sub" id="scGaSub"></p>' +
+              '<button type="button" id="scGoogleSignInBtn">' +
+                '<span class="sc-ga-g-badge">' +
+                  '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">' +
+                    '<path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/>' +
+                    '<path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z"/>' +
+                    '<path fill="#FBBC05" d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z"/>' +
+                    '<path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/>' +
+                  '</svg>' +
+                '</span>' +
+                '<span id="scGaBtnTxt">Sign in with Google</span>' +
+              '</button>' +
+              '<div class="sc-ga-status" id="scGaStatus"></div>' +
+            '</div>' +
+
+            '<div id="scGaStep2" style="display:none;">' +
+              '<div class="sc-ga-s2-head">' +
+                '<div class="sc-ga-s2-title" id="scGaS2Title"></div>' +
+                '<div class="sc-ga-s2-sub" id="scGaS2Sub"></div>' +
+              '</div>' +
+              '<label class="sc-ga-lbl" id="scGaLblEmail"></label>' +
+              '<input type="email" id="scGaEmail" class="sc-ga-inp" readonly>' +
+
+              '<label class="sc-ga-lbl" id="scGaLblName"></label>' +
+              '<input type="text" id="scGaName" class="sc-ga-inp" autocomplete="name">' +
+
+              '<label class="sc-ga-lbl" id="scGaLblPhone"></label>' +
+              '<input type="tel" id="scGaPhone" class="sc-ga-inp" inputmode="numeric" maxlength="15" autocomplete="tel">' +
+
+              '<label class="sc-ga-lbl" id="scGaLblGender"></label>' +
+              '<div class="sc-ga-gender-row">' +
+                '<button type="button" class="sc-ga-gender-btn" id="scGaGenMale" data-g="male"></button>' +
+                '<button type="button" class="sc-ga-gender-btn" id="scGaGenFemale" data-g="female"></button>' +
+              '</div>' +
+
+              '<div class="sc-ga-status" id="scGaS2Err" style="text-align:center;margin-top:10px;"></div>' +
+              '<button type="button" id="scGaSaveBtn"></button>' +
+              '<button type="button" id="scGaSwitchAccBtn"></button>' +
+            '</div>' +
+          '</div>';
+        document.body.appendChild(el);
+
+        document.getElementById("scGoogleSignInBtn").onclick = _triggerGoogleSignIn;
+        document.getElementById("scGaSaveBtn").onclick = _saveStep2Details;
+        document.getElementById("scGaSwitchAccBtn").onclick = async () => {
+          _interactiveLoginPending = false;
+          try {
+            if (typeof fbAuthMod !== "undefined" && fbAuthMod && typeof fbAuthInstance !== "undefined" && fbAuthInstance) {
+              await fbAuthMod.signOut(fbAuthInstance);
+            }
+          } catch (e) {}
+          _showStep1("");
+        };
+
+        const maleBtn = document.getElementById("scGaGenMale");
+        const femaleBtn = document.getElementById("scGaGenFemale");
+        const toggleGender = (g) => {
+          _selectedGaGender = (_selectedGaGender === g) ? "" : g;
+          maleBtn.classList.toggle("active", _selectedGaGender === "male");
+          femaleBtn.classList.toggle("active", _selectedGaGender === "female");
+        };
+        maleBtn.onclick = () => toggleGender("male");
+        femaleBtn.onclick = () => toggleGender("female");
+
+        return el;
+      }
+
+      function _applyLabels() {
+        const t = document.getElementById("scGaTitle");
+        const sub = document.getElementById("scGaSub");
+        const bTxt = document.getElementById("scGaBtnTxt");
+        if (t) t.innerText = _T("Welcome to SwiftCart", "SwiftCart में आपका स्वागत है");
+        if (sub) sub.innerText = _T("Please sign in to continue", "आगे बढ़ने के लिए साइन इन करें");
+        if (bTxt) bTxt.innerText = _T("Sign in with Google", "Sign in with Google");
+
+        const s2t = document.getElementById("scGaS2Title");
+        const s2s = document.getElementById("scGaS2Sub");
+        if (s2t) s2t.innerText = _T("Your Account Details", "आपकी प्रोफ़ाइल जानकारी");
+        if (s2s) s2s.innerText = _T("Mobile number is optional — you can continue without it.", "मोबाइल नंबर वैकल्पिक है — बिना नंबर के भी आगे बढ़ सकते हैं।");
+
+        const le = document.getElementById("scGaLblEmail");
+        const ln = document.getElementById("scGaLblName");
+        const lp = document.getElementById("scGaLblPhone");
+        const lg = document.getElementById("scGaLblGender");
+        if (le) le.innerText = _T("Email ID (Selected from Google)", "ईमेल आईडी (Google से चुनी गई)");
+        if (ln) ln.innerText = _T("Full Name *", "पूरा नाम *");
+        if (lp) lp.innerText = _T("Mobile Number (Optional)", "मोबाइल नंबर (वैकल्पिक)");
+        if (lg) lg.innerText = _T("Gender (Optional)", "लिंग (वैकल्पिक)");
+
+        const ni = document.getElementById("scGaName");
+        const pi = document.getElementById("scGaPhone");
+        if (ni) ni.placeholder = _T("Enter your name", "अपना नाम लिखें");
+        if (pi) pi.placeholder = _T("Enter mobile number (optional)", "मोबाइल नंबर लिखें (वैकल्पिक)");
+
+        const gm = document.getElementById("scGaGenMale");
+        const gf = document.getElementById("scGaGenFemale");
+        if (gm) gm.innerText = _T("Male", "पुरुष");
+        if (gf) gf.innerText = _T("Female", "महिला");
+
+        const sb = document.getElementById("scGaSaveBtn");
+        const swb = document.getElementById("scGaSwitchAccBtn");
+        if (sb) sb.innerText = _T("Continue", "आगे बढ़ें");
+        if (swb) swb.innerText = _T("Use another Google account", "दूसरा Google अकाउंट चुनें");
+      }
+
+      function _showStep1(errMsg) {
+        _hideLegacyModal();
+        _hideSettingsIfOpen();
+        const scr = _ensureScreen();
+        _applyLabels();
+        document.getElementById("scGaStep1").style.display = "flex";
+        document.getElementById("scGaStep2").style.display = "none";
+        const btn = document.getElementById("scGoogleSignInBtn");
+        if (btn) btn.disabled = false;
+        const st = document.getElementById("scGaStatus");
+        if (st) st.innerText = errMsg || "";
+        scr.style.display = "flex";
+        document.body.classList.add("sc-gauth-open");
+      }
+
+      function _showStep2(user, cloudDoc) {
+        _hideLegacyModal();
+        const scr = _ensureScreen();
+        _applyLabels();
+        _activeUser = user;
+
+        const up = (typeof userProfile === "object" && userProfile) ? userProfile : {};
+        const cUp = (cloudDoc && cloudDoc.userProfile && typeof cloudDoc.userProfile === "object") ? cloudDoc.userProfile : {};
+
+        document.getElementById("scGaEmail").value = user.email || (cloudDoc && cloudDoc.email) || "";
+        document.getElementById("scGaName").value = cUp.name || up.name || user.displayName || "";
+        document.getElementById("scGaPhone").value = cUp.phone || cUp.mobile || (cloudDoc && cloudDoc.phone) || up.phone || user.phoneNumber || "";
+
+        _selectedGaGender = cUp.gender || up.gender || "";
+        document.getElementById("scGaGenMale").classList.toggle("active", _selectedGaGender === "male");
+        document.getElementById("scGaGenFemale").classList.toggle("active", _selectedGaGender === "female");
+
+        document.getElementById("scGaS2Err").innerText = "";
+        const sb = document.getElementById("scGaSaveBtn");
+        if (sb) {
+          sb.disabled = false;
+          sb.innerText = _T("Continue", "आगे बढ़ें");
+        }
+
+        document.getElementById("scGaStep1").style.display = "none";
+        document.getElementById("scGaStep2").style.display = "block";
+        scr.style.display = "flex";
+        document.body.classList.add("sc-gauth-open");
+      }
+
+      function _closeAuthScreen() {
+        _hideLegacyModal();
+        const scr = document.getElementById("scGoogleAuthScreen");
+        if (scr) scr.style.display = "none";
+        document.body.classList.remove("sc-gauth-open");
+        if (typeof window.scStrictSyncLogout === "function") {
+          setTimeout(window.scStrictSyncLogout, 80);
+        }
+      }
+
+      function _friendlyAuthErr(err) {
+        const code = String((err && err.code) || "");
+        if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return "";
+        if (code === "auth/unauthorized-domain") {
+          const host = window.location.hostname || "this domain";
+          return _T(
+            "Domain not authorized in Firebase Console (" + host + "). Add it under Authentication → Settings → Authorized domains.",
+            "यह डोमेन (" + host + ") Firebase Console में जुड़ा नहीं है। Authentication → Settings → Authorized domains में जोड़ें।"
+          );
+        }
+        if (code === "auth/operation-not-allowed") {
+          return _T(
+            "Google Sign-In is disabled in Firebase Console. Enable it under Authentication → Sign-in method → Google.",
+            "Firebase Console में Google Sign-In बंद है। Authentication → Sign-in method में Google चालू करें।"
+          );
+        }
+        if (code === "auth/network-request-failed") {
+          return _T("Network error. Please check your internet and try again.", "इंटरनेट समस्या है। कृपया कनेक्शन चेक करके दोबारा कोशिश करें।");
+        }
+        return (err && err.message) ? ("⚠️ " + err.message) : _T("Sign-in failed. Please try again.", "साइन इन नहीं हो सका। कृपया दोबारा कोशिश करें।");
+      }
+
+      async function _triggerGoogleSignIn() {
+        const btn = document.getElementById("scGoogleSignInBtn");
+        const st = document.getElementById("scGaStatus");
+        if (st) st.innerText = "";
+
+        if (typeof fbAuthMod === "undefined" || !fbAuthMod || typeof fbAuthInstance === "undefined" || !fbAuthInstance) {
+          if (st) st.innerText = _T("Connecting to Google... please tap again in 2 seconds.", "Google से कनेक्ट हो रहा है... 2 सेकंड बाद फिर दबाएँ।");
+          return;
+        }
+        if (typeof fbAuthMod.GoogleAuthProvider !== "function" || typeof fbAuthMod.signInWithPopup !== "function") {
+          if (st) st.innerText = _T("Google Sign-In module is still loading. Please retry.", "Google Sign-In लोड हो रहा है। कृपया दोबारा दबाएँ।");
+          return;
+        }
+
+        if (btn) btn.disabled = true;
+        _interactiveLoginPending = true;
+        try {
+          const provider = new fbAuthMod.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: "select_account" });
+          await fbAuthMod.signInWithPopup(fbAuthInstance, provider);
+        } catch (err) {
+          const code = String((err && err.code) || "");
+          if (code === "auth/popup-blocked" && typeof fbAuthMod.signInWithRedirect === "function") {
+            try {
+              const provider2 = new fbAuthMod.GoogleAuthProvider();
+              provider2.setCustomParameters({ prompt: "select_account" });
+              await fbAuthMod.signInWithRedirect(fbAuthInstance, provider2);
+              return;
+            } catch (err2) {
+              _interactiveLoginPending = false;
+              if (st) st.innerText = _friendlyAuthErr(err2);
+            }
+          } else {
+            _interactiveLoginPending = false;
+            if (st) st.innerText = _friendlyAuthErr(err);
+          }
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      async function _saveStep2Details() {
+        const errEl = document.getElementById("scGaS2Err");
+        const saveBtn = document.getElementById("scGaSaveBtn");
+        if (errEl) errEl.innerText = "";
+
+        const user = _activeUser || (typeof fbAuthInstance !== "undefined" && fbAuthInstance ? fbAuthInstance.currentUser : null);
+        if (!user) {
+          _showStep1("");
+          return;
+        }
+
+        const fullName = (document.getElementById("scGaName").value || "").trim();
+        const phoneRaw = (document.getElementById("scGaPhone").value || "").trim();
+        const phone = phoneRaw.replace(/[^\d+\s-]/g, "").trim();
+
+        if (!fullName) {
+          if (errEl) errEl.innerText = _T("Please enter your Name.", "कृपया अपना नाम लिखें।");
+          return;
+        }
+
+        if (saveBtn) {
+          saveBtn.disabled = true;
+          saveBtn.innerText = _T("Saving...", "सेव हो रहा है...");
+        }
+
+        try {
+          if (typeof userProfile === "object" && userProfile) {
+            userProfile.name = fullName;
+            userProfile.email = user.email || "";
+            userProfile.phone = phone;
+            if (_selectedGaGender) userProfile.gender = _selectedGaGender;
+            if (!userProfile.avatarUrl && user.photoURL) userProfile.avatarUrl = user.photoURL;
+            localStorage.setItem("userProfile", JSON.stringify(userProfile));
+          }
+
+          if (_selectedGaGender === "female" && typeof privacySettings === "object" && privacySettings) {
+            privacySettings.profileLock = true;
+            privacySettings.unknownMsg = false;
+            if (typeof savePrivacySettings === "function") savePrivacySettings();
+          }
+
+          localStorage.setItem("swiftcart_login_ts_" + user.uid, String(Date.now()));
+          localStorage.setItem("swiftcart_gdetails_done_" + user.uid, "1");
+          localStorage.setItem("swiftcart_auth_skipped", "1");
+
+          if (typeof setDoc === "function" && typeof doc === "function" && typeof db !== "undefined") {
+            const payload = {
+              email: user.email || "",
+              name: fullName,
+              phone: phone,
+              authProvider: "google",
+              googleDetailsDone: true,
+              updatedAt: Date.now()
+            };
+            if (typeof userProfile === "object" && userProfile) payload.userProfile = userProfile;
+            if (typeof privacySettings === "object" && privacySettings) payload.privacySettings = privacySettings;
+            await setDoc(doc(db, "auth_accounts", user.uid), payload, { merge: true });
+          }
+
+          if (typeof updateAccountCardUI === "function") updateAccountCardUI(user);
+          if (typeof loadProfileUI === "function") loadProfileUI();
+          if (typeof renderFacebookUserProfile === "function") renderFacebookUserProfile();
+
+          _interactiveLoginPending = false;
+          _closeAuthScreen();
+
+          if (typeof swiftToast === "function") {
+            swiftToast(_T("✅ Welcome to SwiftCart!", "✅ SwiftCart में आपका स्वागत है!"));
+          }
+        } catch (e) {
+          if (errEl) errEl.innerText = _T("Could not save details. Please try again.", "जानकारी सेव नहीं हो सकी। कृपया दोबारा कोशिश करें।");
+          if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.innerText = _T("Continue", "आगे बढ़ें");
+          }
+        }
+      }
+
+      async function _restoreCloudProfile(user) {
+        let cloudDoc = null;
+        try {
+          if (typeof getDoc === "function" && typeof doc === "function" && typeof db !== "undefined") {
+            const snap = await getDoc(doc(db, "auth_accounts", user.uid));
+            if (snap.exists()) {
+              cloudDoc = snap.data() || {};
+              if (cloudDoc.userProfile && typeof userProfile === "object" && userProfile) {
+                Object.assign(userProfile, cloudDoc.userProfile);
+                if (!userProfile.avatarUrl && user.photoURL) userProfile.avatarUrl = user.photoURL;
+                localStorage.setItem("userProfile", JSON.stringify(userProfile));
+              }
+              if (cloudDoc.shopProfile && typeof shopProfile === "object" && shopProfile) {
+                Object.assign(shopProfile, cloudDoc.shopProfile);
+                localStorage.setItem("shopProfile", JSON.stringify(shopProfile));
+              }
+              if (cloudDoc.privacySettings && typeof privacySettings === "object" && privacySettings) {
+                Object.assign(privacySettings, cloudDoc.privacySettings);
+                if (typeof savePrivacySettings === "function") savePrivacySettings();
+              }
+              if (cloudDoc.socialLinks && typeof cloudDoc.socialLinks === "object") {
+                try { localStorage.setItem("swiftcart_social_links", JSON.stringify(cloudDoc.socialLinks)); } catch (e) {}
+              }
+            }
+          }
+        } catch (e) {}
+        return cloudDoc;
+      }
+
+      async function _onAuthState(user) {
+        _hideLegacyModal();
+        if (!user) {
+          _activeUser = null;
+          _processingUserUid = "";
+          _interactiveLoginPending = false;
+          _showStep1("");
+          return;
+        }
+
+        if (_processingUserUid === user.uid && !_interactiveLoginPending) return;
+        _processingUserUid = user.uid;
+        _activeUser = user;
+
+        const cloudDoc = await _restoreCloudProfile(user);
+        if (typeof updateAccountCardUI === "function") updateAccountCardUI(user);
+
+        const doneLocal = localStorage.getItem("swiftcart_gdetails_done_" + user.uid) === "1";
+        const doneCloud = !!(cloudDoc && cloudDoc.googleDetailsDone === true);
+
+        if (_interactiveLoginPending || (!doneLocal && !doneCloud)) {
+          _showStep2(user, cloudDoc);
+        } else {
+          if (typeof loadProfileUI === "function") loadProfileUI();
+          if (typeof renderFacebookUserProfile === "function") renderFacebookUserProfile();
+          _closeAuthScreen();
+        }
+      }
+
+      function _bindAuthListenerIfReady() {
+        if (typeof fbAuthMod === "undefined" || !fbAuthMod || typeof fbAuthInstance === "undefined" || !fbAuthInstance) {
+          return;
+        }
+        if (_redirectCheckedInst !== fbAuthInstance && typeof fbAuthMod.getRedirectResult === "function") {
+          _redirectCheckedInst = fbAuthInstance;
+          fbAuthMod.getRedirectResult(fbAuthInstance).catch((err) => {
+            const msg = _friendlyAuthErr(err);
+            if (msg) _showStep1(msg);
+          });
+        }
+        if (_attachedInst !== fbAuthInstance && typeof fbAuthMod.onAuthStateChanged === "function") {
+          _attachedInst = fbAuthInstance;
+          fbAuthMod.onAuthStateChanged(fbAuthInstance, (user) => {
+            _onAuthState(user);
+          });
+        }
+      }
+
+      // Override legacy email/password modal openers so Google Sign-In screen always runs
+      window.openSwiftAuthModal = () => {
+        if (typeof fbAuthInstance !== "undefined" && fbAuthInstance && fbAuthInstance.currentUser) {
+          _showStep2(fbAuthInstance.currentUser, null);
+        } else {
+          _showStep1("");
+        }
+      };
+      window.closeSwiftAuthModal = () => {
+        if (typeof fbAuthInstance !== "undefined" && fbAuthInstance && fbAuthInstance.currentUser) {
+          _closeAuthScreen();
+        } else {
+          _hideLegacyModal();
+        }
+      };
+      window.scShowGoogleAuth = () => window.openSwiftAuthModal();
+
+      _bindAuthListenerIfReady();
+      setTimeout(_bindAuthListenerIfReady, 300);
+      setTimeout(_bindAuthListenerIfReady, 1000);
+      setTimeout(_bindAuthListenerIfReady, 2200);
+      setInterval(_bindAuthListenerIfReady, 1500);
     })();
 
   </script>
