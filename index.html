@@ -13384,6 +13384,10 @@
       if (shopProfile.name || shopProfile.category || shopProfile.menuItems?.length) {
         shopProfile.rolePicked = true;
       }
+      if (window.__activeTestCategory || (typeof shopProfile === "object" && shopProfile && shopProfile.__isSandbox)) {
+        if (!window.__scSuppressSandboxSave && typeof window.scSaveActiveSandboxProfile === "function") window.scSaveActiveSandboxProfile();
+        return;
+      }
       const raw = JSON.stringify(shopProfile);
       localStorage.setItem("shopProfile", raw);
       localStorage.setItem("localShopProfile", raw);
@@ -13458,7 +13462,15 @@
     try {
       onSnapshot(collection(db, "merchants"), (snap) => {
         const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        syncMerchantProfileFromCloud(list);
+        if (window.__activeTestCategory) {
+          if (typeof window.scUpdateRealBackupFromMerchants === "function") window.scUpdateRealBackupFromMerchants(list);
+          const _snapSb = (typeof shopProfile === "object" && shopProfile && shopProfile.__isSandbox) ? JSON.parse(JSON.stringify(shopProfile)) : null;
+          window.__scSuppressSandboxSave = true;
+          try { syncMerchantProfileFromCloud(list); } finally { window.__scSuppressSandboxSave = false; }
+          if (typeof window.scRestoreSandboxSnapshot === "function") window.scRestoreSandboxSnapshot(_snapSb);
+        } else {
+          syncMerchantProfileFromCloud(list);
+        }
       });
     } catch (e) {}
 
@@ -15805,6 +15817,7 @@
       onSnapshot(collection(db, "merchants"), (snap) => {
         const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         const ownerId = (typeof getActiveOwnerMerchantId === "function") ? getActiveOwnerMerchantId() : deviceId;
+        if (window.__activeTestCategory) { if (typeof window.scUpdateRealBackupFromMerchants === "function") window.scUpdateRealBackupFromMerchants(list); return; }
         const myEmail = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.email || "").toLowerCase() : "";
         const myUid = (fbAuthInstance && fbAuthInstance.currentUser) ? (fbAuthInstance.currentUser.uid || "") : "";
         const mine = list.find(m =>
@@ -22317,8 +22330,15 @@
                 localStorage.setItem("userProfile", JSON.stringify(userProfile));
               }
               if (cloudDoc.shopProfile && typeof shopProfile === "object" && shopProfile) {
-                Object.assign(shopProfile, cloudDoc.shopProfile);
-                localStorage.setItem("shopProfile", JSON.stringify(shopProfile));
+                if (window.__activeTestCategory) {
+                  if (!cloudDoc.shopProfile.__isSandbox) {
+                    window.__realShopBackup = JSON.parse(JSON.stringify(cloudDoc.shopProfile));
+                    try { sessionStorage.setItem("swiftcart_real_shop_backup", JSON.stringify(window.__realShopBackup)); } catch (e) {}
+                  }
+                } else {
+                  Object.assign(shopProfile, cloudDoc.shopProfile);
+                  localStorage.setItem("shopProfile", JSON.stringify(shopProfile));
+                }
               }
               if (cloudDoc.privacySettings && typeof privacySettings === "object" && privacySettings) {
                 Object.assign(privacySettings, cloudDoc.privacySettings);
@@ -22403,6 +22423,399 @@
       setTimeout(_bindAuthListenerIfReady, 1000);
       setTimeout(_bindAuthListenerIfReady, 2200);
       setInterval(_bindAuthListenerIfReady, 1500);
+    })();
+
+  
+
+    // === ISOLATED MERCHANT CATEGORY SANDBOX V43 ===
+    (function () {
+      const BACKUP_SS_KEY = "swiftcart_real_shop_backup";
+      const CATS = [
+        { id: "Grocery", icon: "🥦", label: "Grocery", bizMode: "shopping_grocery" },
+        { id: "Fashion", icon: "👕", label: "Fashion", bizMode: "shopping_grocery" },
+        { id: "Mobiles", icon: "📱", label: "Mobiles", bizMode: "shopping_grocery" },
+        { id: "Food", icon: "🍔", label: "Food / Hotel", bizMode: "hotel_selfservice" },
+        { id: "Medical", icon: "💊", label: "Medical", bizMode: "shopping_grocery" },
+        { id: "Electronics", icon: "🎧", label: "Electronics", bizMode: "shopping_grocery" },
+        { id: "Services", icon: "🛠️", label: "Services", bizMode: "shopping_grocery" },
+        { id: "Jobs", icon: "💼", label: "Jobs", bizMode: "shopping_grocery" }
+      ];
+
+      window.__sandboxCatProfiles = window.__sandboxCatProfiles || {};
+      window.__sandboxCurrentProfile = window.__sandboxCurrentProfile || null;
+      window.__activeTestSandboxKey = window.__activeTestSandboxKey || null;
+      window.__scSuppressSandboxSave = false;
+
+      function _T(en, hi) {
+        return (typeof T === "function") ? T(en, hi) : en;
+      }
+
+      function _esc(v) {
+        return String(v == null ? "" : v)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function _clone(obj) {
+        try { return JSON.parse(JSON.stringify(obj)); } catch (e) { return {}; }
+      }
+
+      function _setShopInPlace(src) {
+        if (typeof shopProfile !== "object" || !shopProfile || !src) return;
+        const copy = _clone(src);
+        Object.keys(shopProfile).forEach(k => delete shopProfile[k]);
+        Object.assign(shopProfile, copy);
+        if (typeof window.shopProfile === "object" && window.shopProfile && window.shopProfile !== shopProfile) {
+          Object.keys(window.shopProfile).forEach(k => delete window.shopProfile[k]);
+          Object.assign(window.shopProfile, _clone(copy));
+        }
+      }
+
+      function _ensureRealBackupSafe() {
+        if (window.__realShopBackup && !window.__realShopBackup.__isSandbox && !String(window.__realShopBackup.merchantId || "").startsWith("__sandbox_")) {
+          return window.__realShopBackup;
+        }
+        try {
+          const ssRaw = sessionStorage.getItem(BACKUP_SS_KEY);
+          if (ssRaw) {
+            const parsed = JSON.parse(ssRaw);
+            if (parsed && !parsed.__isSandbox && !String(parsed.merchantId || "").startsWith("__sandbox_")) {
+              window.__realShopBackup = parsed;
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        if (typeof shopProfile === "object" && shopProfile && !shopProfile.__isSandbox && !String(shopProfile.merchantId || "").startsWith("__sandbox_")) {
+          window.__realShopBackup = _clone(shopProfile);
+          try { sessionStorage.setItem(BACKUP_SS_KEY, JSON.stringify(window.__realShopBackup)); } catch (e) {}
+          return window.__realShopBackup;
+        }
+        try {
+          const lsA = JSON.parse(localStorage.getItem("localShopProfile") || "{}");
+          const lsB = JSON.parse(localStorage.getItem("shopProfile") || "{}");
+          const merged = Object.assign({}, lsA, lsB);
+          if (!merged.__isSandbox && !String(merged.merchantId || "").startsWith("__sandbox_")) {
+            window.__realShopBackup = merged;
+            try { sessionStorage.setItem(BACKUP_SS_KEY, JSON.stringify(merged)); } catch (e) {}
+            return merged;
+          }
+        } catch (e) {}
+        window.__realShopBackup = window.__realShopBackup || {};
+        return window.__realShopBackup;
+      }
+
+      window.scUpdateRealBackupFromMerchants = (list) => {
+        if (!Array.isArray(list) || !window.__realShopBackup) return;
+        const realId = window.__realShopBackup.merchantId || (typeof deviceId !== "undefined" ? deviceId : "");
+        const myEmail = (typeof fbAuthInstance !== "undefined" && fbAuthInstance && fbAuthInstance.currentUser)
+          ? (fbAuthInstance.currentUser.email || "").toLowerCase() : "";
+        const myUid = (typeof fbAuthInstance !== "undefined" && fbAuthInstance && fbAuthInstance.currentUser)
+          ? (fbAuthInstance.currentUser.uid || "") : "";
+        const mine = list.find(m =>
+          m && !m.__isSandbox && (
+            (realId && (m.merchantId === realId || m.id === realId))
+            || (myUid && m.ownerUid === myUid)
+            || (myEmail && String(m.ownerEmail || m.email || "").toLowerCase() === myEmail)
+          )
+        );
+        if (mine) {
+          window.__realShopBackup = Object.assign({}, window.__realShopBackup, _clone(mine));
+          try { sessionStorage.setItem(BACKUP_SS_KEY, JSON.stringify(window.__realShopBackup)); } catch (e) {}
+        }
+      };
+
+      window.scSaveActiveSandboxProfile = () => {
+        if (window.__scSuppressSandboxSave) return;
+        if (!window.__activeTestSandboxKey || typeof shopProfile !== "object" || !shopProfile) return;
+        if (shopProfile.__isSandbox !== true) return;
+        const snap = _clone(shopProfile);
+        snap.__isSandbox = true;
+        snap.__sandboxKey = window.__activeTestSandboxKey;
+        if (!String(snap.merchantId || "").startsWith("__sandbox_")) {
+          snap.merchantId = "__sandbox_" + window.__activeTestSandboxKey;
+        }
+        window.__sandboxCatProfiles[window.__activeTestSandboxKey] = snap;
+        window.__sandboxCurrentProfile = _clone(snap);
+      };
+
+      window.scRestoreSandboxSnapshot = (fallbackSnap) => {
+        if (!window.__activeTestCategory) return;
+        const target = (window.__sandboxCurrentProfile && window.__sandboxCurrentProfile.__isSandbox)
+          ? window.__sandboxCurrentProfile
+          : ((fallbackSnap && fallbackSnap.__isSandbox) ? fallbackSnap : null);
+        if (target) {
+          _setShopInPlace(target);
+        }
+      };
+
+      function _buildFreshSandbox(cat, bizMode, reachMode, sandboxKey) {
+        const suffix = (reachMode === "all_india_wholesaler")
+          ? " (Wholesaler)"
+          : (bizMode === "hotel_selfservice" ? " (Self-Service)" : " Shop");
+        const shopName = `Test ${cat.label}${suffix}`;
+        const prevItems = (window.__sandboxCatItems && Array.isArray(window.__sandboxCatItems[sandboxKey]))
+          ? _clone(window.__sandboxCatItems[sandboxKey])
+          : ((window.__sandboxCatItems && Array.isArray(window.__sandboxCatItems[cat.id]) && reachMode === "local_3km")
+              ? _clone(window.__sandboxCatItems[cat.id])
+              : []);
+        return {
+          __isSandbox: true,
+          __sandboxKey: sandboxKey,
+          __sandboxIcon: cat.icon,
+          __sandboxLabel: cat.label,
+          id: "__sandbox_" + sandboxKey,
+          merchantId: "__sandbox_" + sandboxKey,
+          name: shopName,
+          shopName: shopName,
+          category: cat.id,
+          cat: cat.id,
+          bizMode: bizMode,
+          reachMode: reachMode,
+          rolePicked: true,
+          isSetupDone: true,
+          isOpen: true,
+          deliveryAvailable: true,
+          address: _T("Test Mode • Demo Shop", "टेस्ट मोड • डेमो दुकान"),
+          phone: "",
+          mobile: "",
+          upiId: "",
+          qrUrl: "",
+          logoUrl: "",
+          bannerUrl: "",
+          ownerUid: "__sandbox_owner",
+          ownerEmail: "",
+          email: "",
+          staffEmails: [],
+          kitchenStaffEmails: [],
+          menuItems: prevItems
+        };
+      }
+
+      function _renderSandboxBannerNow() {
+        const mv = document.getElementById("merchantView");
+        if (!mv || !window.__activeTestCategory || window.__tempExitedShopScreen) return;
+        if (document.body.classList.contains("m-setup-fullscreen")) return;
+
+        mv.querySelectorAll("#scCatSandboxBanner").forEach(el => el.remove());
+
+        const sb = window.__sandboxCurrentProfile || (typeof shopProfile === "object" ? shopProfile : {}) || {};
+        const icon = sb.__sandboxIcon || "🧪";
+        const lbl = sb.__sandboxLabel || window.__activeTestCategory;
+        const modeTag = (sb.reachMode === "all_india_wholesaler")
+          ? _T("Wholesaler", "होलसेलर")
+          : (sb.bizMode === "hotel_selfservice" ? _T("Self-Service", "सेल्फ-सर्विस") : _T("Retail 3 KM", "लोकल 3 KM"));
+        const realName = (window.__realShopBackup && window.__realShopBackup.name)
+          ? String(window.__realShopBackup.name).trim()
+          : _T("My Shop", "मेरी दुकान");
+
+        const ban = document.createElement("div");
+        ban.id = "scCatSandboxBanner";
+        ban.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(135deg,#0f766e,#1d4ed8);color:#fff;padding:10px 12px;border-radius:12px;margin-bottom:10px;font-size:12px;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,0.22);";
+        ban.innerHTML =
+          '<div style="min-width:0;line-height:1.25;">' +
+            `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🧪 ${_esc(icon)} ${_esc(lbl)}</div>` +
+            `<div style="font-size:10.5px;opacity:0.86;font-weight:600;margin-top:2px;">${_esc(modeTag)} • ${_esc(_T("Test Mode (Real shop safe)", "टेस्ट मोड (असली दुकान सुरक्षित)"))}</div>` +
+          '</div>' +
+          '<div style="display:flex;gap:6px;flex-shrink:0;">' +
+            `<button type="button" onclick="tempExitShopForTesting()" style="width:auto;margin:0;padding:6px 9px;background:rgba(255,255,255,0.22);color:#fff;border:none;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;">🔄 ${_esc(_T("Switch", "बदलें"))}</button>` +
+            `<button type="button" onclick="tempReturnToSavedShop()" style="width:auto;margin:0;padding:6px 9px;background:#ffffff;color:#0f172a;border:none;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">↩️ ${_esc(realName)}</button>` +
+          '</div>';
+        mv.prepend(ban);
+      }
+
+      // Override getActiveOwnerMerchantId so sandbox never pulls real shop orders/QR
+      const _origGetOwnerId = window.getActiveOwnerMerchantId;
+      window.getActiveOwnerMerchantId = () => {
+        if (window.__activeTestSandboxKey) return "__sandbox_" + window.__activeTestSandboxKey;
+        if (typeof shopProfile === "object" && shopProfile && shopProfile.__isSandbox && shopProfile.merchantId) {
+          return shopProfile.merchantId;
+        }
+        return (typeof _origGetOwnerId === "function")
+          ? _origGetOwnerId()
+          : ((typeof shopProfile === "object" && shopProfile && shopProfile.merchantId) ? shopProfile.merchantId : (typeof deviceId !== "undefined" ? deviceId : ""));
+      };
+
+      // Override tempEnterCategoryForTesting with completely isolated sandbox profile
+      window.tempEnterCategoryForTesting = (catId, bizModeOverride, reachOverride) => {
+        _ensureRealBackupSafe();
+
+        if (window.__activeTestSandboxKey) {
+          window.scSaveActiveSandboxProfile();
+        }
+
+        const cat = CATS.find(c => c.id === catId) || CATS[0];
+        const bizMode = bizModeOverride || cat.bizMode || "shopping_grocery";
+        const reachMode = reachOverride || "local_3km";
+        const sandboxKey = `${cat.id}_${bizMode}_${reachMode}`.toLowerCase();
+
+        let nextSandbox = window.__sandboxCatProfiles[sandboxKey];
+        if (!nextSandbox) {
+          nextSandbox = _buildFreshSandbox(cat, bizMode, reachMode, sandboxKey);
+          window.__sandboxCatProfiles[sandboxKey] = _clone(nextSandbox);
+        } else {
+          nextSandbox = _clone(nextSandbox);
+        }
+
+        window.__activeTestCategory = cat.id;
+        window.__activeTestSandboxKey = sandboxKey;
+        window.__sandboxCurrentProfile = _clone(nextSandbox);
+        window.__tempExitedShopScreen = false;
+        window.__mSettingsEditUnlocked = false;
+        window.__mStaffSectionOpen = false;
+
+        _setShopInPlace(nextSandbox);
+
+        document.body.classList.remove("m-setup-fullscreen");
+        if (typeof setBottomBarVisible === "function") setBottomBarVisible(true);
+        try { activeMerchantSubTab = "catalog"; } catch (e) {}
+
+        if (typeof window.renderMerchantDashboard === "function") {
+          window.renderMerchantDashboard();
+        }
+        setTimeout(() => {
+          window.scRestoreSandboxSnapshot();
+          _renderSandboxBannerNow();
+        }, 60);
+
+        if (typeof swiftToast === "function") {
+          swiftToast(`${cat.icon} ${_T("Opened", "खुला:")} ${cat.label} (${_T("Test Mode", "टेस्ट मोड")})`);
+        }
+      };
+
+      // Override tempExitShopForTesting so return button shows real shop name
+      const _origTempExit = window.tempExitShopForTesting;
+      window.tempExitShopForTesting = () => {
+        _ensureRealBackupSafe();
+        if (window.__activeTestSandboxKey) {
+          window.scSaveActiveSandboxProfile();
+        }
+        if (typeof _origTempExit === "function") {
+          _origTempExit();
+        } else {
+          window.__tempExitedShopScreen = true;
+          const mv = document.getElementById("merchantView");
+          if (mv && typeof renderTempExitCategoryScreen === "function") renderTempExitCategoryScreen(mv);
+        }
+        setTimeout(() => {
+          const root = document.getElementById("mTempExitScreenRoot");
+          if (!root || !window.__realShopBackup || !window.__realShopBackup.name) return;
+          const retBtn = root.querySelector('button[onclick*="tempReturnToSavedShop"]');
+          if (retBtn) {
+            retBtn.innerText = "↩️ " + window.__realShopBackup.name;
+          }
+        }, 30);
+      };
+
+      // Override tempReturnToSavedShop to cleanly restore the real shop
+      window.tempReturnToSavedShop = () => {
+        if (window.__activeTestSandboxKey) {
+          window.scSaveActiveSandboxProfile();
+        }
+        const backup = _ensureRealBackupSafe();
+        window.__activeTestCategory = null;
+        window.__activeTestSandboxKey = null;
+        window.__sandboxCurrentProfile = null;
+        window.__tempExitedShopScreen = false;
+        window.__mSettingsEditUnlocked = false;
+
+        _setShopInPlace(backup);
+
+        document.body.classList.remove("m-setup-fullscreen");
+        if (typeof setBottomBarVisible === "function") setBottomBarVisible(true);
+        try { activeMerchantSubTab = "pending"; } catch (e) {}
+
+        if (typeof window.switchMerchantSubTab === "function") {
+          window.switchMerchantSubTab("pending");
+        } else if (typeof window.renderMerchantDashboard === "function") {
+          window.renderMerchantDashboard();
+        }
+
+        if (typeof swiftToast === "function") {
+          const nm = (backup && backup.name) ? backup.name : _T("My Shop", "मेरी दुकान");
+          swiftToast(`↩️ ${_T("Returned to", "वापस आ गए:")} ${nm}`);
+        }
+      };
+
+      // Guard saveMerchantConfiguration in sandbox mode so it never writes to Firestore or overwrites real shop
+      const _origSaveMConf = window.saveMerchantConfiguration;
+      if (typeof _origSaveMConf === "function") {
+        window.saveMerchantConfiguration = async function (silent = false) {
+          if (window.__activeTestCategory || (typeof shopProfile === "object" && shopProfile && shopProfile.__isSandbox)) {
+            const nameInp = document.getElementById("mShopNameInp") || document.getElementById("shopNameInput");
+            const addrInp = document.getElementById("mShopAddrInp") || document.getElementById("shopAddressInput");
+            const catSel = document.getElementById("mShopCatSel");
+            if (nameInp && nameInp.value.trim()) {
+              shopProfile.name = nameInp.value.trim();
+              shopProfile.shopName = nameInp.value.trim();
+            }
+            if (addrInp && addrInp.value.trim()) shopProfile.address = addrInp.value.trim();
+            if (catSel && catSel.value) {
+              shopProfile.category = catSel.value;
+              shopProfile.cat = catSel.value;
+            }
+            window.scSaveActiveSandboxProfile();
+            window.__mSettingsEditUnlocked = false;
+            if (!silent && typeof swiftToast === "function") {
+              swiftToast(_T("🧪 Saved in Test Mode only (real shop untouched)", "🧪 सिर्फ़ टेस्ट मोड में सेव हुआ (असली दुकान सुरक्षित है)"));
+            }
+            if (typeof window.renderMerchantDashboard === "function") window.renderMerchantDashboard();
+            return;
+          }
+          return _origSaveMConf.apply(this, arguments);
+        };
+      }
+
+      // Wrap renderMerchantDashboard: enforce sandbox profile & temporarily isolate real shop from allMerchantsList during render
+      const _origRenderMerchDash = window.renderMerchantDashboard;
+      if (typeof _origRenderMerchDash === "function") {
+        window.renderMerchantDashboard = function () {
+          if (!window.__activeTestCategory || window.__tempExitedShopScreen) {
+            return _origRenderMerchDash.apply(this, arguments);
+          }
+
+          window.scRestoreSandboxSnapshot();
+
+          const realId = (window.__realShopBackup && window.__realShopBackup.merchantId) || (typeof deviceId !== "undefined" ? deviceId : "");
+          const myEmail = (typeof fbAuthInstance !== "undefined" && fbAuthInstance && fbAuthInstance.currentUser)
+            ? (fbAuthInstance.currentUser.email || "").toLowerCase() : "";
+          const myUid = (typeof fbAuthInstance !== "undefined" && fbAuthInstance && fbAuthInstance.currentUser)
+            ? (fbAuthInstance.currentUser.uid || "") : "";
+
+          let savedMerchList = null;
+          if (typeof allMerchantsList !== "undefined" && Array.isArray(allMerchantsList)) {
+            savedMerchList = allMerchantsList.slice();
+            const filtered = allMerchantsList.filter(m => {
+              if (!m) return false;
+              if (realId && (m.merchantId === realId || m.id === realId)) return false;
+              if (typeof deviceId !== "undefined" && deviceId && (m.merchantId === deviceId || m.id === deviceId)) return false;
+              if (myUid && m.ownerUid === myUid) return false;
+              if (myEmail && String(m.ownerEmail || m.email || "").toLowerCase() === myEmail) return false;
+              if (myEmail && Array.isArray(m.staffEmails) && m.staffEmails.includes(myEmail)) return false;
+              if (myEmail && Array.isArray(m.kitchenStaffEmails) && m.kitchenStaffEmails.includes(myEmail)) return false;
+              return true;
+            });
+            allMerchantsList.length = 0;
+            filtered.forEach(x => allMerchantsList.push(x));
+          }
+
+          let out;
+          try {
+            out = _origRenderMerchDash.apply(this, arguments);
+          } finally {
+            if (savedMerchList && typeof allMerchantsList !== "undefined" && Array.isArray(allMerchantsList)) {
+              allMerchantsList.length = 0;
+              savedMerchList.forEach(x => allMerchantsList.push(x));
+            }
+          }
+
+          window.scRestoreSandboxSnapshot();
+          _renderSandboxBannerNow();
+          return out;
+        };
+      }
     })();
 
   </script>
