@@ -4833,6 +4833,54 @@
       margin-top: 8px !important;
     }
 
+  
+    /* === MERCHANT ITEM PHOTO CLICK & UPLOAD FIX V50 === */
+    #mItemPhotoPreview {
+      position: relative !important;
+      cursor: pointer !important;
+      user-select: none !important;
+      -webkit-tap-highlight-color: transparent !important;
+      transition: transform 0.12s ease, border-color 0.16s ease !important;
+    }
+    #mItemPhotoPreview:active {
+      transform: scale(0.97);
+    }
+    #mItemPhotoPreview .sc-photo-empty-hint {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: #cbd5e1;
+      pointer-events: none;
+    }
+    #mItemPhotoPreview .sc-photo-empty-hint small {
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+    #mItemPhotoPreview .sc-photo-badge {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      bottom: 6px;
+      padding: 4px 6px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.84);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+    }
+    #mItemPhotoPreview .sc-photo-badge.ok {
+      background: rgba(22, 163, 74, 0.9);
+    }
+    #mItemPhotoPreview .sc-photo-badge.warn {
+      background: rgba(217, 119, 6, 0.92);
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -24171,6 +24219,431 @@
       setTimeout(_initMerchantObserver, 1400);
     })();
 
+  
+
+    // === MERCHANT ITEM PHOTO CLICK & UPLOAD FIX V50 ===
+    (function () {
+      let _uploadSeq = 0;
+      let _activeUploadPromise = null;
+      let _isUploading = false;
+      let _savingNow = false;
+      let _lastLocalDataUrl = "";
+      let _modalWasOpen = false;
+
+      function _T(en, hi) {
+        return (typeof T === "function") ? T(en, hi) : en;
+      }
+
+      function _isSandbox() {
+        return !!(window.__activeTestCategory || (typeof shopProfile === "object" && shopProfile && shopProfile.__isSandbox));
+      }
+
+      function _getSaveBtn() {
+        return document.querySelector('#merchantItemModal button[onclick*="saveMerchantNoonItem"]');
+      }
+
+      function _setSaveBtnState(busy, label) {
+        const btn = _getSaveBtn();
+        if (!btn) return;
+        if (busy) {
+          if (!btn.dataset.scOrigTxt) btn.dataset.scOrigTxt = btn.innerText;
+          btn.disabled = true;
+          btn.style.opacity = "0.72";
+          if (label) btn.innerText = label;
+        } else {
+          btn.disabled = false;
+          btn.style.opacity = "";
+          if (btn.dataset.scOrigTxt) {
+            btn.innerText = btn.dataset.scOrigTxt;
+            delete btn.dataset.scOrigTxt;
+          }
+        }
+      }
+
+      function _renderPreview(src, badgeText, badgeCls) {
+        const box = document.getElementById("mItemPhotoPreview");
+        if (!box) return;
+        if (!src) {
+          box.innerHTML =
+            '<div class="sc-photo-empty-hint">' +
+              '<span style="font-size:36px;line-height:1;">📷</span>' +
+              '<small>' + _T("Tap for camera", "कैमरा खोलें") + '</small>' +
+            '</div>';
+          return;
+        }
+        box.innerHTML = "";
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = "Item photo";
+        img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;";
+        box.appendChild(img);
+        if (badgeText) {
+          const b = document.createElement("div");
+          b.className = "sc-photo-badge" + (badgeCls ? (" " + badgeCls) : "");
+          b.textContent = badgeText;
+          box.appendChild(b);
+        }
+      }
+
+      function _compressImageFile(file, maxSide, quality) {
+        return new Promise((resolve) => {
+          try {
+            const reader = new FileReader();
+            reader.onerror = () => resolve(null);
+            reader.onload = () => {
+              const img = new Image();
+              img.onerror = () => resolve(null);
+              img.onload = () => {
+                try {
+                  let w = img.naturalWidth || img.width || 0;
+                  let h = img.naturalHeight || img.height || 0;
+                  if (!w || !h) return resolve(null);
+                  const scale = Math.min(1, maxSide / Math.max(w, h));
+                  w = Math.max(1, Math.round(w * scale));
+                  h = Math.max(1, Math.round(h * scale));
+                  const canvas = document.createElement("canvas");
+                  canvas.width = w;
+                  canvas.height = h;
+                  const ctx = canvas.getContext("2d");
+                  if (!ctx) return resolve(null);
+                  ctx.fillStyle = "#ffffff";
+                  ctx.fillRect(0, 0, w, h);
+                  ctx.drawImage(img, 0, 0, w, h);
+                  const dataUrl = canvas.toDataURL("image/jpeg", quality);
+                  canvas.toBlob((blob) => {
+                    let outFile = file;
+                    if (blob) {
+                      try {
+                        const nm = String(file.name || "item.jpg").replace(/\.[^.]+$/, "") + ".jpg";
+                        outFile = new File([blob], nm, { type: "image/jpeg" });
+                      } catch (e) {
+                        outFile = blob;
+                      }
+                    }
+                    resolve({ dataUrl, file: outFile });
+                  }, "image/jpeg", quality);
+                } catch (e) {
+                  resolve(null);
+                }
+              };
+              img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+          } catch (e) {
+            resolve(null);
+          }
+        });
+      }
+
+      function _withTimeout(promise, ms) {
+        return Promise.race([
+          promise,
+          new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))
+        ]);
+      }
+
+      // Click handler for the top camera preview box
+      window.scOpenMerchantPhotoPicker = () => {
+        if (_savingNow) return;
+        const cam = document.getElementById("mItemCamFile");
+        const gal = document.getElementById("mItemGalFile");
+        if (cam) {
+          cam.value = "";
+          cam.click();
+        } else if (gal) {
+          gal.value = "";
+          gal.click();
+        }
+      };
+
+      // Override handleMerchantItemPhoto with instant preview + fast compression + reliable state
+      window.handleMerchantItemPhoto = async (inp) => {
+        const f = inp && inp.files && inp.files[0];
+        if (!f) return;
+
+        const seq = ++_uploadSeq;
+        const prevUrl = (typeof tempNoonPhotoUrl === "string") ? tempNoonPhotoUrl : "";
+        let objUrl = "";
+        try {
+          objUrl = URL.createObjectURL(f);
+        } catch (e) {}
+
+        _renderPreview(objUrl || prevUrl, _T("Preparing...", "तैयार हो रहा है..."), "");
+        _isUploading = true;
+        _setSaveBtnState(true, _T("⏳ Uploading photo...", "⏳ फ़ोटो अपलोड..."));
+
+        const runUpload = (async () => {
+          try {
+            const compressed = await _compressImageFile(f, 640, 0.78);
+            if (seq !== _uploadSeq) return;
+
+            const dataUrl = (compressed && compressed.dataUrl) ? compressed.dataUrl : "";
+            const uploadFile = (compressed && compressed.file) ? compressed.file : f;
+            _lastLocalDataUrl = dataUrl;
+
+            // In Test / Sandbox mode, keep compressed photo locally (instant & never leaves broken box)
+            if (_isSandbox() && dataUrl) {
+              try { tempNoonPhotoUrl = dataUrl; } catch (e) {}
+              _renderPreview(dataUrl, _T("✓ Ready", "✓ तैयार"), "ok");
+              setTimeout(() => {
+                if (seq === _uploadSeq && typeof tempNoonPhotoUrl === "string" && tempNoonPhotoUrl) {
+                  _renderPreview(tempNoonPhotoUrl, "", "");
+                }
+              }, 1100);
+              return;
+            }
+
+            // Show crisp preview immediately while uploading to Cloudinary
+            _renderPreview(dataUrl || objUrl, _T("⏳ Uploading...", "⏳ अपलोड हो रहा है..."), "");
+
+            let cloudUrl = "";
+            if (typeof uploadToCloudinary === "function") {
+              try {
+                const res = await _withTimeout(uploadToCloudinary(uploadFile, "image"), 18000);
+                if (typeof res === "string" && res.trim()) cloudUrl = res.trim();
+              } catch (e1) {
+                console.warn("Item photo upload failed (compressed):", e1);
+              }
+              // Retry once with original file if compressed upload failed and file is different
+              if (!cloudUrl && seq === _uploadSeq && uploadFile !== f) {
+                try {
+                  const res2 = await _withTimeout(uploadToCloudinary(f, "image"), 18000);
+                  if (typeof res2 === "string" && res2.trim()) cloudUrl = res2.trim();
+                } catch (e2) {
+                  console.warn("Item photo upload failed (original):", e2);
+                }
+              }
+            }
+
+            if (seq !== _uploadSeq) return;
+
+            if (cloudUrl) {
+              try { tempNoonPhotoUrl = cloudUrl; } catch (e) {}
+              _renderPreview(cloudUrl, _T("✓ Photo ready", "✓ फ़ोटो तैयार"), "ok");
+              setTimeout(() => {
+                if (seq === _uploadSeq && typeof tempNoonPhotoUrl === "string" && tempNoonPhotoUrl === cloudUrl) {
+                  _renderPreview(cloudUrl, "", "");
+                }
+              }, 1200);
+              return;
+            }
+
+            // Fallback: compact local dataUrl if Cloudinary failed and total catalog stays small
+            let curSize = 0;
+            try {
+              curSize = JSON.stringify((typeof shopProfile === "object" && shopProfile && shopProfile.menuItems) || []).length;
+            } catch (e) {}
+            if (dataUrl && dataUrl.length <= 160000 && (curSize + dataUrl.length) < 480000) {
+              try { tempNoonPhotoUrl = dataUrl; } catch (e) {}
+              _renderPreview(dataUrl, _T("Saved locally", "लोकल सेव"), "warn");
+              if (typeof swiftToast === "function") {
+                swiftToast(_T("⚠️ Slow internet — photo saved locally.", "⚠️ धीमा नेटवर्क — फ़ोटो लोकल सेव हुई।"));
+              }
+              return;
+            }
+
+            // Upload failed and cannot fit locally: restore previous preview
+            _renderPreview(prevUrl, "", "");
+            alert(_T("Photo upload failed. Please check your internet and try again.", "फ़ोटो अपलोड नहीं हो सकी। इंटरनेट चेक करके दोबारा कोशिश करें।"));
+          } finally {
+            if (inp) {
+              try { inp.value = ""; } catch (e) {}
+            }
+            if (objUrl) {
+              setTimeout(() => { try { URL.revokeObjectURL(objUrl); } catch (e) {} }, 4000);
+            }
+            if (seq === _uploadSeq) {
+              _isUploading = false;
+              _activeUploadPromise = null;
+              if (!_savingNow) _setSaveBtnState(false);
+            }
+          }
+        })();
+
+        _activeUploadPromise = runUpload;
+        await runUpload;
+      };
+
+      // Override saveMerchantNoonItem so it always waits for upload & never breaks sandbox localStorage
+      window.saveMerchantNoonItem = async () => {
+        if (_savingNow) return;
+
+        const price = parseFloat((document.getElementById("mItemPriceBox")?.value || "0"));
+        const name = (document.getElementById("mItemNameBox")?.value || "").trim();
+        const category = document.getElementById("mItemCatBox")?.value || "Food";
+        if (!(price > 0)) {
+          alert(_T("Please enter a valid Price (₹).", "कृपया सही कीमत (₹) लिखें।"));
+          return;
+        }
+
+        _savingNow = true;
+        try {
+          if (_isUploading && _activeUploadPromise) {
+            _setSaveBtnState(true, _T("⏳ Finishing photo...", "⏳ फ़ोटो सेव हो रही है..."));
+            try { await _activeUploadPromise; } catch (e) {}
+          }
+
+          _setSaveBtnState(true, _T("Saving...", "सेव हो रहा है..."));
+
+          if (!Array.isArray(shopProfile.menuItems)) shopProfile.menuItems = [];
+          const idx = (typeof editingNoonItemIdx === "number") ? editingNoonItemIdx : -1;
+          const prevItem = (idx >= 0 && shopProfile.menuItems[idx] && typeof shopProfile.menuItems[idx] === "object")
+            ? shopProfile.menuItems[idx]
+            : null;
+
+          const pickedUrl = (typeof tempNoonPhotoUrl === "string") ? tempNoonPhotoUrl.trim() : "";
+          const finalPhotoUrl = pickedUrl
+            || (_isSandbox() && _lastLocalDataUrl ? _lastLocalDataUrl : "")
+            || (prevItem && typeof prevItem.photoUrl === "string" ? prevItem.photoUrl : "");
+
+          const itemObj = Object.assign({}, prevItem || {}, {
+            name,
+            price,
+            category,
+            photoUrl: finalPhotoUrl
+          });
+
+          if (idx >= 0) shopProfile.menuItems[idx] = itemObj;
+          else shopProfile.menuItems.push(itemObj);
+
+          if (_isSandbox()) {
+            if (typeof window.scSaveActiveSandboxProfile === "function") {
+              window.scSaveActiveSandboxProfile();
+            }
+          } else {
+            try {
+              localStorage.setItem("shopProfile", JSON.stringify(shopProfile));
+            } catch (eLs) {
+              console.warn("localStorage save warning:", eLs);
+            }
+          }
+
+          if (typeof saveMerchantConfiguration === "function") {
+            await saveMerchantConfiguration(true);
+          }
+
+          _lastLocalDataUrl = "";
+          try { tempNoonPhotoUrl = ""; } catch (e) {}
+          const modal = document.getElementById("merchantItemModal");
+          if (modal) modal.style.display = "none";
+          _modalWasOpen = false;
+          if (typeof setBottomBarVisible === "function") setBottomBarVisible(true);
+          if (typeof renderMerchantDashboard === "function") renderMerchantDashboard();
+        } finally {
+          _savingNow = false;
+          if (!_isUploading) _setSaveBtnState(false);
+        }
+      };
+
+      // Keep deleteMerchantNoonItem sandbox-safe too
+      window.deleteMerchantNoonItem = async () => {
+        const idx = (typeof editingNoonItemIdx === "number") ? editingNoonItemIdx : -1;
+        if (idx < 0 || !confirm(_T("Delete this item?", "क्या आप यह आइटम हटाना चाहते हैं?"))) return;
+        if (Array.isArray(shopProfile.menuItems)) {
+          shopProfile.menuItems.splice(idx, 1);
+        }
+        if (_isSandbox()) {
+          if (typeof window.scSaveActiveSandboxProfile === "function") {
+            window.scSaveActiveSandboxProfile();
+          }
+        } else {
+          try { localStorage.setItem("shopProfile", JSON.stringify(shopProfile)); } catch (e) {}
+        }
+        if (typeof saveMerchantConfiguration === "function") {
+          await saveMerchantConfiguration(true);
+        }
+        _lastLocalDataUrl = "";
+        const modal = document.getElementById("merchantItemModal");
+        if (modal) modal.style.display = "none";
+        _modalWasOpen = false;
+        if (typeof setBottomBarVisible === "function") setBottomBarVisible(true);
+        if (typeof renderMerchantDashboard === "function") renderMerchantDashboard();
+      };
+
+      // Reset stale preview state whenever #merchantItemModal opens
+      function _syncModalOpen() {
+        const modal = document.getElementById("merchantItemModal");
+        if (!modal) return;
+        const isOpen = modal.style.display && modal.style.display !== "none";
+        if (isOpen && !_modalWasOpen) {
+          _modalWasOpen = true;
+          _uploadSeq++;
+          _isUploading = false;
+          _activeUploadPromise = null;
+          _savingNow = false;
+          _lastLocalDataUrl = "";
+          _setSaveBtnState(false);
+          const curUrl = (typeof tempNoonPhotoUrl === "string") ? tempNoonPhotoUrl.trim() : "";
+          _renderPreview(curUrl, "", "");
+        } else if (!isOpen && _modalWasOpen) {
+          _modalWasOpen = false;
+          _lastLocalDataUrl = "";
+        }
+      }
+
+      // Guard merchant catalog grid: if an item has photoUrl but card rendered a placeholder icon, show the real image
+      function _ensureMerchantCardPhotos() {
+        const slot = document.getElementById("merchantBodySlot");
+        if (!slot || typeof shopProfile !== "object" || !shopProfile || !Array.isArray(shopProfile.menuItems)) return;
+        const items = shopProfile.menuItems;
+        if (!items.length) return;
+        const cards = Array.from(slot.querySelectorAll(".noon-sq-card:not(.noon-add-plus-card)"));
+        cards.forEach((card, cardIdx) => {
+          const imgBox = card.querySelector(".noon-sq-img-box");
+          if (!imgBox || imgBox.querySelector("img")) return;
+          let itemIdx = -1;
+          const oc = card.getAttribute("onclick") || "";
+          const editBtn = card.querySelector('button[onclick*="("]');
+          const eoc = editBtn ? (editBtn.getAttribute("onclick") || "") : "";
+          const m = (oc + " " + eoc).match(/openMerchantNoonItem\(\s*(\d+)\s*\)|openMerchantItem(?:Modal)?\(\s*(\d+)\s*\)/i);
+          if (m) itemIdx = parseInt(m[1] || m[2], 10);
+          if (itemIdx < 0 && cards.length === items.length) {
+            const cand = items[cardIdx];
+            const txt = (card.textContent || "");
+            if (cand && txt.includes("₹" + cand.price) && (!cand.name || txt.includes(cand.name))) {
+              itemIdx = cardIdx;
+            }
+          }
+          const it = (itemIdx >= 0 && itemIdx < items.length) ? items[itemIdx] : null;
+          const url = it && String(it.photoUrl || it.photo || it.img || it.imageUrl || "").trim();
+          if (!url) return;
+          const img = document.createElement("img");
+          img.src = url;
+          img.loading = "lazy";
+          img.alt = (it.name || "Item");
+          img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;";
+          imgBox.querySelectorAll("span").forEach((sp) => {
+            if (!sp.classList.contains("wholesale-badge") && (sp.textContent || "").trim().length <= 4) {
+              sp.remove();
+            }
+          });
+          imgBox.prepend(img);
+        });
+      }
+
+      const _origRenderMerch = window.renderMerchantDashboard;
+      if (typeof _origRenderMerch === "function") {
+        window.renderMerchantDashboard = function () {
+          const r = _origRenderMerch.apply(this, arguments);
+          _ensureMerchantCardPhotos();
+          setTimeout(_ensureMerchantCardPhotos, 60);
+          return r;
+        };
+      }
+
+      function _initModalObs() {
+        const modal = document.getElementById("merchantItemModal");
+        if (!modal || modal.dataset.scV50Obs) return;
+        modal.dataset.scV50Obs = "1";
+        new MutationObserver(_syncModalOpen).observe(modal, { attributes: true, attributeFilter: ["style"] });
+        _syncModalOpen();
+      }
+
+      _initModalObs();
+      setTimeout(_initModalObs, 500);
+      setTimeout(_initModalObs, 1500);
+    })();
+
   </script>
   <!-- PRODUCT DETAIL MODAL -->
   <div id="prodDetailModal" class="prod-modal" onclick="if(event.target===this) closeProductDetail()">
@@ -24423,7 +24896,7 @@
         <strong id="mItemModalTitle" style="font-size:17px;">➕ Add Shop Item</strong>
       </div>
       <div class="box" style="text-align:center;">
-        <div id="mItemPhotoPreview" style="width:155px;height:155px;margin:0 auto 10px auto;border-radius:12px;background:#0f172a;display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px dashed #3b82f6;">
+        <div id="mItemPhotoPreview" style="width:155px;height:155px;margin:0 auto 10px auto;border-radius:12px;background:#0f172a;display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px dashed #3b82f6;cursor:pointer;position:relative;" onclick="scOpenMerchantPhotoPicker()" title="Tap to open camera">
           <span style="font-size:36px;">📷</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
