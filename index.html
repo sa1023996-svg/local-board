@@ -4760,6 +4760,79 @@
       }
     }
 
+  
+    /* === MERCHANT CLEAN HEADER & FASHION ITEMS-ONLY V48 === */
+    .sc-m-hide-topbar {
+      display: none !important;
+    }
+    body.sc-m-topbar-hidden #merchantView {
+      padding-top: max(8px, env(safe-area-inset-top)) !important;
+    }
+
+    #merchantView.sc-m-catalog-only .sc-m-hidden-subtabs {
+      display: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      height: 0 !important;
+    }
+
+    #merchantView.sc-m-catalog-only .m-pills-one-line-row {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 6px !important;
+      width: 100% !important;
+      margin-top: 8px !important;
+      box-sizing: border-box !important;
+    }
+
+    #merchantView.sc-m-catalog-only .m-pills-one-line-row .m-shop-settings-pill,
+    #merchantView.sc-m-catalog-only .m-pills-one-line-row .m-earning-pill,
+    #merchantView.sc-m-catalog-only .m-pills-one-line-row .sc-m-items-inline-pill {
+      margin: 0 !important;
+      padding: 6px 8px !important;
+      font-size: clamp(10px, 2.75vw, 12px) !important;
+      line-height: 1.2 !important;
+      border-radius: 999px !important;
+      white-space: nowrap !important;
+      min-width: 0 !important;
+      width: auto !important;
+      box-sizing: border-box !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 4px !important;
+    }
+
+    #merchantView.sc-m-catalog-only .m-pills-one-line-row .m-shop-settings-pill {
+      flex: 0 0 auto !important;
+    }
+
+    #merchantView.sc-m-catalog-only .m-pills-one-line-row .m-earning-pill {
+      flex: 1 1 auto !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+
+    #merchantView.sc-m-catalog-only .m-pills-one-line-row .sc-m-items-inline-pill {
+      flex: 0 0 auto !important;
+      background: #2563eb !important;
+      color: #ffffff !important;
+      border: none !important;
+      font-weight: 800 !important;
+      cursor: pointer !important;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28) !important;
+    }
+    #merchantView.sc-m-catalog-only .m-pills-one-line-row .sc-m-items-inline-pill:active {
+      transform: scale(0.97);
+    }
+
+    #merchantView.sc-m-catalog-only #merchantBodySlot {
+      margin-top: 8px !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -14785,7 +14858,10 @@
           friends: T("Friends", "दोस्त"),
           profile: T("Profile", "प्रोफ़ाइल")
         };
-        bar.style.display = "flex";
+        const _spM48 = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+        const _hideM48 = (tab === "merchant") && !window.__tempExitedShopScreen && !!(_spM48.name || _spM48.shopName || _spM48.rolePicked || _spM48.__isSandbox);
+        bar.style.display = _hideM48 ? "none" : "flex";
+        bar.classList.toggle("sc-m-hide-topbar", _hideM48);
         bar.innerHTML = `<div class="swift-screen-heading">${titleMap[tab] || "SwiftCart"}</div>`;
       }
     };
@@ -23838,6 +23914,261 @@
           return r;
         };
       }
+    })();
+
+  
+
+    // === MERCHANT CLEAN HEADER & FASHION ITEMS-ONLY V48 ===
+    (function () {
+      // अभी सिर्फ़ Fashion के लिए Pending/Closed हटाया गया है।
+      // बाद में किसी और कैटेगरी (जैसे "mobiles", "electronics") के लिए यहीं जोड़ सकते हैं:
+      const CATALOG_ONLY_CATS = ["fashion"];
+      let _m48Busy = false;
+      let _m48Timer = null;
+
+      function _T(en, hi) {
+        return (typeof T === "function") ? T(en, hi) : en;
+      }
+
+      function _isMerchantVisible() {
+        const mv = document.getElementById("merchantView");
+        if (!mv) return false;
+        if (mv.style.display === "none") return false;
+        const st = window.getComputedStyle(mv);
+        return st.display !== "none" && st.visibility !== "hidden";
+      }
+
+      function _hasOpenedShop() {
+        const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+        return !!(sp.name || sp.shopName || sp.rolePicked || sp.__isSandbox);
+      }
+
+      function _isCatalogOnlyShop() {
+        if (window.__tempExitedShopScreen) return false;
+        const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+        const cat = String(sp.category || sp.cat || "").trim().toLowerCase();
+        return CATALOG_ONLY_CATS.includes(cat);
+      }
+
+      function _restoreTopBar() {
+        document.querySelectorAll(".sc-m-hide-topbar").forEach((el) => {
+          el.classList.remove("sc-m-hide-topbar");
+          if (el.dataset.m48Hid === "1") {
+            el.style.display = el.dataset.m48PrevDisplay || "flex";
+            delete el.dataset.m48Hid;
+            delete el.dataset.m48PrevDisplay;
+          }
+        });
+        document.body.classList.remove("sc-m-topbar-hidden");
+      }
+
+      function _syncTopBar(forceShow) {
+        const mv = document.getElementById("merchantView");
+        const shouldHide = !forceShow
+          && _isMerchantVisible()
+          && !window.__tempExitedShopScreen
+          && _hasOpenedShop();
+
+        if (!shouldHide) {
+          _restoreTopBar();
+          return;
+        }
+
+        document.querySelectorAll(".swift-screen-heading").forEach((h) => {
+          const txt = (h.textContent || "").trim().toLowerCase();
+          if (txt === "merchant" || txt === "मर्चेंट") {
+            const bar = h.parentElement;
+            if (bar && bar !== document.body && (!mv || !bar.contains(mv))) {
+              if (!bar.classList.contains("sc-m-hide-topbar")) {
+                bar.dataset.m48PrevDisplay = (bar.style.display && bar.style.display !== "none") ? bar.style.display : "flex";
+                bar.dataset.m48Hid = "1";
+                bar.classList.add("sc-m-hide-topbar");
+                bar.style.display = "none";
+              }
+              document.body.classList.add("sc-m-topbar-hidden");
+            }
+          }
+        });
+      }
+
+      function _findSubTabButtons(mv) {
+        const allBtns = Array.from(mv.querySelectorAll("button"));
+        let pendingBtn = null;
+        let closedBtn = null;
+        let catalogBtn = null;
+        allBtns.forEach((b) => {
+          const oc = (b.getAttribute("onclick") || "");
+          if (/switchMerchantSubTab\(\s*['"]pending['"]\s*\)/.test(oc)) pendingBtn = b;
+          else if (/switchMerchantSubTab\(\s*['"]closed['"]\s*\)/.test(oc)) closedBtn = b;
+          else if (/switchMerchantSubTab\(\s*['"]catalog['"]\s*\)/.test(oc)) catalogBtn = b;
+        });
+        return { pendingBtn, closedBtn, catalogBtn };
+      }
+
+      window.scApplyMerchantCleanV48 = () => {
+        if (_m48Busy) return;
+        _m48Busy = true;
+        try {
+          _syncTopBar(false);
+
+          const mv = document.getElementById("merchantView");
+          if (!mv) return;
+
+          const isCatOnly = _isCatalogOnlyShop() && _hasOpenedShop() && !document.body.classList.contains("m-setup-fullscreen");
+          if (mv.classList.contains("sc-m-catalog-only") !== isCatOnly) {
+            mv.classList.toggle("sc-m-catalog-only", isCatOnly);
+          }
+
+          if (!isCatOnly) {
+            const oldPill = mv.querySelector("#scMerchantItemsInlinePill");
+            if (oldPill) oldPill.remove();
+            mv.querySelectorAll(".sc-m-hidden-subtabs").forEach((el) => el.classList.remove("sc-m-hidden-subtabs"));
+            return;
+          }
+
+          // 1) Keep QR & Staff, Today's Earning, and Items (N) in ONE horizontal row
+          const setupPill = mv.querySelector(".m-shop-settings-pill");
+          const earnPill = mv.querySelector(".m-earning-pill");
+          const headerBox = setupPill ? setupPill.closest(".box") : (earnPill ? earnPill.closest(".box") : null);
+
+          if (headerBox) {
+            let row = headerBox.querySelector(".m-pills-one-line-row");
+            if (!row && setupPill && setupPill.parentElement && setupPill.parentElement !== headerBox) {
+              row = setupPill.parentElement;
+              row.classList.add("m-pills-one-line-row");
+            }
+            if (!row) {
+              row = document.createElement("div");
+              row.className = "m-pills-one-line-row";
+              headerBox.appendChild(row);
+            }
+            if (setupPill && setupPill.parentElement !== row) row.appendChild(setupPill);
+            if (earnPill && earnPill.parentElement !== row) row.appendChild(earnPill);
+
+            let itemsPill = row.querySelector("#scMerchantItemsInlinePill");
+            if (!itemsPill) {
+              itemsPill = document.createElement("button");
+              itemsPill.type = "button";
+              itemsPill.id = "scMerchantItemsInlinePill";
+              itemsPill.className = "sc-m-items-inline-pill";
+              itemsPill.onclick = () => {
+                if (typeof window.switchMerchantSubTab === "function") {
+                  window.switchMerchantSubTab("catalog");
+                }
+              };
+              row.appendChild(itemsPill);
+            }
+
+            const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+            const count = Array.isArray(sp.menuItems) ? sp.menuItems.length : 0;
+            const nextTxt = `🛍️ ${_T("Items", "आइटम")} (${count})`;
+            if (itemsPill.textContent !== nextTxt) {
+              itemsPill.textContent = nextTxt;
+            }
+          }
+
+          // 2) Hide the middle Pending / Closed / Items tab row
+          const { pendingBtn, closedBtn, catalogBtn } = _findSubTabButtons(mv);
+          const bodySlot = mv.querySelector("#merchantBodySlot");
+          const refBtn = pendingBtn || closedBtn || catalogBtn;
+          if (refBtn && refBtn.parentElement) {
+            const tabRow = refBtn.parentElement;
+            const safeToHide = tabRow !== mv
+              && tabRow !== headerBox
+              && (!headerBox || !tabRow.contains(headerBox))
+              && (!bodySlot || !tabRow.contains(bodySlot));
+            if (safeToHide) {
+              if (!tabRow.classList.contains("sc-m-hidden-subtabs")) {
+                tabRow.classList.add("sc-m-hidden-subtabs");
+              }
+            } else {
+              if (pendingBtn) pendingBtn.classList.add("sc-m-hidden-subtabs");
+              if (closedBtn) closedBtn.classList.add("sc-m-hidden-subtabs");
+              if (catalogBtn) catalogBtn.classList.add("sc-m-hidden-subtabs");
+            }
+          }
+        } finally {
+          _m48Busy = false;
+        }
+      };
+
+      function _scheduleApply() {
+        if (_m48Timer) clearTimeout(_m48Timer);
+        _m48Timer = setTimeout(window.scApplyMerchantCleanV48, 25);
+      }
+
+      // Force catalog tab whenever Pending or Closed is requested for Fashion shop
+      const _origSwitchMTab = window.switchMerchantSubTab;
+      if (typeof _origSwitchMTab === "function") {
+        window.switchMerchantSubTab = function (sub) {
+          if (_isCatalogOnlyShop() && (sub === "pending" || sub === "closed")) {
+            sub = "catalog";
+          }
+          const r = _origSwitchMTab.call(this, sub);
+          _scheduleApply();
+          setTimeout(window.scApplyMerchantCleanV48, 120);
+          return r;
+        };
+      }
+
+      // Hook renderMerchantDashboard so Fashion always defaults to catalog & applies clean layout
+      const _origRenderMerch = window.renderMerchantDashboard;
+      if (typeof _origRenderMerch === "function") {
+        window.renderMerchantDashboard = function () {
+          try {
+            if (_isCatalogOnlyShop() && typeof activeMerchantSubTab !== "undefined" && (activeMerchantSubTab === "pending" || activeMerchantSubTab === "closed")) {
+              activeMerchantSubTab = "catalog";
+            }
+          } catch (e) {}
+          const r = _origRenderMerch.apply(this, arguments);
+          window.scApplyMerchantCleanV48();
+          setTimeout(window.scApplyMerchantCleanV48, 60);
+          return r;
+        };
+      }
+
+      // Hook alignMerchantPillsSingleLine so inline Items pill stays intact after alignment
+      const _origAlignPills = window.alignMerchantPillsSingleLine;
+      if (typeof _origAlignPills === "function") {
+        window.alignMerchantPillsSingleLine = function () {
+          const r = _origAlignPills.apply(this, arguments);
+          window.scApplyMerchantCleanV48();
+          return r;
+        };
+      }
+
+      // Hook switchToMainTab to restore top bar cleanly BEFORE leaving Merchant tab
+      const _origSwitchMain = window.switchToMainTab;
+      if (typeof _origSwitchMain === "function") {
+        window.switchToMainTab = function (tab) {
+          if (tab !== "merchant") _restoreTopBar();
+          const r = _origSwitchMain.apply(this, arguments);
+          setTimeout(() => {
+            if (tab === "merchant") window.scApplyMerchantCleanV48();
+            else {
+              document.querySelectorAll(".sc-m-hide-topbar").forEach((el) => el.classList.remove("sc-m-hide-topbar"));
+              document.body.classList.remove("sc-m-topbar-hidden");
+            }
+          }, 30);
+          return r;
+        };
+      }
+
+      // Observe #merchantView for async re-renders or item count changes
+      function _initMerchantObserver() {
+        const mv = document.getElementById("merchantView");
+        if (!mv || mv.dataset.m48Obs) return;
+        mv.dataset.m48Obs = "1";
+        const obs = new MutationObserver(() => {
+          if (!_m48Busy) _scheduleApply();
+        });
+        obs.observe(mv, { attributes: true, attributeFilter: ["style", "class"], childList: true, subtree: true });
+        window.scApplyMerchantCleanV48();
+      }
+
+      _initMerchantObserver();
+      setTimeout(_initMerchantObserver, 400);
+      setTimeout(_initMerchantObserver, 1400);
     })();
 
   </script>
