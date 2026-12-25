@@ -4305,6 +4305,327 @@
       cursor: pointer !important;
     }
 
+  
+    /* === SETTINGS LAYOUT + PLAY STORE LEGAL + CAPSULE TOGGLE V46 === */
+    #threeLinesSettingsModal.sc-s46-flex {
+      display: flex !important;
+      flex-direction: column !important;
+      min-height: 100dvh !important;
+      box-sizing: border-box !important;
+      padding-bottom: max(22px, env(safe-area-inset-bottom)) !important;
+    }
+
+    #threeLinesSettingsModal .sc-s46-card-gap {
+      margin-top: 0 !important;
+      margin-bottom: 10px !important;
+    }
+
+    #threeLinesSettingsModal .sc-s46-empty-hidden {
+      display: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      height: 0 !important;
+    }
+
+    /* Slim Lock My Profile card */
+    .sc-s46-lock-card {
+      margin: 0 !important;
+      padding: 12px 14px !important;
+      border-radius: 12px !important;
+    }
+    .sc-s46-lock-row {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 12px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .sc-s46-hidden-meta {
+      display: none !important;
+    }
+
+    /* Capsule ON/OFF toggle for #profLockToggleBtn (Red = Public/OFF, Green = Locked/ON) */
+    #profLockToggleBtn.toggle-pill,
+    #profLockToggleBtn {
+      position: relative !important;
+      width: 54px !important;
+      min-width: 54px !important;
+      max-width: 54px !important;
+      height: 30px !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border: none !important;
+      border-radius: 999px !important;
+      font-size: 0 !important;
+      line-height: 0 !important;
+      color: transparent !important;
+      overflow: hidden !important;
+      cursor: pointer !important;
+      flex-shrink: 0 !important;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.38) !important;
+      transition: background-color 0.22s ease !important;
+      background: #ef4444 !important;
+    }
+    #profLockToggleBtn.toggle-off {
+      background: #ef4444 !important;
+    }
+    #profLockToggleBtn.toggle-on {
+      background: #22c55e !important;
+    }
+    #profLockToggleBtn::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      transition: transform 0.22s ease;
+    }
+    #profLockToggleBtn.toggle-on::after {
+      transform: translateX(24px);
+    }
+
+    /* Privacy & Legal card (Play Store) */
+    #scPlayStoreLegalCard {
+      margin: 0 0 10px 0 !important;
+      padding: 6px 8px !important;
+      border-radius: 12px !important;
+    }
+    .sc-legal-row-btn {
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 11px 8px !important;
+      background: transparent !important;
+      border: none !important;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
+      border-radius: 0 !important;
+      color: inherit !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 10px !important;
+      font-size: 13.5px !important;
+      font-weight: 700 !important;
+      text-align: left !important;
+      cursor: pointer !important;
+      box-shadow: none !important;
+    }
+    .sc-legal-row-btn:last-child {
+      border-bottom: none !important;
+    }
+    .sc-legal-row-btn.danger {
+      color: #f87171 !important;
+    }
+    .sc-legal-row-chev {
+      opacity: 0.6;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    /* Bottom dock: Lock My Profile + centered Logout */
+    #scSettingsBottomDock {
+      margin-top: auto !important;
+      padding-top: 18px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 14px !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    #scLogoutCenterWrap {
+      width: 100% !important;
+      display: flex !important;
+      justify-content: center !important;
+      align-items: center !important;
+      padding-bottom: 4px !important;
+    }
+    #scLogoutCenterWrap #scDangerLogoutCard,
+    #scLogoutCenterWrap .sc-s46-logout-host {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      margin: 0 auto !important;
+      width: auto !important;
+      text-align: center !important;
+    }
+    #scLogoutCenterWrap button {
+      margin: 0 auto !important;
+      min-width: 148px !important;
+      padding: 10px 28px !important;
+      border-radius: 10px !important;
+      font-weight: 800 !important;
+      font-size: 14px !important;
+      justify-content: center !important;
+      text-align: center !important;
+    }
+
+    /* Full-screen Legal Viewer Modal */
+    #scLegalViewerModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 16050;
+      background: #0b1120;
+      color: #e2e8f0;
+      flex-direction: column;
+      padding: max(12px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom));
+      box-sizing: border-box;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    body.light-theme #scLegalViewerModal,
+    body.light-mode #scLegalViewerModal {
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    .sc-lv-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      position: sticky;
+      top: 0;
+      padding: 4px 0 8px;
+      background: inherit;
+      z-index: 2;
+    }
+    .sc-lv-back {
+      width: auto !important;
+      margin: 0 !important;
+      padding: 6px 12px !important;
+      border-radius: 8px !important;
+      border: none !important;
+      background: #334155 !important;
+      color: #ffffff !important;
+      font-size: 13px !important;
+      font-weight: 700 !important;
+      cursor: pointer !important;
+    }
+    .sc-lv-title {
+      font-size: 17px;
+      font-weight: 800;
+    }
+    .sc-lv-body {
+      font-size: 13.5px;
+      line-height: 1.65;
+      background: rgba(148, 163, 184, 0.1);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .sc-lv-body h3 {
+      margin: 14px 0 6px;
+      font-size: 14.5px;
+    }
+    .sc-lv-body ul {
+      margin: 4px 0 10px;
+      padding-left: 18px;
+    }
+    .sc-lv-link-btn {
+      width: auto !important;
+      margin: 12px 0 0 0 !important;
+      padding: 8px 14px !important;
+      border-radius: 8px !important;
+      border: none !important;
+      background: #2563eb !important;
+      color: #ffffff !important;
+      font-size: 12.5px !important;
+      font-weight: 700 !important;
+      cursor: pointer !important;
+    }
+
+    /* Delete Account Confirmation Modal */
+    #scDeleteAccModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 16100;
+      background: rgba(2, 6, 23, 0.78);
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      box-sizing: border-box;
+    }
+    .sc-da-box {
+      width: 100%;
+      max-width: 350px;
+      background: #111827;
+      color: #f8fafc;
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      border-radius: 16px;
+      padding: 18px;
+      box-sizing: border-box;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+    }
+    .sc-da-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: #fca5a5;
+      margin-bottom: 6px;
+    }
+    .sc-da-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      margin-bottom: 12px;
+    }
+    .sc-da-inp {
+      width: 100% !important;
+      margin: 0 0 8px 0 !important;
+      padding: 10px 12px !important;
+      border-radius: 9px !important;
+      border: 1px solid #475569 !important;
+      background: #0f172a !important;
+      color: #ffffff !important;
+      font-size: 14px !important;
+      box-sizing: border-box !important;
+      text-transform: uppercase;
+    }
+    .sc-da-err {
+      min-height: 16px;
+      font-size: 12px;
+      color: #fca5a5;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+    .sc-da-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .sc-da-cancel {
+      width: auto !important;
+      margin: 0 !important;
+      padding: 9px 14px !important;
+      border-radius: 9px !important;
+      border: none !important;
+      background: #334155 !important;
+      color: #ffffff !important;
+      font-weight: 700 !important;
+      font-size: 13px !important;
+      cursor: pointer !important;
+    }
+    .sc-da-confirm {
+      width: auto !important;
+      margin: 0 !important;
+      padding: 9px 14px !important;
+      border-radius: 9px !important;
+      border: none !important;
+      background: #dc2626 !important;
+      color: #ffffff !important;
+      font-weight: 800 !important;
+      font-size: 13px !important;
+      cursor: pointer !important;
+    }
+    .sc-da-confirm:disabled {
+      opacity: 0.6 !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -22915,6 +23236,447 @@
       window.scNormalizeProfileTopIcons();
       setTimeout(window.scNormalizeProfileTopIcons, 300);
       setTimeout(window.scNormalizeProfileTopIcons, 1000);
+    })();
+
+  
+
+    // === SETTINGS LAYOUT + PLAY STORE LEGAL + CAPSULE TOGGLE V46 ===
+    (function () {
+      let _s46Busy = false;
+
+      function _T(en, hi) {
+        return (typeof T === "function") ? T(en, hi) : en;
+      }
+
+      function _directChild(parent, node) {
+        let cur = node;
+        while (cur && cur.parentElement && cur.parentElement !== parent) {
+          cur = cur.parentElement;
+        }
+        return (cur && cur.parentElement === parent) ? cur : null;
+      }
+
+      function _syncLockToggleA11y() {
+        const pBtn = document.getElementById("profLockToggleBtn");
+        if (!pBtn) return;
+        const isLocked = (typeof privacySettings === "object" && privacySettings && !!privacySettings.profileLock)
+          || pBtn.classList.contains("toggle-on");
+        pBtn.setAttribute("role", "switch");
+        pBtn.setAttribute("aria-checked", isLocked ? "true" : "false");
+        pBtn.setAttribute("aria-label", isLocked ? "Lock My Profile: ON (Locked)" : "Lock My Profile: OFF (Public)");
+        pBtn.title = isLocked ? "Locked (ON)" : "Public (OFF)";
+      }
+
+      function _getLegalContent(kind) {
+        if (kind === "terms") {
+          return (
+            `<p><strong>${_T("Last updated:", "अंतिम अपडेट:")}</strong> December 25, 2026</p>` +
+            `<p>${_T("By using SwiftCart, you agree to the following terms:", "SwiftCart का उपयोग करके आप इन शर्तों से सहमत होते हैं:")}</p>` +
+            `<h3>1. ${_T("User Accounts", "यूज़र अकाउंट")}</h3>` +
+            `<p>${_T("You are responsible for keeping your Google account secure and for activities performed under your SwiftCart profile.", "अपने Google अकाउंट को सुरक्षित रखने और अपने SwiftCart प्रोफ़ाइल से की जाने वाली गतिविधियों की ज़िम्मेदारी आपकी है।")}</p>` +
+            `<h3>2. ${_T("Content & Community Rules", "कंटेंट और कम्युनिटी नियम")}</h3>` +
+            `<ul>` +
+              `<li>${_T("Do not post illegal, abusive, misleading, spam, or copyrighted content without permission.", "बिना अनुमति के गैर-कानूनी, अभद्र, भ्रामक, स्पैम या कॉपीराइट सामग्री पोस्ट न करें।")}</li>` +
+              `<li>${_T("We may remove violating content or restrict accounts to protect the community.", "कम्युनिटी की सुरक्षा के लिए नियम तोड़ने वाला कंटेंट हटाया या अकाउंट सीमित किया जा सकता है।")}</li>` +
+            `</ul>` +
+            `<h3>3. ${_T("Local Shops, Buy/Sell & Jobs", "लोकल दुकानें, खरीद-बिक्री और नौकरियाँ")}</h3>` +
+            `<p>${_T("SwiftCart connects local users and merchants. Pricing, quality, delivery, and payments are the responsibility of the participating buyer and seller.", "SwiftCart स्थानीय यूज़र्स और दुकानदारों को जोड़ता है। कीमत, गुणवत्ता, डिलीवरी और भुगतान की ज़िम्मेदारी संबंधित खरीदार और विक्रेता की होगी।")}</p>` +
+            `<h3>4. ${_T("Account Termination", "अकाउंट बंद करना")}</h3>` +
+            `<p>${_T("You may delete your account anytime from Settings & Privacy or by emailing sa1023996@gmail.com.", "आप कभी भी Settings & Privacy से या sa1023996@gmail.com पर ईमेल करके अपना अकाउंट डिलीट कर सकते हैं।")}</p>`
+          );
+        }
+        return (
+          `<p><strong>${_T("Last updated:", "अंतिम अपडेट:")}</strong> December 25, 2026</p>` +
+          `<p>${_T("SwiftCart respects your privacy. Here is how we handle your data:", "SwiftCart आपकी प्राइवेसी का सम्मान करता है। आपका डेटा इस प्रकार उपयोग होता है:")}</p>` +
+          `<h3>1. ${_T("Data We Collect", "हम क्या जानकारी लेते हैं")}</h3>` +
+          `<ul>` +
+            `<li>${_T("Google Sign-In details: name, email address, profile photo URL, and user ID.", "Google साइन-इन जानकारी: नाम, ईमेल आईडी, प्रोफ़ाइल फ़ोटो लिंक और यूज़र आईडी।")}</li>` +
+            `<li>${_T("Optional profile details: mobile number, gender, bio, and city. Mobile number is optional.", "वैकल्पिक जानकारी: मोबाइल नंबर, लिंग, बायो और शहर। मोबाइल नंबर ज़रूरी नहीं है।")}</li>` +
+            `<li>${_T("Content you share: posts, photos, videos, stories, likes, comments, listings, and shop details.", "आपके द्वारा साझा सामग्री: पोस्ट, फ़ोटो, वीडियो, स्टोरी, लाइक, कमेंट, लिस्टिंग और दुकान की जानकारी।")}</li>` +
+          `</ul>` +
+          `<h3>2. ${_T("How We Use Data", "डेटा का उपयोग")}</h3>` +
+          `<p>${_T("To sign you in, display your local feed and shop profile, back up your settings, and apply privacy controls like Profile Lock.", "लॉगिन कराने, लोकल फ़ीड व दुकान प्रोफ़ाइल दिखाने, सेटिंग्स का बैकअप रखने और प्रोफ़ाइल लॉक जैसी प्राइवेसी लागू करने के लिए।")}</p>` +
+          `<h3>3. ${_T("Third-Party Services", "थर्ड-पार्टी सेवाएँ")}</h3>` +
+          `<p>${_T("We use Google Firebase (Authentication and Cloud Firestore) to securely manage login and store app data. We do not sell your personal information.", "सुरक्षित लॉगिन और डेटा स्टोरेज के लिए Google Firebase (Authentication व Cloud Firestore) का उपयोग किया जाता है। हम आपका व्यक्तिगत डेटा नहीं बेचते।")}</p>` +
+          `<h3>4. ${_T("Account & Data Deletion", "अकाउंट और डेटा डिलीट करना")}</h3>` +
+          `<p>${_T("You can delete your account directly from Settings & Privacy → Delete Account, or request deletion by emailing sa1023996@gmail.com from your registered email.", "आप Settings & Privacy → Delete Account से सीधे अपना अकाउंट डिलीट कर सकते हैं, या अपने रजिस्टर्ड ईमेल से sa1023996@gmail.com पर अनुरोध भेज सकते हैं।")}</p>` +
+          `<button type="button" class="sc-lv-link-btn" onclick="window.open('privacy.html','_blank','noopener')">🔗 ${_T("Open Full Web Policy (privacy.html)", "पूरा वेब पेज खोलें (privacy.html)")}</button>`
+        );
+      }
+
+      window.openSwiftLegalDoc = (kind) => {
+        let m = document.getElementById("scLegalViewerModal");
+        if (!m) {
+          m = document.createElement("div");
+          m.id = "scLegalViewerModal";
+          m.innerHTML =
+            '<div class="sc-lv-head">' +
+              '<button type="button" class="sc-lv-back" onclick="closeSwiftLegalDoc()">⬅ Back</button>' +
+              '<div class="sc-lv-title" id="scLvTitle"></div>' +
+            '</div>' +
+            '<div class="sc-lv-body" id="scLvBody"></div>';
+          document.body.appendChild(m);
+        }
+        document.getElementById("scLvTitle").innerText = (kind === "terms")
+          ? _T("📜 Terms & Conditions", "📜 नियम व शर्तें")
+          : _T("📄 Privacy Policy", "📄 प्राइवेसी पॉलिसी");
+        document.getElementById("scLvBody").innerHTML = _getLegalContent(kind);
+        m.style.display = "flex";
+        try { history.pushState({ scOverlay: "legal" }, ""); } catch (e) {}
+      };
+
+      window.closeSwiftLegalDoc = () => {
+        const m = document.getElementById("scLegalViewerModal");
+        if (m) m.style.display = "none";
+      };
+
+      window.openSwiftDeleteAccountModal = () => {
+        const user = (typeof fbAuthInstance !== "undefined" && fbAuthInstance) ? fbAuthInstance.currentUser : null;
+        if (!user) {
+          if (typeof swiftToast === "function") swiftToast(_T("Please sign in first.", "कृपया पहले साइन इन करें।"));
+          return;
+        }
+        let m = document.getElementById("scDeleteAccModal");
+        if (!m) {
+          m = document.createElement("div");
+          m.id = "scDeleteAccModal";
+          m.innerHTML =
+            '<div class="sc-da-box">' +
+              '<div class="sc-da-title" id="scDaTitle"></div>' +
+              '<div class="sc-da-desc" id="scDaDesc"></div>' +
+              '<input type="text" id="scDaInput" class="sc-da-inp" placeholder="DELETE" autocomplete="off">' +
+              '<div class="sc-da-err" id="scDaErr"></div>' +
+              '<div class="sc-da-actions">' +
+                '<button type="button" class="sc-da-cancel" id="scDaCancelBtn" onclick="closeSwiftDeleteAccountModal()"></button>' +
+                '<button type="button" class="sc-da-confirm" id="scDaConfirmBtn" onclick="confirmSwiftDeleteAccount()"></button>' +
+              '</div>' +
+            '</div>';
+          m.addEventListener("click", (ev) => {
+            if (ev.target === m) window.closeSwiftDeleteAccountModal();
+          });
+          document.body.appendChild(m);
+        }
+        document.getElementById("scDaTitle").innerText = _T("🗑️ Delete Account?", "🗑️ अकाउंट डिलीट करें?");
+        document.getElementById("scDaDesc").innerText = _T(
+          "This permanently deletes your SwiftCart login and saved profile backup (" + (user.email || "") + "). Type DELETE below to confirm.",
+          "इससे आपका SwiftCart लॉगिन और सेव प्रोफ़ाइल बैकअप (" + (user.email || "") + ") हमेशा के लिए हट जाएगा। पक्का करने के लिए नीचे DELETE लिखें।"
+        );
+        document.getElementById("scDaInput").value = "";
+        document.getElementById("scDaErr").innerText = "";
+        document.getElementById("scDaCancelBtn").innerText = _T("Cancel", "रद्द करें");
+        const cBtn = document.getElementById("scDaConfirmBtn");
+        cBtn.disabled = false;
+        cBtn.innerText = _T("Delete Permanently", "हमेशा के लिए हटाएँ");
+        m.style.display = "flex";
+        try { history.pushState({ scOverlay: "delete_acc" }, ""); } catch (e) {}
+      };
+
+      window.closeSwiftDeleteAccountModal = () => {
+        const m = document.getElementById("scDeleteAccModal");
+        if (m) m.style.display = "none";
+      };
+
+      window.confirmSwiftDeleteAccount = async () => {
+        const inp = document.getElementById("scDaInput");
+        const errEl = document.getElementById("scDaErr");
+        const cBtn = document.getElementById("scDaConfirmBtn");
+        if (errEl) errEl.innerText = "";
+
+        if (!inp || inp.value.trim().toUpperCase() !== "DELETE") {
+          if (errEl) errEl.innerText = _T("Please type DELETE to confirm.", "पक्का करने के लिए DELETE लिखें।");
+          return;
+        }
+
+        const user = (typeof fbAuthInstance !== "undefined" && fbAuthInstance) ? fbAuthInstance.currentUser : null;
+        if (!user || typeof fbAuthMod === "undefined" || !fbAuthMod) {
+          if (errEl) errEl.innerText = _T("Not signed in. Please refresh and try again.", "साइन इन नहीं है। पेज रिफ्रेश करके कोशिश करें।");
+          return;
+        }
+
+        if (cBtn) {
+          cBtn.disabled = true;
+          cBtn.innerText = _T("Deleting...", "हटाया जा रहा है...");
+        }
+
+        try {
+          // 1) Remove Firestore backup doc while authenticated
+          if (typeof doc === "function" && typeof db !== "undefined") {
+            try {
+              if (typeof deleteDoc === "function") {
+                await deleteDoc(doc(db, "auth_accounts", user.uid));
+              } else if (typeof setDoc === "function") {
+                await setDoc(doc(db, "auth_accounts", user.uid), {
+                  deleted: true,
+                  deletedAt: Date.now(),
+                  email: "",
+                  name: "",
+                  phone: "",
+                  userProfile: null
+                }, { merge: true });
+              }
+            } catch (eDoc) {
+              console.warn("Firestore account cleanup warning:", eDoc);
+            }
+          }
+
+          // 2) Delete Firebase Auth user (re-authenticate once if session is old)
+          try {
+            if (typeof fbAuthMod.deleteUser === "function") {
+              await fbAuthMod.deleteUser(user);
+            } else if (typeof user.delete === "function") {
+              await user.delete();
+            } else {
+              throw new Error("deleteUser unavailable");
+            }
+          } catch (eAuth) {
+            if (eAuth && eAuth.code === "auth/requires-recent-login" && typeof fbAuthMod.GoogleAuthProvider === "function" && typeof fbAuthMod.reauthenticateWithPopup === "function") {
+              const prov = new fbAuthMod.GoogleAuthProvider();
+              prov.setCustomParameters({ prompt: "select_account" });
+              await fbAuthMod.reauthenticateWithPopup(user, prov);
+              if (typeof fbAuthMod.deleteUser === "function") {
+                await fbAuthMod.deleteUser(user);
+              } else if (typeof user.delete === "function") {
+                await user.delete();
+              }
+            } else {
+              throw eAuth;
+            }
+          }
+
+          // 3) Clear local session data
+          try {
+            Object.keys(localStorage).forEach((k) => {
+              if (k === "userProfile" || k === "shopProfile" || k === "localShopProfile" || k.startsWith("swiftcart_")) {
+                localStorage.removeItem(k);
+              }
+            });
+            sessionStorage.clear();
+          } catch (eLs) {}
+
+          window.closeSwiftDeleteAccountModal();
+          if (typeof swiftToast === "function") {
+            swiftToast(_T("✅ Account deleted.", "✅ अकाउंट डिलीट हो गया।"));
+          }
+          setTimeout(() => {
+            location.hash = "#home";
+            location.reload();
+          }, 500);
+        } catch (err) {
+          const code = String((err && err.code) || "");
+          if (code === "auth/requires-recent-login") {
+            if (errEl) errEl.innerText = _T(
+              "For security, please Logout and Sign in again, then tap Delete Account.",
+              "सुरक्षा के लिए कृपया एक बार Logout करके दोबारा Sign in करें, फिर Delete Account दबाएँ।"
+            );
+          } else if (code === "auth/popup-closed-by-user") {
+            if (errEl) errEl.innerText = _T("Verification cancelled.", "वेरिफिकेशन रद्द किया गया।");
+          } else {
+            if (errEl) errEl.innerText = _T(
+              "Could not delete automatically (" + (code || "error") + "). Email sa1023996@gmail.com to request deletion.",
+              "ऑटोमैटिक डिलीट नहीं हो सका (" + (code || "error") + ")। कृपया sa1023996@gmail.com पर ईमेल करें।"
+            );
+          }
+          if (cBtn) {
+            cBtn.disabled = false;
+            cBtn.innerText = _T("Delete Permanently", "हमेशा के लिए हटाएँ");
+          }
+        }
+      };
+
+      function _ensureLegalCard() {
+        let card = document.getElementById("scPlayStoreLegalCard");
+        if (!card) {
+          card = document.createElement("div");
+          card.id = "scPlayStoreLegalCard";
+          card.className = "box";
+          card.innerHTML =
+            '<button type="button" class="sc-legal-row-btn" onclick="openSwiftLegalDoc(\'privacy\')">' +
+              '<span id="scLblPrivacyPolicy">📄 Privacy Policy</span><span class="sc-legal-row-chev">›</span>' +
+            '</button>' +
+            '<button type="button" class="sc-legal-row-btn" onclick="openSwiftLegalDoc(\'terms\')">' +
+              '<span id="scLblTerms">📜 Terms &amp; Conditions</span><span class="sc-legal-row-chev">›</span>' +
+            '</button>' +
+            '<button type="button" class="sc-legal-row-btn danger" onclick="openSwiftDeleteAccountModal()">' +
+              '<span id="scLblDelAcc">🗑️ Delete Account</span><span class="sc-legal-row-chev">›</span>' +
+            '</button>';
+        }
+        const lp = card.querySelector("#scLblPrivacyPolicy");
+        const lt = card.querySelector("#scLblTerms");
+        const ld = card.querySelector("#scLblDelAcc");
+        if (lp) lp.innerText = "📄 " + _T("Privacy Policy", "प्राइवेसी पॉलिसी");
+        if (lt) lt.innerText = "📜 " + _T("Terms & Conditions", "नियम व शर्तें");
+        if (ld) ld.innerText = "🗑️ " + _T("Delete Account", "अकाउंट डिलीट करें");
+        return card;
+      }
+
+      window.scPolishSettingsV46 = () => {
+        if (_s46Busy) return;
+        const modal = document.getElementById("threeLinesSettingsModal");
+        if (!modal) return;
+        _s46Busy = true;
+        try {
+          const isOpen = modal.classList.contains("sc-subpage-active") || (modal.style.display && modal.style.display !== "none");
+          modal.classList.toggle("sc-s46-flex", !!isOpen);
+
+          // 1) Prepare bottom dock (Lock My Profile + centered Logout)
+          let dock = document.getElementById("scSettingsBottomDock");
+          if (!dock) {
+            dock = document.createElement("div");
+            dock.id = "scSettingsBottomDock";
+            dock.innerHTML = '<div id="scLogoutCenterWrap"></div>';
+            modal.appendChild(dock);
+          } else if (dock.parentElement !== modal || dock !== modal.lastElementChild) {
+            modal.appendChild(dock);
+          }
+          let logoutWrap = dock.querySelector("#scLogoutCenterWrap");
+          if (!logoutWrap) {
+            logoutWrap = document.createElement("div");
+            logoutWrap.id = "scLogoutCenterWrap";
+            dock.appendChild(logoutWrap);
+          }
+
+          // 2) Ensure Privacy & Legal card right before the bottom dock
+          const legalCard = _ensureLegalCard();
+          if (legalCard.parentElement !== modal || legalCard.nextElementSibling !== dock) {
+            modal.insertBefore(legalCard, dock);
+          }
+
+          // 3) Move & slim down Lock My Profile card into bottom dock (above Logout)
+          const lockBtn = document.getElementById("profLockToggleBtn");
+          if (lockBtn) {
+            const lockCard = lockBtn.closest(".box") || _directChild(modal, lockBtn);
+            if (lockCard && lockCard !== dock) {
+              lockCard.classList.add("sc-s46-lock-card");
+              const lockRow = lockBtn.parentElement;
+              if (lockRow && lockRow !== lockCard) {
+                lockRow.classList.add("sc-s46-lock-row");
+                Array.from(lockCard.children).forEach((ch) => {
+                  if (ch === lockRow || ch.contains(lockBtn)) {
+                    ch.classList.remove("sc-s46-hidden-meta");
+                  } else {
+                    ch.classList.add("sc-s46-hidden-meta");
+                  }
+                });
+              }
+              if (lockCard.parentElement !== dock || lockCard.nextElementSibling !== logoutWrap) {
+                dock.insertBefore(lockCard, logoutWrap);
+              }
+            }
+            _syncLockToggleA11y();
+          }
+
+          // 4) Move existing Logout button/card to centered bottom wrap
+          let logoutHost = document.getElementById("scDangerLogoutCard");
+          if (!logoutHost || (!modal.contains(logoutHost) && !logoutWrap.contains(logoutHost))) {
+            const btns = Array.from(modal.querySelectorAll("button")).filter((b) => {
+              if (b.closest("#scPlayStoreLegalCard")) return false;
+              const txt = (b.textContent || "").trim().toLowerCase();
+              return txt === "logout" || txt === "log out" || txt === "🚪 logout" || txt === "🚪 log out";
+            });
+            if (btns.length) {
+              logoutHost = _directChild(modal, btns[0]) || btns[0].parentElement;
+            }
+          }
+          if (logoutHost && logoutHost !== dock && logoutHost !== logoutWrap && logoutHost.parentElement !== logoutWrap) {
+            if (logoutHost.id !== "scDangerLogoutCard") logoutHost.classList.add("sc-s46-logout-host");
+            logoutWrap.appendChild(logoutHost);
+          }
+
+          // 5) Normalize spacing between top cards & hide empty spacer elements
+          const children = Array.from(modal.children);
+          children.forEach((ch, idx) => {
+            if (ch === dock || ch === legalCard) return;
+            if (idx === 0) return; // keep header row intact
+            if (ch.id === "scLegalViewerModal" || ch.id === "scDeleteAccModal") return;
+            const hasVisibleChild = Array.from(ch.querySelectorAll("*")).some((el) => {
+              if (el.tagName === "BR") return false;
+              return (el.offsetWidth > 0 || el.offsetHeight > 0 || (el.textContent || "").trim().length > 0);
+            });
+            const hasText = (ch.textContent || "").trim().length > 0;
+            if (!hasText && !hasVisibleChild && ch.children.length <= 1) {
+              ch.classList.add("sc-s46-empty-hidden");
+              return;
+            }
+            ch.classList.remove("sc-s46-empty-hidden");
+            ch.classList.add("sc-s46-card-gap");
+          });
+        } finally {
+          _s46Busy = false;
+        }
+      };
+
+      // Keep aria-label synced whenever profile lock updates
+      const _origToggleLock = window.toggleProfileLock;
+      if (typeof _origToggleLock === "function") {
+        window.toggleProfileLock = function () {
+          const r = _origToggleLock.apply(this, arguments);
+          setTimeout(_syncLockToggleA11y, 20);
+          return r;
+        };
+      }
+
+      // Hook Settings open so layout stays polished immediately
+      const _origOpenSettings = window.openThreeLinesSettings;
+      if (typeof _origOpenSettings === "function") {
+        window.openThreeLinesSettings = function () {
+          const r = _origOpenSettings.apply(this, arguments);
+          setTimeout(window.scPolishSettingsV46, 30);
+          setTimeout(window.scPolishSettingsV46, 200);
+          return r;
+        };
+      }
+
+      // Close overlays on Android/browser back button
+      window.addEventListener("popstate", () => {
+        const da = document.getElementById("scDeleteAccModal");
+        if (da && da.style.display === "flex") {
+          da.style.display = "none";
+          return;
+        }
+        const lv = document.getElementById("scLegalViewerModal");
+        if (lv && lv.style.display === "flex") {
+          lv.style.display = "none";
+        }
+      });
+
+      const _origTrigBack = window.triggerAppBack;
+      if (typeof _origTrigBack === "function") {
+        window.triggerAppBack = function () {
+          const da = document.getElementById("scDeleteAccModal");
+          if (da && da.style.display === "flex") {
+            da.style.display = "none";
+            return;
+          }
+          const lv = document.getElementById("scLegalViewerModal");
+          if (lv && lv.style.display === "flex") {
+            lv.style.display = "none";
+            return;
+          }
+          return _origTrigBack.apply(this, arguments);
+        };
+      }
+
+      // Initial polish + observe #threeLinesSettingsModal class/style changes
+      function _initSettingsObserver() {
+        const modal = document.getElementById("threeLinesSettingsModal");
+        if (!modal || modal.dataset.s46Obs) return;
+        modal.dataset.s46Obs = "1";
+        const obs = new MutationObserver(() => {
+          if (!_s46Busy) window.scPolishSettingsV46();
+        });
+        obs.observe(modal, { attributes: true, attributeFilter: ["class", "style"], childList: true });
+        window.scPolishSettingsV46();
+      }
+
+      _initSettingsObserver();
+      setTimeout(_initSettingsObserver, 400);
+      setTimeout(_initSettingsObserver, 1500);
+      setInterval(() => {
+        const modal = document.getElementById("threeLinesSettingsModal");
+        if (modal && (modal.classList.contains("sc-subpage-active") || (modal.style.display && modal.style.display !== "none"))) {
+          window.scPolishSettingsV46();
+        }
+      }, 1200);
     })();
 
   </script>
