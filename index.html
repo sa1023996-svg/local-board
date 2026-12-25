@@ -4881,6 +4881,299 @@
       background: rgba(217, 119, 6, 0.92);
     }
 
+  
+    /* === SERVICES MERCHANT DASHBOARD V51 === */
+    #merchantView.sc-svc-mode .sc-svc-hidden,
+    #merchantView.sc-svc-mode .sc-svc-orig-tabs-hidden {
+      display: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      height: 0 !important;
+    }
+
+    #merchantView.sc-svc-mode .m-pills-one-line-row {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 6px !important;
+      width: 100% !important;
+      margin-top: 8px !important;
+      box-sizing: border-box !important;
+    }
+
+    #merchantView.sc-svc-mode .m-pills-one-line-row .m-shop-settings-pill,
+    #merchantView.sc-svc-mode .m-pills-one-line-row .m-earning-pill,
+    #merchantView.sc-svc-mode .m-pills-one-line-row .sc-svc-my-pill {
+      margin: 0 !important;
+      padding: 6px 8px !important;
+      font-size: clamp(9.5px, 2.55vw, 11.5px) !important;
+      line-height: 1.2 !important;
+      border-radius: 999px !important;
+      white-space: nowrap !important;
+      min-width: 0 !important;
+      width: auto !important;
+      box-sizing: border-box !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 4px !important;
+    }
+
+    #merchantView.sc-svc-mode .m-pills-one-line-row .m-shop-settings-pill {
+      flex: 0 0 auto !important;
+    }
+
+    #merchantView.sc-svc-mode .m-pills-one-line-row .m-earning-pill {
+      flex: 1 1 auto !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+
+    #merchantView.sc-svc-mode .m-pills-one-line-row .sc-svc-my-pill {
+      flex: 0 0 auto !important;
+      background: #e2e8f0 !important;
+      color: #0f172a !important;
+      border: 1px solid rgba(15, 23, 42, 0.12) !important;
+      font-weight: 800 !important;
+      cursor: pointer !important;
+      transition: background-color 0.16s ease, color 0.16s ease, transform 0.1s ease !important;
+    }
+    body.dark-mode #merchantView.sc-svc-mode .m-pills-one-line-row .sc-svc-my-pill,
+    body.dark-theme #merchantView.sc-svc-mode .m-pills-one-line-row .sc-svc-my-pill,
+    body.dark #merchantView.sc-svc-mode .m-pills-one-line-row .sc-svc-my-pill {
+      background: #1e293b !important;
+      color: #e2e8f0 !important;
+      border-color: rgba(148, 163, 184, 0.25) !important;
+    }
+    #merchantView.sc-svc-mode .m-pills-one-line-row .sc-svc-my-pill.active {
+      background: #2563eb !important;
+      color: #ffffff !important;
+      border-color: #2563eb !important;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28) !important;
+    }
+    #merchantView.sc-svc-mode .m-pills-one-line-row .sc-svc-my-pill:active {
+      transform: scale(0.97);
+    }
+
+    /* 3 clean sub-tabs: New / Active / Completed */
+    #scSvcSubTabsBar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 8px 0 10px 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .sc-svc-tab-btn {
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 8px 4px !important;
+      border-radius: 10px !important;
+      border: 1px solid rgba(148, 163, 184, 0.28) !important;
+      background: rgba(148, 163, 184, 0.12) !important;
+      color: inherit !important;
+      font-size: clamp(11px, 3vw, 12.5px) !important;
+      font-weight: 700 !important;
+      white-space: nowrap !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 4px !important;
+      cursor: pointer !important;
+      box-shadow: none !important;
+      transition: background-color 0.15s ease, color 0.15s ease !important;
+    }
+    .sc-svc-tab-btn.active {
+      background: #2563eb !important;
+      color: #ffffff !important;
+      border-color: #2563eb !important;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28) !important;
+    }
+    .sc-svc-tab-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      background: #ef4444;
+      color: #ffffff;
+    }
+    .sc-svc-tab-btn.active .sc-svc-tab-badge {
+      background: #ffffff;
+      color: #2563eb;
+    }
+    .sc-svc-tab-badge.zero {
+      background: rgba(100, 116, 139, 0.22);
+      color: inherit;
+    }
+    .sc-svc-tab-btn.active .sc-svc-tab-badge.zero {
+      background: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+    }
+
+    /* Request cards & empty state */
+    .sc-svc-empty {
+      text-align: center;
+      padding: 22px 14px !important;
+      margin-top: 4px !important;
+      border-radius: 12px !important;
+    }
+    .sc-svc-empty-ico {
+      font-size: 30px;
+      margin-bottom: 6px;
+    }
+    .sc-svc-empty-txt {
+      font-size: 13px;
+      opacity: 0.8;
+      line-height: 1.45;
+    }
+    .sc-svc-quick-add-btn {
+      width: auto !important;
+      margin: 12px auto 0 auto !important;
+      padding: 9px 16px !important;
+      border-radius: 9px !important;
+      border: none !important;
+      background: #2563eb !important;
+      color: #ffffff !important;
+      font-size: 12.5px !important;
+      font-weight: 800 !important;
+      cursor: pointer !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 5px !important;
+    }
+    .sc-svc-req-card {
+      padding: 12px !important;
+      margin-bottom: 10px !important;
+      border-radius: 12px !important;
+      border-left: 4px solid #2563eb !important;
+    }
+    .sc-svc-req-card.st-active {
+      border-left-color: #f59e0b !important;
+    }
+    .sc-svc-req-card.st-completed {
+      border-left-color: #16a34a !important;
+    }
+    .sc-svc-req-card.st-cancelled {
+      border-left-color: #ef4444 !important;
+      opacity: 0.85;
+    }
+    .sc-svc-req-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .sc-svc-req-title {
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+    .sc-svc-req-pill {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.14);
+      color: #2563eb;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .sc-svc-req-pill.active {
+      background: rgba(245, 158, 11, 0.16);
+      color: #b45309;
+    }
+    .sc-svc-req-pill.completed {
+      background: rgba(22, 163, 74, 0.16);
+      color: #15803d;
+    }
+    .sc-svc-req-pill.cancelled {
+      background: rgba(239, 68, 68, 0.16);
+      color: #b91c1c;
+    }
+    .sc-svc-req-meta {
+      font-size: 12px;
+      opacity: 0.82;
+      margin-bottom: 6px;
+      line-height: 1.4;
+    }
+    .sc-svc-req-desc {
+      font-size: 13px;
+      margin-bottom: 8px;
+      line-height: 1.45;
+    }
+    .sc-svc-req-photo {
+      width: 100%;
+      max-height: 170px;
+      object-fit: cover;
+      border-radius: 9px;
+      margin-bottom: 8px;
+      display: block;
+    }
+    .sc-svc-req-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sc-svc-act-btn {
+      flex: 1 1 auto !important;
+      margin: 0 !important;
+      padding: 8px 10px !important;
+      border-radius: 8px !important;
+      border: none !important;
+      font-size: 12.5px !important;
+      font-weight: 800 !important;
+      color: #ffffff !important;
+      cursor: pointer !important;
+    }
+    .sc-svc-act-accept { background: #16a34a !important; }
+    .sc-svc-act-done { background: #2563eb !important; }
+    .sc-svc-act-cancel { background: #64748b !important; }
+    .sc-svc-act-call { background: #0d9488 !important; }
+
+    /* Extra Service metadata on catalog cards */
+    .sc-svc-card-meta {
+      font-size: 10.5px;
+      font-weight: 700;
+      opacity: 0.78;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Extra Service fields inside #merchantItemModal */
+    #scSvcExtraFields {
+      display: none;
+      text-align: left;
+      margin-bottom: 8px;
+    }
+    #scSvcExtraFields .sc-svc-lbl {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      opacity: 0.82;
+      margin: 6px 0 3px 2px;
+    }
+    #scSvcExtraFields .sc-svc-row2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    #scSvcExtraFields select,
+    #scSvcExtraFields input {
+      margin: 0 !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -24642,6 +24935,772 @@
       _initModalObs();
       setTimeout(_initModalObs, 500);
       setTimeout(_initModalObs, 1500);
+    })();
+
+  
+
+    // === SERVICES MERCHANT DASHBOARD V51 ===
+    (function () {
+      const SERVICE_TYPES = [
+        { v: "Plumber", en: "🔧 Plumber", hi: "🔧 प्लंबर" },
+        { v: "Electrician", en: "⚡ Electrician", hi: "⚡ इलेक्ट्रीशियन" },
+        { v: "Mason", en: "🧱 Mason / Mistri", hi: "🧱 मिस्त्री" },
+        { v: "Painter", en: "🎨 Painter", hi: "🎨 पेंटर" },
+        { v: "Carpenter", en: "🪚 Carpenter", hi: "🪚 कारपेंटर" },
+        { v: "AC & Fridge Repair", en: "❄️ AC / Fridge Repair", hi: "❄️ AC / फ्रिज रिपेयर" },
+        { v: "House Cleaning", en: "🧹 House Cleaning", hi: "🧹 हाउस क्लीनिंग" },
+        { v: "Welder", en: "🔥 Welder", hi: "🔥 वेल्डर" },
+        { v: "Tiles & Marble", en: "🔲 Tiles / Marble", hi: "🔲 टाइल्स / मार्बल" },
+        { v: "Appliance Repair", en: "🔩 Machine Repair", hi: "🔩 मशीन रिपेयर" },
+        { v: "Mechanic", en: "🔧 Bike / Car Mechanic", hi: "🔧 बाइक / कार मैकेनिक" },
+        { v: "Driver", en: "🚗 Driver", hi: "🚗 ड्राइवर" },
+        { v: "Tailor", en: "🧵 Tailor", hi: "🧵 दर्जी" },
+        { v: "CCTV & Tech", en: "📹 CCTV / Wi-Fi / Tech", hi: "📹 CCTV / Wi-Fi" },
+        { v: "Gardening", en: "🌿 Gardening", hi: "🌿 गार्डनिंग / माली" },
+        { v: "Packers & Movers", en: "📦 Packers & Movers", hi: "📦 पैकर्स / मूवर्स" },
+        { v: "Other", en: "🛠️ Other Service", hi: "🛠️ अन्य सर्विस" }
+      ];
+
+      let _s51Busy = false;
+      let _s51Timer = null;
+      let _modalWasOpen = false;
+      let _lastSubTab = "";
+      let _unsubReqs = null;
+      let _unsubOwnerId = "";
+
+      if (!window.__scSvcViewTab) window.__scSvcViewTab = "new";
+      if (!Array.isArray(window.scServiceRequests)) window.scServiceRequests = [];
+
+      function _T(en, hi) {
+        return (typeof T === "function") ? T(en, hi) : en;
+      }
+
+      function _esc(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function _isSandbox() {
+        return !!(window.__activeTestCategory || (typeof shopProfile === "object" && shopProfile && shopProfile.__isSandbox));
+      }
+
+      function _isServicesShop() {
+        if (window.__tempExitedShopScreen) return false;
+        const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+        const cat = String(sp.category || sp.cat || "").trim().toLowerCase();
+        return cat === "services" || cat === "service";
+      }
+
+      function _getOwnerId() {
+        if (typeof getActiveOwnerMerchantId === "function") {
+          const id = getActiveOwnerMerchantId();
+          if (id) return String(id);
+        }
+        const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+        if (sp.merchantId) return String(sp.merchantId);
+        if (typeof fbAuthInstance !== "undefined" && fbAuthInstance && fbAuthInstance.currentUser) {
+          return String(fbAuthInstance.currentUser.uid);
+        }
+        if (typeof deviceId !== "undefined" && deviceId) return String(deviceId);
+        return "";
+      }
+
+      function _bucketOf(status) {
+        const st = String(status || "new").trim().toLowerCase();
+        if (st === "new" || st === "pending" || st === "open" || st === "requested") return "new";
+        if (st === "active" || st === "accepted" || st === "in_progress" || st === "in-progress" || st === "ongoing" || st === "preparing" || st === "ready") return "active";
+        return "completed";
+      }
+
+      function _statusLabel(status) {
+        const st = String(status || "new").trim().toLowerCase();
+        if (st === "cancelled" || st === "rejected") return { txt: _T("Cancelled", "कैंसिल"), cls: "cancelled" };
+        if (st === "completed" || st === "closed" || st === "done") return { txt: _T("Completed", "पूरा हुआ"), cls: "completed" };
+        if (_bucketOf(st) === "active") return { txt: _T("Active", "चल रहा है"), cls: "active" };
+        return { txt: _T("New", "नया"), cls: "new" };
+      }
+
+      function _loadSandboxRequests() {
+        try {
+          const raw = localStorage.getItem("swiftcart_sandbox_svc_reqs");
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function _saveSandboxRequests(arr) {
+        try { localStorage.setItem("swiftcart_sandbox_svc_reqs", JSON.stringify(arr)); } catch (e) {}
+      }
+
+      function _getProviderRequests() {
+        if (_isSandbox()) return _loadSandboxRequests();
+        const ownerId = _getOwnerId();
+        const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+        const myTypes = new Set(
+          (Array.isArray(sp.menuItems) ? sp.menuItems : [])
+            .map((it) => String((it && (it.serviceType || it.name)) || "").trim().toLowerCase())
+            .filter(Boolean)
+        );
+        const list = Array.isArray(window.scServiceRequests) ? window.scServiceRequests : [];
+        return list.filter((r) => {
+          if (!r || typeof r !== "object") return false;
+          if (r.providerId && ownerId) return String(r.providerId) === ownerId;
+          if (_bucketOf(r.status) === "new" && !r.providerId) {
+            if (!myTypes.size) return true;
+            const rt = String(r.serviceType || "").trim().toLowerCase();
+            return !rt || myTypes.has(rt);
+          }
+          return false;
+        }).sort((a, b) => Number(b.updatedAt || b.createdAt || 0) - Number(a.updatedAt || a.createdAt || 0));
+      }
+
+      function _ensureRequestsListener() {
+        if (_isSandbox() || !_isServicesShop()) return;
+        const ownerId = _getOwnerId();
+        if (!ownerId || _unsubOwnerId === ownerId) return;
+        if (typeof onSnapshot !== "function" || typeof collection !== "function" || typeof db === "undefined") return;
+        if (typeof _unsubReqs === "function") {
+          try { _unsubReqs(); } catch (e) {}
+          _unsubReqs = null;
+        }
+        _unsubOwnerId = ownerId;
+        try {
+          _unsubReqs = onSnapshot(
+            collection(db, "service_requests"),
+            (snap) => {
+              const rows = [];
+              snap.forEach((d) => rows.push(Object.assign({ id: d.id }, d.data() || {})));
+              window.scServiceRequests = rows;
+              if (_isServicesShop() && !_s51Busy) _scheduleApply();
+            },
+            (err) => {
+              console.warn("service_requests listener warning:", err && (err.code || err.message));
+            }
+          );
+        } catch (e) {
+          console.warn("service_requests listener init error:", e);
+        }
+      }
+
+      function _fmtTime(ts) {
+        if (!ts) return "";
+        try {
+          const d = new Date(Number(ts));
+          if (isNaN(d.getTime())) return "";
+          return d.toLocaleDateString([], { day: "numeric", month: "short" }) + ", " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        } catch (e) {
+          return "";
+        }
+      }
+
+      window.scUpdateServiceRequestStatus = async (reqId, nextStatus) => {
+        if (!reqId) return;
+        if (nextStatus === "cancelled" && !confirm(_T("Cancel this request?", "क्या आप यह रिक्वेस्ट कैंसिल करना चाहते हैं?"))) return;
+        if (nextStatus === "completed" && !confirm(_T("Mark this job as completed?", "क्या यह काम पूरा हो गया है?"))) return;
+
+        const now = Date.now();
+        const ownerId = _getOwnerId();
+        const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+
+        if (_isSandbox()) {
+          const arr = _loadSandboxRequests();
+          const item = arr.find((x) => String(x.id) === String(reqId));
+          if (item) {
+            item.status = nextStatus;
+            item.updatedAt = now;
+            if (nextStatus === "active") {
+              item.providerId = ownerId || "sandbox";
+              item.providerName = sp.name || "Service Provider";
+              item.acceptedAt = now;
+            }
+            if (nextStatus === "completed") item.completedAt = now;
+            if (nextStatus === "cancelled") item.cancelledAt = now;
+            _saveSandboxRequests(arr);
+          }
+          window.scApplyServicesMerchantV51();
+          return;
+        }
+
+        try {
+          if (typeof setDoc === "function" && typeof doc === "function" && typeof db !== "undefined") {
+            const patch = { status: nextStatus, updatedAt: now };
+            if (nextStatus === "active") {
+              patch.providerId = ownerId;
+              patch.providerName = sp.name || "";
+              patch.acceptedAt = now;
+            } else if (nextStatus === "completed") {
+              patch.completedAt = now;
+            } else if (nextStatus === "cancelled") {
+              patch.cancelledAt = now;
+            }
+            await setDoc(doc(db, "service_requests", String(reqId)), patch, { merge: true });
+          }
+          if (typeof swiftToast === "function") {
+            const msg = nextStatus === "active"
+              ? _T("✅ Request accepted", "✅ काम स्वीकार किया गया")
+              : nextStatus === "completed"
+                ? _T("✅ Marked completed", "✅ काम पूरा मार्क हो गया")
+                : _T("Request cancelled", "रिक्वेस्ट कैंसिल हो गई");
+            swiftToast(msg);
+          }
+          window.scApplyServicesMerchantV51();
+        } catch (err) {
+          console.error("Service request update failed:", err);
+          alert(_T("Could not update request. Please try again.", "रिक्वेस्ट अपडेट नहीं हो सकी। दोबारा कोशिश करें।"));
+        }
+      };
+
+      window.scSetServiceMerchantTab = (tab) => {
+        window.__scSvcViewTab = tab;
+        if (tab === "catalog" || tab === "setup") {
+          if (typeof window.switchMerchantSubTab === "function") {
+            window.switchMerchantSubTab(tab);
+          }
+        } else if (typeof window.switchMerchantSubTab === "function") {
+          window.switchMerchantSubTab(tab === "completed" ? "closed" : "pending");
+        }
+        window.scApplyServicesMerchantV51();
+      };
+
+      function _renderServiceRequestsBody(slot, viewTab, reqs) {
+        const filtered = reqs.filter((r) => _bucketOf(r.status) === viewTab);
+        const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+        const svcCount = Array.isArray(sp.menuItems) ? sp.menuItems.length : 0;
+
+        if (!filtered.length) {
+          const ico = viewTab === "new" ? "🔔" : (viewTab === "active" ? "🔧" : "✅");
+          const msg = viewTab === "new"
+            ? _T("No new service requests yet.", "अभी कोई नई सर्विस रिक्वेस्ट नहीं है।")
+            : viewTab === "active"
+              ? _T("No active jobs right now.", "अभी कोई काम चालू नहीं है।")
+              : _T("No completed jobs yet.", "अभी तक कोई काम पूरा नहीं हुआ है।");
+          const quickBtn = (viewTab === "new" && svcCount === 0)
+            ? '<button type="button" class="sc-svc-quick-add-btn" onclick="openAddEditNoonItemModal(-1)">➕ ' + _T("Add Your First Service", "अपनी पहली सर्विस जोड़ें") + '</button>'
+            : '';
+          const sig = "empty:" + viewTab + ":" + svcCount;
+          if (slot.dataset.scSvcSig === sig) return;
+          slot.dataset.scSvcSig = sig;
+          slot.innerHTML =
+            '<div class="box sc-svc-empty">' +
+              '<div class="sc-svc-empty-ico">' + ico + '</div>' +
+              '<div class="sc-svc-empty-txt">' + _esc(msg) + '</div>' +
+              quickBtn +
+            '</div>';
+          return;
+        }
+
+        const sig = viewTab + ":" + filtered.map((r) => r.id + "@" + r.status + "@" + (r.updatedAt || r.createdAt || "")).join("|");
+        if (slot.dataset.scSvcSig === sig) return;
+        slot.dataset.scSvcSig = sig;
+
+        slot.innerHTML = filtered.map((r) => {
+          const stInfo = _statusLabel(r.status);
+          const idEsc = _esc(r.id);
+          const title = _esc(r.serviceType || _T("Service Request", "सर्विस रिक्वेस्ट"));
+          const cust = _esc(r.customerName || _T("Customer", "ग्राहक"));
+          const dist = r.distanceKm != null ? (" • " + Number(r.distanceKm).toFixed(1) + " KM") : "";
+          const budget = r.budget ? (" • ₹" + _esc(r.budget)) : "";
+          const when = r.whenText ? (" • " + _esc(r.whenText)) : "";
+          const timeStr = _fmtTime(r.updatedAt || r.createdAt);
+          const timeHtml = timeStr ? (" • " + _esc(timeStr)) : "";
+          const descHtml = r.description ? ('<div class="sc-svc-req-desc">' + _esc(r.description) + '</div>') : '';
+          const photoHtml = r.photoUrl ? ('<img class="sc-svc-req-photo" src="' + _esc(r.photoUrl) + '" loading="lazy" alt="Issue photo">') : '';
+
+          let contactHtml = "";
+          if (viewTab === "active" && r.address) {
+            contactHtml = '<div class="sc-svc-req-meta">📍 ' + _esc(r.address) + '</div>';
+          }
+
+          let actionsHtml = "";
+          if (viewTab === "new") {
+            actionsHtml =
+              '<button type="button" class="sc-svc-act-btn sc-svc-act-accept" onclick="scUpdateServiceRequestStatus(\'' + idEsc + '\',\'active\')">✓ ' + _T("Accept", "स्वीकार करें") + '</button>' +
+              '<button type="button" class="sc-svc-act-btn sc-svc-act-cancel" onclick="scUpdateServiceRequestStatus(\'' + idEsc + '\',\'cancelled\')">✕ ' + _T("Decline", "मना करें") + '</button>';
+          } else if (viewTab === "active") {
+            const callBtn = r.customerPhone
+              ? '<a class="sc-svc-act-btn sc-svc-act-call" style="text-align:center;text-decoration:none;" href="tel:' + _esc(String(r.customerPhone).replace(/[^\d+]/g, "")) + '">📞 ' + _T("Call", "कॉल") + '</a>'
+              : '';
+            actionsHtml =
+              callBtn +
+              '<button type="button" class="sc-svc-act-btn sc-svc-act-done" onclick="scUpdateServiceRequestStatus(\'' + idEsc + '\',\'completed\')">✓ ' + _T("Mark Completed", "पूरा हुआ") + '</button>' +
+              '<button type="button" class="sc-svc-act-btn sc-svc-act-cancel" onclick="scUpdateServiceRequestStatus(\'' + idEsc + '\',\'cancelled\')">✕ ' + _T("Cancel", "कैंसिल") + '</button>';
+          }
+
+          return (
+            '<div class="box sc-svc-req-card st-' + stInfo.cls + '">' +
+              '<div class="sc-svc-req-top">' +
+                '<div class="sc-svc-req-title">' + title + '</div>' +
+                '<span class="sc-svc-req-pill ' + stInfo.cls + '">' + _esc(stInfo.txt) + '</span>' +
+              '</div>' +
+              '<div class="sc-svc-req-meta">👤 ' + cust + dist + budget + when + timeHtml + '</div>' +
+              contactHtml +
+              descHtml +
+              photoHtml +
+              (actionsHtml ? '<div class="sc-svc-req-actions">' + actionsHtml + '</div>' : '') +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      function _decorateServiceCatalogCards(slot) {
+        const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+        const items = Array.isArray(sp.menuItems) ? sp.menuItems : [];
+
+        const addCard = slot.querySelector(".noon-add-plus-card");
+        if (addCard) {
+          addCard.querySelectorAll("div").forEach((d) => {
+            const txt = (d.textContent || "").trim();
+            if (txt === "Add Item" || txt === "आइटम जोड़ें") {
+              d.textContent = _T("Add Service", "सर्विस जोड़ें");
+            }
+          });
+        }
+
+        const cards = Array.from(slot.querySelectorAll(".noon-sq-card:not(.noon-add-plus-card)"));
+        cards.forEach((card, cardIdx) => {
+          const info = card.querySelector(".noon-sq-info");
+          if (!info) return;
+          let idx = -1;
+          const oc = (card.getAttribute("onclick") || "") + " " + Array.from(card.querySelectorAll("button")).map((b) => b.getAttribute("onclick") || "").join(" ");
+          const m = oc.match(/openAddEditNoonItemModal\(\s*(\d+)\s*\)/);
+          if (m) idx = parseInt(m[1], 10);
+          if (idx < 0 && cards.length === items.length) idx = cardIdx;
+          const it = (idx >= 0 && idx < items.length) ? items[idx] : null;
+          if (!it) return;
+
+          const parts = [];
+          if (it.serviceType && String(it.serviceType).toLowerCase() !== String(it.name || "").trim().toLowerCase()) {
+            parts.push(it.serviceType);
+          }
+          if (it.experienceYears !== undefined && it.experienceYears !== "" && Number(it.experienceYears) > 0) {
+            parts.push(Number(it.experienceYears) + " " + _T("yrs exp", "साल अनुभव"));
+          }
+          const metaTxt = parts.join(" • ");
+          let metaEl = info.querySelector(".sc-svc-card-meta");
+          if (!metaTxt) {
+            if (metaEl) metaEl.remove();
+            return;
+          }
+          if (!metaEl) {
+            metaEl = document.createElement("div");
+            metaEl.className = "sc-svc-card-meta";
+            info.appendChild(metaEl);
+          }
+          if (metaEl.textContent !== metaTxt) metaEl.textContent = metaTxt;
+        });
+      }
+
+      function _setTextIfDiff(el, txt) {
+        if (el && el.textContent !== txt) el.textContent = txt;
+      }
+
+      window.scApplyServicesMerchantV51 = () => {
+        if (_s51Busy) return;
+        const mv = document.getElementById("merchantView");
+        if (!mv) return;
+        _s51Busy = true;
+        try {
+          const isSvc = _isServicesShop() && !document.body.classList.contains("m-setup-fullscreen");
+          if (mv.classList.contains("sc-svc-mode") !== isSvc) {
+            mv.classList.toggle("sc-svc-mode", isSvc);
+          }
+
+          if (!isSvc) {
+            const oldPill = mv.querySelector("#scSvcMyServicesPill");
+            if (oldPill) oldPill.remove();
+            const oldBar = mv.querySelector("#scSvcSubTabsBar");
+            if (oldBar) oldBar.remove();
+            mv.querySelectorAll(".sc-svc-hidden").forEach((el) => el.classList.remove("sc-svc-hidden"));
+            mv.querySelectorAll(".sc-svc-orig-tabs-hidden").forEach((el) => el.classList.remove("sc-svc-orig-tabs-hidden"));
+            const slot = mv.querySelector("#merchantBodySlot");
+            if (slot && slot.dataset.scSvcSig) delete slot.dataset.scSvcSig;
+            return;
+          }
+
+          _ensureRequestsListener();
+
+          const curSub = (typeof activeMerchantSubTab === "string") ? activeMerchantSubTab : "pending";
+          if (curSub !== _lastSubTab) {
+            _lastSubTab = curSub;
+            if (curSub === "catalog" || curSub === "setup") {
+              window.__scSvcViewTab = curSub;
+            } else if (curSub === "closed" && window.__scSvcViewTab !== "completed") {
+              window.__scSvcViewTab = "completed";
+            } else if (curSub === "pending" && window.__scSvcViewTab !== "new" && window.__scSvcViewTab !== "active") {
+              window.__scSvcViewTab = "new";
+            }
+          }
+          const viewTab = window.__scSvcViewTab || "new";
+
+          // 1) Header avatar fallback emoji (🏪 -> 🛠️)
+          const avSpan = mv.querySelector(".m-shop-av-btn > span");
+          if (avSpan && !mv.querySelector(".m-shop-av-btn > img") && avSpan.textContent.trim() === "🏪") {
+            avSpan.textContent = "🛠️";
+          }
+
+          // 2) Toggles: Shop -> Available, Delivery -> hidden
+          const togglesCol = mv.querySelector(".m-toggles-col");
+          if (togglesCol) {
+            const shopWrap = togglesCol.querySelector('[onclick*="toggleShopSoundMode"]');
+            if (shopWrap) {
+              const lbl = shopWrap.querySelector(".shop-switch-label");
+              if (lbl) _setTextIfDiff(lbl, _T("Available", "उपलब्ध"));
+              shopWrap.setAttribute("title", _T("Available ON/OFF", "उपलब्धता ON/OFF"));
+            }
+            Array.from(togglesCol.children).forEach((ch) => {
+              if (ch === shopWrap) return;
+              const oc = (ch.getAttribute("onclick") || "").toLowerCase();
+              const txt = (ch.textContent || "").toLowerCase();
+              if (oc.includes("delivery") || txt.includes("delivery") || txt.includes("डिलीवरी")) {
+                if (!ch.classList.contains("sc-svc-hidden")) ch.classList.add("sc-svc-hidden");
+              }
+            });
+          }
+
+          // 3) Single-line pills: Profile | Earnings: ₹X | My Services (N)
+          const setupPill = mv.querySelector(".m-shop-settings-pill");
+          const earnPill = mv.querySelector(".m-earning-pill");
+          const headerBox = setupPill ? setupPill.closest(".box") : (earnPill ? earnPill.closest(".box") : null);
+
+          if (setupPill) {
+            _setTextIfDiff(setupPill, "⚙️ " + _T("Profile", "प्रोफ़ाइल"));
+            setupPill.setAttribute("title", _T("Profile & Settings", "प्रोफ़ाइल व सेटिंग्स"));
+          }
+          if (earnPill) {
+            const rawE = (earnPill.textContent || "");
+            const mAmt = rawE.match(/₹\s*[\d,]+(?:\.\d+)?/);
+            const amt = mAmt ? mAmt[0].replace(/\s+/g, "") : "₹0";
+            _setTextIfDiff(earnPill, _T("Earnings: ", "कमाई: ") + amt);
+          }
+
+          if (headerBox) {
+            let row = headerBox.querySelector(".m-pills-one-line-row");
+            if (!row && setupPill && setupPill.parentElement && setupPill.parentElement !== headerBox) {
+              row = setupPill.parentElement;
+              row.classList.add("m-pills-one-line-row");
+            }
+            if (!row) {
+              row = document.createElement("div");
+              row.className = "m-pills-one-line-row";
+              headerBox.appendChild(row);
+            }
+            if (setupPill && setupPill.parentElement !== row) row.appendChild(setupPill);
+            if (earnPill && earnPill.parentElement !== row) row.appendChild(earnPill);
+
+            let svcPill = row.querySelector("#scSvcMyServicesPill");
+            if (!svcPill) {
+              svcPill = document.createElement("button");
+              svcPill.type = "button";
+              svcPill.id = "scSvcMyServicesPill";
+              svcPill.className = "sc-svc-my-pill";
+              svcPill.onclick = () => window.scSetServiceMerchantTab("catalog");
+              row.appendChild(svcPill);
+            }
+            const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+            const svcCount = Array.isArray(sp.menuItems) ? sp.menuItems.length : 0;
+            _setTextIfDiff(svcPill, "🛠️ " + _T("My Services", "मेरी सर्विस") + " (" + svcCount + ")");
+            const pillActive = (viewTab === "catalog");
+            if (svcPill.classList.contains("active") !== pillActive) {
+              svcPill.classList.toggle("active", pillActive);
+            }
+          }
+
+          // 4) Hide original Pending / Closed / Items subtab row and mount 3-tab New / Active / Completed bar
+          const slot = mv.querySelector("#merchantBodySlot");
+          const origBtn = Array.from(mv.querySelectorAll("button")).find((b) => {
+            const oc = b.getAttribute("onclick") || "";
+            return /switchMerchantSubTab\(\s*['"](?:pending|closed|catalog)['"]\s*\)/.test(oc);
+          });
+          if (origBtn && origBtn.parentElement) {
+            const origRow = origBtn.parentElement;
+            if (origRow !== mv && origRow !== headerBox && origRow.id !== "scSvcSubTabsBar" && (!slot || !origRow.contains(slot))) {
+              if (!origRow.classList.contains("sc-svc-orig-tabs-hidden")) {
+                origRow.classList.add("sc-svc-orig-tabs-hidden");
+              }
+            }
+          }
+
+          const reqs = _getProviderRequests();
+          const cNew = reqs.filter((r) => _bucketOf(r.status) === "new").length;
+          const cAct = reqs.filter((r) => _bucketOf(r.status) === "active").length;
+          const cDone = reqs.filter((r) => _bucketOf(r.status) === "completed").length;
+
+          if (slot && slot.parentElement) {
+            let bar = mv.querySelector("#scSvcSubTabsBar");
+            if (!bar) {
+              bar = document.createElement("div");
+              bar.id = "scSvcSubTabsBar";
+              bar.innerHTML =
+                '<button type="button" class="sc-svc-tab-btn" data-tab="new" onclick="scSetServiceMerchantTab(\'new\')"></button>' +
+                '<button type="button" class="sc-svc-tab-btn" data-tab="active" onclick="scSetServiceMerchantTab(\'active\')"></button>' +
+                '<button type="button" class="sc-svc-tab-btn" data-tab="completed" onclick="scSetServiceMerchantTab(\'completed\')"></button>';
+              slot.parentElement.insertBefore(bar, slot);
+            } else if (bar.nextElementSibling !== slot) {
+              slot.parentElement.insertBefore(bar, slot);
+            }
+
+            const tabDefs = [
+              { k: "new", lbl: _T("New", "नए"), n: cNew },
+              { k: "active", lbl: _T("Active", "चालू"), n: cAct },
+              { k: "completed", lbl: _T("Completed", "पूरे"), n: cDone }
+            ];
+            tabDefs.forEach((td) => {
+              const b = bar.querySelector('[data-tab="' + td.k + '"]');
+              if (!b) return;
+              const isAct = (viewTab === td.k);
+              if (b.classList.contains("active") !== isAct) b.classList.toggle("active", isAct);
+              const sig = td.lbl + ":" + td.n;
+              if (b.dataset.sig !== sig) {
+                b.dataset.sig = sig;
+                b.innerHTML = _esc(td.lbl) + ' <span class="sc-svc-tab-badge' + (td.n === 0 ? ' zero' : '') + '">' + td.n + '</span>';
+              }
+            });
+
+            // 5) Render body slot for New / Active / Completed, or decorate Catalog cards
+            if (viewTab === "new" || viewTab === "active" || viewTab === "completed") {
+              _renderServiceRequestsBody(slot, viewTab, reqs);
+            } else {
+              if (slot.dataset.scSvcSig) delete slot.dataset.scSvcSig;
+              if (viewTab === "catalog") {
+                _decorateServiceCatalogCards(slot);
+              }
+            }
+          }
+        } finally {
+          _s51Busy = false;
+        }
+      };
+
+      function _scheduleApply() {
+        if (_s51Timer) clearTimeout(_s51Timer);
+        _s51Timer = setTimeout(window.scApplyServicesMerchantV51, 30);
+      }
+
+      // === Add / Edit Service modal adaptation ===
+      function _ensureServiceModalFields() {
+        const catBox = document.getElementById("mItemCatBox");
+        if (!catBox || !catBox.parentElement) return null;
+        let wrap = document.getElementById("scSvcExtraFields");
+        if (!wrap) {
+          wrap = document.createElement("div");
+          wrap.id = "scSvcExtraFields";
+          wrap.innerHTML =
+            '<label class="sc-svc-lbl" id="scSvcTypeLbl" for="scSvcTypeSel"></label>' +
+            '<select id="scSvcTypeSel"></select>' +
+            '<div class="sc-svc-row2">' +
+              '<div>' +
+                '<label class="sc-svc-lbl" id="scSvcExpLbl" for="scSvcExpInp"></label>' +
+                '<input type="number" id="scSvcExpInp" min="0" max="60" inputmode="numeric">' +
+              '</div>' +
+              '<div>' +
+                '<label class="sc-svc-lbl" id="scSvcPhoneLbl" for="scSvcPhoneInp"></label>' +
+                '<input type="tel" id="scSvcPhoneInp" inputmode="tel">' +
+              '</div>' +
+            '</div>';
+          catBox.parentElement.insertBefore(wrap, catBox);
+        }
+
+        const sel = document.getElementById("scSvcTypeSel");
+        const langKey = (typeof window.isSwiftHindi === "function" && window.isSwiftHindi()) ? "hi" : "en";
+        if (sel && sel.dataset.lang !== langKey) {
+          const prevVal = sel.value;
+          sel.innerHTML = SERVICE_TYPES.map((st) => '<option value="' + _esc(st.v) + '">' + _esc(langKey === "hi" ? st.hi : st.en) + '</option>').join("");
+          sel.dataset.lang = langKey;
+          if (prevVal) sel.value = prevVal;
+        }
+
+        _setTextIfDiff(document.getElementById("scSvcTypeLbl"), _T("Service Category", "सर्विस कैटेगरी"));
+        _setTextIfDiff(document.getElementById("scSvcExpLbl"), _T("Experience (Years)", "अनुभव (साल)"));
+        _setTextIfDiff(document.getElementById("scSvcPhoneLbl"), _T("Mobile (Optional)", "मोबाइल (वैकल्पिक)"));
+        const expInp = document.getElementById("scSvcExpInp");
+        const phInp = document.getElementById("scSvcPhoneInp");
+        if (expInp) expInp.placeholder = _T("e.g. 3", "जैसे 3");
+        if (phInp) phInp.placeholder = _T("Optional", "वैकल्पिक");
+        return wrap;
+      }
+
+      function _syncServiceModalUI() {
+        const modal = document.getElementById("merchantItemModal");
+        if (!modal) return;
+        const isOpen = modal.style.display && modal.style.display !== "none";
+        if (!isOpen) {
+          _modalWasOpen = false;
+          return;
+        }
+        if (_modalWasOpen) return;
+        _modalWasOpen = true;
+
+        const isSvc = _isServicesShop();
+        const extra = _ensureServiceModalFields();
+        const catBox = document.getElementById("mItemCatBox");
+        const titleEl = document.getElementById("mItemModalTitle");
+        const priceEl = document.getElementById("mItemPriceBox");
+        const nameEl = document.getElementById("mItemNameBox");
+        const saveBtn = modal.querySelector('button[onclick*="saveMerchantNoonItem"]');
+        const idx = (typeof editingNoonItemIdx === "number") ? editingNoonItemIdx : -1;
+        const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+        const existing = (idx >= 0 && Array.isArray(sp.menuItems)) ? sp.menuItems[idx] : null;
+
+        if (!isSvc) {
+          if (extra) extra.style.display = "none";
+          if (catBox) catBox.style.display = "";
+          if (priceEl && priceEl.dataset.scOrigPh) priceEl.placeholder = priceEl.dataset.scOrigPh;
+          if (nameEl && nameEl.dataset.scOrigPh) nameEl.placeholder = nameEl.dataset.scOrigPh;
+          if (saveBtn && !saveBtn.disabled && saveBtn.dataset.scSvcOrigBtn) {
+            saveBtn.innerText = saveBtn.dataset.scSvcOrigBtn;
+            delete saveBtn.dataset.scOrigTxt;
+          }
+          return;
+        }
+
+        if (extra) extra.style.display = "block";
+        if (catBox) {
+          catBox.value = "Services";
+          catBox.style.display = "none";
+        }
+        if (titleEl) {
+          titleEl.innerText = existing ? _T("✏️ Edit Service", "✏️ सर्विस बदलें") : _T("🛠️ Add Service", "🛠️ नई सर्विस जोड़ें");
+        }
+        if (priceEl) {
+          if (!priceEl.dataset.scOrigPh) priceEl.dataset.scOrigPh = priceEl.placeholder || "";
+          priceEl.placeholder = _T("₹ Starting Charge (e.g. 200)", "₹ शुरुआती चार्ज (जैसे 200)");
+        }
+        if (nameEl) {
+          if (!nameEl.dataset.scOrigPh) nameEl.dataset.scOrigPh = nameEl.placeholder || "";
+          nameEl.placeholder = _T("Service work (e.g. Pipe leak repair)", "काम का विवरण (जैसे पाइप लीक रिपेयर)");
+        }
+        if (saveBtn && !saveBtn.disabled) {
+          if (!saveBtn.dataset.scSvcOrigBtn) saveBtn.dataset.scSvcOrigBtn = saveBtn.innerText;
+          saveBtn.innerText = _T("💾 Save Service", "💾 सर्विस सेव करें");
+          delete saveBtn.dataset.scOrigTxt;
+        }
+
+        const sel = document.getElementById("scSvcTypeSel");
+        const expInp = document.getElementById("scSvcExpInp");
+        const phInp = document.getElementById("scSvcPhoneInp");
+        const up = (typeof userProfile === "object" && userProfile) ? userProfile : {};
+        if (sel) sel.value = (existing && existing.serviceType) ? existing.serviceType : SERVICE_TYPES[0].v;
+        if (expInp) expInp.value = (existing && existing.experienceYears !== undefined && existing.experienceYears !== null) ? existing.experienceYears : "";
+        if (phInp) phInp.value = (existing && existing.servicePhone) ? existing.servicePhone : (sp.phone || up.phone || "");
+      }
+
+      // Wrap saveMerchantNoonItem (built on top of v50) to save Service metadata cleanly
+      const _origSaveItemV50 = window.saveMerchantNoonItem;
+      if (typeof _origSaveItemV50 === "function") {
+        window.saveMerchantNoonItem = async function () {
+          if (!_isServicesShop()) {
+            return _origSaveItemV50.apply(this, arguments);
+          }
+
+          const catBox = document.getElementById("mItemCatBox");
+          const nameEl = document.getElementById("mItemNameBox");
+          const sel = document.getElementById("scSvcTypeSel");
+          const expInp = document.getElementById("scSvcExpInp");
+          const phInp = document.getElementById("scSvcPhoneInp");
+
+          const svcType = sel ? sel.value : "Other";
+          const expVal = expInp && expInp.value !== "" ? Math.max(0, Math.min(60, parseInt(expInp.value, 10) || 0)) : "";
+          const phVal = phInp ? phInp.value.replace(/[^\d+\s-]/g, "").trim() : "";
+
+          if (catBox) catBox.value = "Services";
+          if (nameEl && !nameEl.value.trim()) {
+            nameEl.value = svcType;
+          }
+
+          const idxBefore = (typeof editingNoonItemIdx === "number") ? editingNoonItemIdx : -1;
+          const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+          const lenBefore = Array.isArray(sp.menuItems) ? sp.menuItems.length : 0;
+
+          const res = await _origSaveItemV50.apply(this, arguments);
+
+          const modal = document.getElementById("merchantItemModal");
+          const savedOk = !modal || modal.style.display === "none";
+          if (savedOk && Array.isArray(shopProfile.menuItems)) {
+            const targetIdx = (idxBefore >= 0 && idxBefore < shopProfile.menuItems.length)
+              ? idxBefore
+              : (shopProfile.menuItems.length > lenBefore ? shopProfile.menuItems.length - 1 : -1);
+            if (targetIdx >= 0 && shopProfile.menuItems[targetIdx]) {
+              shopProfile.menuItems[targetIdx].category = "Services";
+              shopProfile.menuItems[targetIdx].isService = true;
+              shopProfile.menuItems[targetIdx].serviceType = svcType;
+              shopProfile.menuItems[targetIdx].experienceYears = expVal;
+              shopProfile.menuItems[targetIdx].servicePhone = phVal;
+              if (phVal && !shopProfile.phone) shopProfile.phone = phVal;
+
+              if (_isSandbox()) {
+                if (typeof window.scSaveActiveSandboxProfile === "function") {
+                  window.scSaveActiveSandboxProfile();
+                }
+              } else {
+                try { localStorage.setItem("shopProfile", JSON.stringify(shopProfile)); } catch (e) {}
+              }
+              if (typeof saveMerchantConfiguration === "function") {
+                try { await saveMerchantConfiguration(true); } catch (e) {}
+              }
+              window.scApplyServicesMerchantV51();
+            }
+          }
+          return res;
+        };
+      }
+
+      // Hook openAddEditNoonItemModal so modal fields sync immediately
+      const _origOpenModal = window.openAddEditNoonItemModal;
+      if (typeof _origOpenModal === "function") {
+        window.openAddEditNoonItemModal = function () {
+          _modalWasOpen = false;
+          const r = _origOpenModal.apply(this, arguments);
+          _syncServiceModalUI();
+          setTimeout(() => { _modalWasOpen = false; _syncServiceModalUI(); }, 40);
+          return r;
+        };
+      }
+
+      // Hook renderMerchantDashboard and alignMerchantPillsSingleLine
+      const _origRenderMerch = window.renderMerchantDashboard;
+      if (typeof _origRenderMerch === "function") {
+        window.renderMerchantDashboard = function () {
+          const r = _origRenderMerch.apply(this, arguments);
+          window.scApplyServicesMerchantV51();
+          setTimeout(window.scApplyServicesMerchantV51, 60);
+          return r;
+        };
+      }
+
+      const _origAlignPills = window.alignMerchantPillsSingleLine;
+      if (typeof _origAlignPills === "function") {
+        window.alignMerchantPillsSingleLine = function () {
+          const r = _origAlignPills.apply(this, arguments);
+          window.scApplyServicesMerchantV51();
+          return r;
+        };
+      }
+
+      function _initObservers() {
+        const mv = document.getElementById("merchantView");
+        if (mv && !mv.dataset.s51Obs) {
+          mv.dataset.s51Obs = "1";
+          new MutationObserver(() => {
+            if (!_s51Busy) _scheduleApply();
+          }).observe(mv, { attributes: true, attributeFilter: ["style", "class"], childList: true, subtree: true });
+          window.scApplyServicesMerchantV51();
+        }
+        const modal = document.getElementById("merchantItemModal");
+        if (modal && !modal.dataset.s51Obs) {
+          modal.dataset.s51Obs = "1";
+          new MutationObserver(_syncServiceModalUI).observe(modal, { attributes: true, attributeFilter: ["style"] });
+        }
+      }
+
+      _initObservers();
+      setTimeout(_initObservers, 500);
+      setTimeout(_initObservers, 1500);
     })();
 
   </script>
