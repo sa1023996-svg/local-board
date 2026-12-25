@@ -22240,6 +22240,7 @@
       }
 
       async function _saveStep2Details() {
+        // === SAFE STEP-2 SAVE (CLEAN PAYLOAD + NON-BLOCKING) V44 ===
         const errEl = document.getElementById("scGaS2Err");
         const saveBtn = document.getElementById("scGaSaveBtn");
         if (errEl) errEl.innerText = "";
@@ -22264,6 +22265,33 @@
           saveBtn.innerText = _T("Saving...", "सेव हो रहा है...");
         }
 
+        function _safeLsSet(k, v) {
+          try { localStorage.setItem(k, v); return true; } catch (e) { return false; }
+        }
+
+        function _cleanForFirestore(val) {
+          try {
+            return JSON.parse(JSON.stringify(val, (k, v) => {
+              if (typeof v === "number" && !isFinite(v)) return null;
+              if (typeof v === "string" && v.startsWith("data:") && v.length > 200000) return "";
+              return v;
+            }));
+          } catch (e) {
+            return {};
+          }
+        }
+
+        function _withTimeout(promise, ms) {
+          return Promise.race([
+            promise,
+            new Promise((_, reject) => setTimeout(() => {
+              const te = new Error("Request timed out");
+              te.code = "timeout";
+              reject(te);
+            }, ms))
+          ]);
+        }
+
         try {
           if (typeof userProfile === "object" && userProfile) {
             userProfile.name = fullName;
@@ -22271,21 +22299,24 @@
             userProfile.phone = phone;
             if (_selectedGaGender) userProfile.gender = _selectedGaGender;
             if (!userProfile.avatarUrl && user.photoURL) userProfile.avatarUrl = user.photoURL;
-            localStorage.setItem("userProfile", JSON.stringify(userProfile));
+            _safeLsSet("userProfile", JSON.stringify(userProfile));
           }
 
           if (_selectedGaGender === "female" && typeof privacySettings === "object" && privacySettings) {
-            privacySettings.profileLock = true;
-            privacySettings.unknownMsg = false;
-            if (typeof savePrivacySettings === "function") savePrivacySettings();
+            try {
+              privacySettings.profileLock = true;
+              privacySettings.unknownMsg = false;
+              if (typeof savePrivacySettings === "function") savePrivacySettings();
+            } catch (e) {}
           }
 
-          localStorage.setItem("swiftcart_login_ts_" + user.uid, String(Date.now()));
-          localStorage.setItem("swiftcart_gdetails_done_" + user.uid, "1");
-          localStorage.setItem("swiftcart_auth_skipped", "1");
+          _safeLsSet("swiftcart_login_ts_" + user.uid, String(Date.now()));
+          _safeLsSet("swiftcart_gdetails_done_" + user.uid, "1");
+          _safeLsSet("swiftcart_auth_skipped", "1");
 
+          let cloudErrCode = "";
           if (typeof setDoc === "function" && typeof doc === "function" && typeof db !== "undefined") {
-            const payload = {
+            const minPayload = {
               email: user.email || "",
               name: fullName,
               phone: phone,
@@ -22293,30 +22324,64 @@
               googleDetailsDone: true,
               updatedAt: Date.now()
             };
-            if (typeof userProfile === "object" && userProfile) payload.userProfile = userProfile;
-            if (typeof privacySettings === "object" && privacySettings) payload.privacySettings = privacySettings;
-            await setDoc(doc(db, "auth_accounts", user.uid), payload, { merge: true });
+            if (_selectedGaGender) minPayload.gender = _selectedGaGender;
+
+            const fullPayload = Object.assign({}, minPayload);
+            if (typeof userProfile === "object" && userProfile) {
+              fullPayload.userProfile = _cleanForFirestore(userProfile);
+            }
+            if (typeof privacySettings === "object" && privacySettings) {
+              fullPayload.privacySettings = _cleanForFirestore(privacySettings);
+            }
+
+            try {
+              await _withTimeout(setDoc(doc(db, "auth_accounts", user.uid), fullPayload, { merge: true }), 8000);
+              try { localStorage.removeItem("swiftcart_pending_profile_sync_" + user.uid); } catch (e) {}
+            } catch (e1) {
+              try {
+                await _withTimeout(setDoc(doc(db, "auth_accounts", user.uid), minPayload, { merge: true }), 6000);
+                try { localStorage.removeItem("swiftcart_pending_profile_sync_" + user.uid); } catch (e) {}
+              } catch (e2) {
+                cloudErrCode = String((e2 && (e2.code || e2.message)) || (e1 && (e1.code || e1.message)) || "sync-error").slice(0, 60);
+                _safeLsSet("swiftcart_pending_profile_sync_" + user.uid, JSON.stringify(minPayload));
+                console.warn("Step-2 cloud sync failed:", e1, e2);
+              }
+            }
           }
 
-          if (typeof updateAccountCardUI === "function") updateAccountCardUI(user);
-          if (typeof loadProfileUI === "function") loadProfileUI();
-          if (typeof renderFacebookUserProfile === "function") renderFacebookUserProfile();
+          try { if (typeof updateAccountCardUI === "function") updateAccountCardUI(user); } catch (e) { console.warn(e); }
+          try { if (typeof loadProfileUI === "function") loadProfileUI(); } catch (e) { console.warn(e); }
+          try { if (typeof renderFacebookUserProfile === "function") renderFacebookUserProfile(); } catch (e) { console.warn(e); }
 
           _interactiveLoginPending = false;
           _closeAuthScreen();
 
           if (typeof swiftToast === "function") {
-            swiftToast(_T("✅ Welcome to SwiftCart!", "✅ SwiftCart में आपका स्वागत है!"));
+            if (cloudErrCode) {
+              swiftToast(_T(
+                "✅ Signed in! Cloud backup pending (" + cloudErrCode + ")",
+                "✅ लॉगिन हो गया! क्लाउड बैकअप बाकी है (" + cloudErrCode + ")"
+              ));
+            } else {
+              swiftToast(_T("✅ Welcome to SwiftCart!", "✅ SwiftCart में आपका स्वागत है!"));
+            }
           }
         } catch (e) {
-          if (errEl) errEl.innerText = _T("Could not save details. Please try again.", "जानकारी सेव नहीं हो सकी। कृपया दोबारा कोशिश करें।");
+          const reason = String((e && (e.code || e.message)) || "unknown").slice(0, 80);
+          console.error("Step-2 save error:", e);
+          if (errEl) {
+            errEl.innerText = _T(
+              "Could not save details (" + reason + "). Please try again.",
+              "जानकारी सेव नहीं हो सकी (" + reason + ")। कृपया दोबारा कोशिश करें।"
+            );
+          }
+        } finally {
           if (saveBtn) {
             saveBtn.disabled = false;
             saveBtn.innerText = _T("Continue", "आगे बढ़ें");
           }
         }
       }
-
       async function _restoreCloudProfile(user) {
         let cloudDoc = null;
         try {
