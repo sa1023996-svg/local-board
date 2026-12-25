@@ -5174,6 +5174,527 @@
       box-sizing: border-box !important;
     }
 
+  
+    /* === CUSTOMER SERVICES CATALOG & BOOKING V52 === */
+    .sc-cs-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 4px 2px 10px 2px;
+    }
+    .sc-cs-heading {
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+    .sc-cs-sub {
+      font-size: 11px;
+      opacity: 0.72;
+      margin-top: 2px;
+    }
+    .sc-cs-mybook-btn {
+      width: auto !important;
+      margin: 0 !important;
+      padding: 6px 11px !important;
+      border-radius: 999px !important;
+      border: 1px solid rgba(37, 99, 235, 0.32) !important;
+      background: rgba(37, 99, 235, 0.1) !important;
+      color: #2563eb !important;
+      font-size: 11.5px !important;
+      font-weight: 800 !important;
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
+      cursor: pointer !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 4px !important;
+    }
+    body.dark-mode .sc-cs-mybook-btn,
+    body.dark-theme .sc-cs-mybook-btn,
+    body.dark .sc-cs-mybook-btn {
+      color: #93c5fd !important;
+      background: rgba(59, 130, 246, 0.18) !important;
+      border-color: rgba(147, 197, 253, 0.35) !important;
+    }
+
+    /* 2-column responsive visual grid on mobile, 3-4 on wider screens */
+    .sc-cs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+      box-sizing: border-box;
+      padding-bottom: 12px;
+    }
+    @media (min-width: 560px) {
+      .sc-cs-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    @media (min-width: 840px) {
+      .sc-cs-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .sc-cs-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body.dark-mode .sc-cs-card,
+    body.dark-theme .sc-cs-card,
+    body.dark .sc-cs-card {
+      background: #111827;
+      border-color: rgba(148, 163, 184, 0.2);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.32);
+    }
+    .sc-cs-card:active {
+      transform: scale(0.975);
+    }
+    .sc-cs-img-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .sc-cs-fallback-ico {
+      font-size: 38px;
+      line-height: 1;
+      user-select: none;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.16));
+    }
+    .sc-cs-img-wrap img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .sc-cs-body {
+      padding: 8px 10px 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .sc-cs-name {
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sc-cs-status {
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .sc-cs-status.avail {
+      color: #16a34a;
+    }
+    .sc-cs-status.soon {
+      opacity: 0.65;
+    }
+    body.dark-mode .sc-cs-status.avail,
+    body.dark-theme .sc-cs-status.avail,
+    body.dark .sc-cs-status.avail {
+      color: #4ade80;
+    }
+
+    /* Full-screen Customer Services Modal (Workers list / Profile / My Bookings) */
+    #scCustSvcModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 15800;
+      background: #f1f5f9;
+      color: #0f172a;
+      flex-direction: column;
+      box-sizing: border-box;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: max(24px, env(safe-area-inset-bottom));
+    }
+    body.dark-mode #scCustSvcModal,
+    body.dark-theme #scCustSvcModal,
+    body.dark #scCustSvcModal {
+      background: #0b1120;
+      color: #f1f5f9;
+    }
+    .sc-csm-head {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: max(10px, env(safe-area-inset-top)) 12px 10px 12px;
+      background: #ffffff;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+    }
+    body.dark-mode .sc-csm-head,
+    body.dark-theme .sc-csm-head,
+    body.dark .sc-csm-head {
+      background: #0f172a;
+      border-bottom-color: rgba(148, 163, 184, 0.2);
+    }
+    .sc-csm-back {
+      width: auto !important;
+      margin: 0 !important;
+      padding: 6px 12px !important;
+      border-radius: 8px !important;
+      border: none !important;
+      background: #334155 !important;
+      color: #ffffff !important;
+      font-size: 13px !important;
+      font-weight: 700 !important;
+      cursor: pointer !important;
+      flex-shrink: 0 !important;
+    }
+    .sc-csm-title-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+    .sc-csm-title {
+      font-size: 16px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sc-csm-sub {
+      font-size: 11px;
+      opacity: 0.72;
+    }
+    .sc-csm-content {
+      padding: 12px;
+      max-width: 680px;
+      width: 100%;
+      margin: 0 auto;
+      box-sizing: border-box;
+    }
+
+    /* Worker Card */
+    .sc-wk-card {
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    body.dark-mode .sc-wk-card,
+    body.dark-theme .sc-wk-card,
+    body.dark .sc-wk-card {
+      background: #111827;
+      border-color: rgba(148, 163, 184, 0.2);
+    }
+    .sc-wk-card.offline {
+      opacity: 0.72;
+    }
+    .sc-wk-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .sc-wk-av {
+      width: 62px;
+      height: 62px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: rgba(37, 99, 235, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+    .sc-wk-av img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .sc-wk-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .sc-wk-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .sc-wk-name {
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+    .sc-wk-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(22, 163, 74, 0.15);
+      color: #15803d;
+    }
+    .sc-wk-badge.off {
+      background: rgba(100, 116, 139, 0.2);
+      color: #64748b;
+    }
+    body.dark-mode .sc-wk-badge,
+    body.dark-theme .sc-wk-badge,
+    body.dark .sc-wk-badge {
+      color: #4ade80;
+    }
+    body.dark-mode .sc-wk-badge.off,
+    body.dark-theme .sc-wk-badge.off,
+    body.dark .sc-wk-badge.off {
+      color: #94a3b8;
+    }
+    .sc-wk-meta {
+      font-size: 12px;
+      opacity: 0.8;
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+    .sc-wk-price {
+      font-size: 14px;
+      font-weight: 800;
+      color: #16a34a;
+      margin-top: 3px;
+    }
+    body.dark-mode .sc-wk-price,
+    body.dark-theme .sc-wk-price,
+    body.dark .sc-wk-price {
+      color: #4ade80;
+    }
+    .sc-wk-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .sc-wk-btn {
+      flex: 1 1 0 !important;
+      min-width: 78px !important;
+      margin: 0 !important;
+      padding: 8px 6px !important;
+      border-radius: 9px !important;
+      border: 1px solid rgba(148, 163, 184, 0.3) !important;
+      background: rgba(148, 163, 184, 0.12) !important;
+      color: inherit !important;
+      font-size: 12px !important;
+      font-weight: 800 !important;
+      text-align: center !important;
+      text-decoration: none !important;
+      cursor: pointer !important;
+      white-space: nowrap !important;
+      box-sizing: border-box !important;
+    }
+    .sc-wk-btn.call {
+      background: rgba(13, 148, 136, 0.14) !important;
+      border-color: rgba(13, 148, 136, 0.35) !important;
+      color: #0f766e !important;
+    }
+    body.dark-mode .sc-wk-btn.call,
+    body.dark-theme .sc-wk-btn.call,
+    body.dark .sc-wk-btn.call {
+      color: #5eead4 !important;
+    }
+    .sc-wk-btn.primary {
+      flex: 1.4 1 110px !important;
+      background: #2563eb !important;
+      border-color: #2563eb !important;
+      color: #ffffff !important;
+    }
+    .sc-wk-btn:disabled {
+      opacity: 0.5 !important;
+    }
+
+    /* Expand radius / empty card */
+    .sc-cs-empty-box {
+      text-align: center;
+      padding: 26px 16px;
+      border-radius: 14px;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.1);
+    }
+    body.dark-mode .sc-cs-empty-box,
+    body.dark-theme .sc-cs-empty-box,
+    body.dark .sc-cs-empty-box {
+      background: #111827;
+      border-color: rgba(148, 163, 184, 0.2);
+    }
+    .sc-cs-radius-btn {
+      width: auto !important;
+      margin: 12px auto 0 auto !important;
+      padding: 9px 18px !important;
+      border-radius: 999px !important;
+      border: none !important;
+      background: #2563eb !important;
+      color: #ffffff !important;
+      font-size: 12.5px !important;
+      font-weight: 800 !important;
+      cursor: pointer !important;
+    }
+
+    /* Profile services list row */
+    .sc-wp-svc-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .sc-wp-svc-row:last-child {
+      border-bottom: none;
+    }
+
+    /* Booking popup modal */
+    #scSvcBookModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 15950;
+      background: rgba(2, 6, 23, 0.72);
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    @media (min-width: 560px) {
+      #scSvcBookModal {
+        align-items: center;
+        padding: 16px;
+      }
+    }
+    .sc-sb-sheet {
+      width: 100%;
+      max-width: 440px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 18px 18px 0 0;
+      padding: 16px 16px max(20px, env(safe-area-inset-bottom)) 16px;
+      box-sizing: border-box;
+    }
+    @media (min-width: 560px) {
+      .sc-sb-sheet {
+        border-radius: 18px;
+      }
+    }
+    body.dark-mode .sc-sb-sheet,
+    body.dark-theme .sc-sb-sheet,
+    body.dark .sc-sb-sheet {
+      background: #111827;
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .sc-sb-lbl {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin: 10px 0 4px 2px;
+      opacity: 0.85;
+    }
+    .sc-sb-sheet input,
+    .sc-sb-sheet textarea {
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 9px 11px !important;
+      border-radius: 9px !important;
+      border: 1px solid rgba(148, 163, 184, 0.4) !important;
+      background: rgba(148, 163, 184, 0.08) !important;
+      color: inherit !important;
+      font-size: 13.5px !important;
+      box-sizing: border-box !important;
+      font-family: inherit !important;
+    }
+    .sc-sb-pills {
+      display: flex;
+      gap: 6px;
+    }
+    .sc-sb-pill {
+      flex: 1 1 0 !important;
+      margin: 0 !important;
+      padding: 7px 4px !important;
+      border-radius: 8px !important;
+      border: 1px solid rgba(148, 163, 184, 0.35) !important;
+      background: transparent !important;
+      color: inherit !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      cursor: pointer !important;
+    }
+    .sc-sb-pill.active {
+      background: #2563eb !important;
+      border-color: #2563eb !important;
+      color: #ffffff !important;
+    }
+    .sc-sb-note {
+      font-size: 11px;
+      opacity: 0.72;
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+    .sc-sb-err {
+      min-height: 16px;
+      font-size: 12px;
+      color: #ef4444;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+    .sc-sb-btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .sc-sb-cancel {
+      width: auto !important;
+      margin: 0 !important;
+      padding: 10px 14px !important;
+      border-radius: 10px !important;
+      border: none !important;
+      background: #475569 !important;
+      color: #ffffff !important;
+      font-weight: 700 !important;
+      font-size: 13px !important;
+      cursor: pointer !important;
+    }
+    .sc-sb-submit {
+      flex: 1 !important;
+      margin: 0 !important;
+      padding: 10px 14px !important;
+      border-radius: 10px !important;
+      border: none !important;
+      background: #16a34a !important;
+      color: #ffffff !important;
+      font-weight: 800 !important;
+      font-size: 13.5px !important;
+      cursor: pointer !important;
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
@@ -24952,6 +25473,7 @@
         { v: "Welder", en: "🔥 Welder", hi: "🔥 वेल्डर" },
         { v: "Tiles & Marble", en: "🔲 Tiles / Marble", hi: "🔲 टाइल्स / मार्बल" },
         { v: "Appliance Repair", en: "🔩 Machine Repair", hi: "🔩 मशीन रिपेयर" },
+        { v: "RO Repair", en: "💧 RO / Water Purifier", hi: "💧 RO / वाटर प्यूरीफायर" },
         { v: "Mechanic", en: "🔧 Bike / Car Mechanic", hi: "🔧 बाइक / कार मैकेनिक" },
         { v: "Driver", en: "🚗 Driver", hi: "🚗 ड्राइवर" },
         { v: "Tailor", en: "🧵 Tailor", hi: "🧵 दर्जी" },
@@ -25701,6 +26223,822 @@
       _initObservers();
       setTimeout(_initObservers, 500);
       setTimeout(_initObservers, 1500);
+    })();
+
+  
+
+    // === CUSTOMER SERVICES CATALOG & BOOKING V52 ===
+    (function () {
+      const CUST_SERVICE_CATS = [
+        { k: "Electrician", img: "electrician.jpg", ico: "⚡", bg: "linear-gradient(135deg,#fef08a,#f59e0b)", en: "Electrician", hi: "इलेक्ट्रीशियन", kw: "bijli wire wiring fan light switch board mcb" },
+        { k: "Plumber", img: "plumber.jpg", ico: "🔧", bg: "linear-gradient(135deg,#bae6fd,#0284c7)", en: "Plumber", hi: "प्लंबर", kw: "pani pipe leak tap nal tank motor bathroom" },
+        { k: "Mason", img: "mason.jpg", ico: "🧱", bg: "linear-gradient(135deg,#fed7aa,#ea580c)", en: "Mason / Mistri", hi: "मिस्त्री", kw: "raj mistri brick wall plaster cement construction" },
+        { k: "AC & Fridge Repair", img: "ac-repair.jpg", ico: "❄️", bg: "linear-gradient(135deg,#cffafe,#0891b2)", en: "AC & Fridge", hi: "AC / फ्रिज रिपेयर", kw: "ac fridge cooler gas cooling repair service" },
+        { k: "Painter", img: "painter.jpg", ico: "🎨", bg: "linear-gradient(135deg,#fbcfe8,#db2777)", en: "Painter", hi: "पेंटर", kw: "paint colour rang putty wall whitewash" },
+        { k: "Carpenter", img: "carpenter.jpg", ico: "🪚", bg: "linear-gradient(135deg,#fde68a,#b45309)", en: "Carpenter", hi: "कारपेंटर / बढ़ई", kw: "wood furniture door bed almari lock badhai" },
+        { k: "House Cleaning", img: "cleaning.jpg", ico: "🧹", bg: "linear-gradient(135deg,#bbf7d0,#16a34a)", en: "House Cleaning", hi: "हाउस क्लीनिंग", kw: "safai clean maid jhadu pocha bathroom sofa" },
+        { k: "Welder", img: "welder.jpg", ico: "🔥", bg: "linear-gradient(135deg,#fecaca,#dc2626)", en: "Welder", hi: "वेल्डर", kw: "welding iron loha gate grill shutter" },
+        { k: "Tiles & Marble", img: "tiles.jpg", ico: "🔲", bg: "linear-gradient(135deg,#e2e8f0,#64748b)", en: "Tiles & Marble", hi: "टाइल्स / मार्बल", kw: "tile marble granite floor flooring patthar" },
+        { k: "Appliance Repair", img: "appliance.jpg", ico: "🔩", bg: "linear-gradient(135deg,#ddd6fe,#7c3aed)", en: "Machine Repair", hi: "मशीन रिपेयर", kw: "washing machine geyser microwave mixer inverter tv" },
+        { k: "RO Repair", img: "ro-repair.jpg", ico: "💧", bg: "linear-gradient(135deg,#bfdbfe,#2563eb)", en: "RO Repair", hi: "RO रिपेयर", kw: "ro water purifier filter kent aquaguard" },
+        { k: "Packers & Movers", img: "packers.jpg", ico: "📦", bg: "linear-gradient(135deg,#fde68a,#d97706)", en: "Packers & Movers", hi: "पैकर्स / मूवर्स", kw: "shift shifting house luggage saman tempo" },
+        { k: "Gardening", img: "gardening.jpg", ico: "🌿", bg: "linear-gradient(135deg,#dcfce7,#15803d)", en: "Gardening", hi: "गार्डनिंग / माली", kw: "mali garden plant lawn grass tree" },
+        { k: "Mechanic", img: "mechanic.jpg", ico: "🏍️", bg: "linear-gradient(135deg,#cbd5e1,#334155)", en: "Mechanic", hi: "बाइक / कार मैकेनिक", kw: "bike car puncture auto engine repair garage" },
+        { k: "Driver", img: "driver.jpg", ico: "🚗", bg: "linear-gradient(135deg,#c7d2fe,#4f46e5)", en: "Driver", hi: "ड्राइवर", kw: "car driver gadi chalak trip" },
+        { k: "Tailor", img: "tailor.jpg", ico: "🧵", bg: "linear-gradient(135deg,#f5d0fe,#a21caf)", en: "Tailor", hi: "दर्जी", kw: "darzi silai blouse suit pant shirt stitching" },
+        { k: "CCTV & Tech", img: "cctv.jpg", ico: "📹", bg: "linear-gradient(135deg,#a5f3fc,#0e7490)", en: "CCTV & Wi-Fi", hi: "CCTV / Wi-Fi", kw: "camera cctv wifi router computer laptop printer" },
+        { k: "Other", img: "other.jpg", ico: "🛠️", bg: "linear-gradient(135deg,#e5e7eb,#475569)", en: "Other Service", hi: "अन्य सर्विस", kw: "other helper labour majdoor any kaam" }
+      ];
+
+      let _s52Busy = false;
+      let _s52Timer = null;
+      let _modalState = null;
+      let _bookDraft = null;
+      let _bookWhen = "Today";
+      let _custUnsub = null;
+
+      function _T(en, hi) {
+        return (typeof T === "function") ? T(en, hi) : en;
+      }
+
+      function _isHi() {
+        return typeof window.isSwiftHindi === "function" ? !!window.isSwiftHindi() : false;
+      }
+
+      function _esc(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function _getCatObj(key) {
+        const lk = String(key || "").trim().toLowerCase();
+        return CUST_SERVICE_CATS.find((c) => c.k.toLowerCase() === lk) || CUST_SERVICE_CATS[CUST_SERVICE_CATS.length - 1];
+      }
+
+      function _isServicesCatSelected() {
+        try {
+          if (typeof selectedShopCategory === "string") {
+            return selectedShopCategory.trim().toLowerCase() === "services";
+          }
+        } catch (e) {}
+        const act = document.querySelector("#shopCatGrid .cat-item.active");
+        if (!act) return false;
+        const oc = (act.getAttribute("onclick") || "").toLowerCase();
+        return oc.includes("'services'") || oc.includes('"services"');
+      }
+
+      function _getUserCoords() {
+        const lat = (typeof myLat !== "undefined" && isFinite(Number(myLat))) ? Number(myLat) : null;
+        const lng = (typeof myLng !== "undefined" && isFinite(Number(myLng))) ? Number(myLng) : null;
+        return (lat && lng) ? { lat, lng } : null;
+      }
+
+      function _haversineKm(lat1, lon1, lat2, lon2) {
+        const toRad = (d) => (d * Math.PI) / 180;
+        const R = 6371;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+          + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function _distKmForMerchant(m) {
+        const u = _getUserCoords();
+        if (!u || !m) return null;
+        const mLat = Number(m.shopLat != null ? m.shopLat : m.lat);
+        const mLng = Number(m.shopLng != null ? m.shopLng : m.lng);
+        if (!isFinite(mLat) || !isFinite(mLng) || (!mLat && !mLng)) return null;
+        return _haversineKm(u.lat, u.lng, mLat, mLng);
+      }
+
+      function _getMyCustomerId() {
+        if (typeof fbAuthInstance !== "undefined" && fbAuthInstance && fbAuthInstance.currentUser) {
+          return String(fbAuthInstance.currentUser.uid);
+        }
+        if (typeof deviceId !== "undefined" && deviceId) return String(deviceId);
+        return "";
+      }
+
+      function _merchantPhoto(m, fallbackItem) {
+        if (m) {
+          const mp = m.photoUrl || m.avatarUrl || m.logoUrl || m.shopPhoto || m.imageUrl;
+          if (typeof mp === "string" && mp.trim()) return mp.trim();
+        }
+        if (fallbackItem && typeof fallbackItem.photoUrl === "string" && fallbackItem.photoUrl.trim()) {
+          return fallbackItem.photoUrl.trim();
+        }
+        return "";
+      }
+
+      function _merchantPhone(m, fallbackItem) {
+        const raw = (fallbackItem && fallbackItem.servicePhone) || (m && (m.phone || m.mobile)) || "";
+        return String(raw).replace(/[^\d+]/g, "").trim();
+      }
+
+      function _getAllServiceMerchants() {
+        const list = (typeof allMerchantsList !== "undefined" && Array.isArray(allMerchantsList)) ? allMerchantsList : [];
+        return list.filter((m) => {
+          if (!m || typeof m !== "object" || m.deleted) return false;
+          const cat = String(m.category || m.cat || "").trim().toLowerCase();
+          if (cat === "services" || cat === "service") return true;
+          if (Array.isArray(m.menuItems)) {
+            return m.menuItems.some((it) => it && (it.isService || String(it.category || "").trim().toLowerCase() === "services"));
+          }
+          return false;
+        });
+      }
+
+      function _matchServiceItemsForCat(m, catKey) {
+        const lk = String(catKey || "").trim().toLowerCase();
+        const items = Array.isArray(m.menuItems) ? m.menuItems : [];
+        const svcItems = items.filter((it) => {
+          if (!it || typeof it !== "object") return false;
+          const mCat = String(m.category || m.cat || "").trim().toLowerCase();
+          return mCat === "services" || mCat === "service" || it.isService || String(it.category || "").trim().toLowerCase() === "services";
+        });
+        const matched = svcItems.filter((it) => {
+          const st = String(it.serviceType || "").trim().toLowerCase();
+          const nm = String(it.name || "").trim().toLowerCase();
+          if (st) return st === lk;
+          if (lk === "other") return true;
+          return nm.includes(lk);
+        });
+        return { allSvcItems: svcItems, matched };
+      }
+
+      function _getWorkersForCategory(catKey, radiusKm) {
+        const merchants = _getAllServiceMerchants();
+        const rows = [];
+        merchants.forEach((m) => {
+          const { matched } = _matchServiceItemsForCat(m, catKey);
+          if (!matched.length) return;
+          const dist = _distKmForMerchant(m);
+          if (dist !== null && radiusKm && dist > radiusKm) return;
+
+          const prices = matched.map((it) => Number(it.price)).filter((n) => isFinite(n) && n > 0);
+          const minPrice = prices.length ? Math.min.apply(null, prices) : 0;
+          const exps = matched.map((it) => Number(it.experienceYears)).filter((n) => isFinite(n) && n > 0);
+          const maxExp = exps.length ? Math.max.apply(null, exps) : 0;
+          const primaryItem = matched[0];
+          const isAvail = m.isShopOpen !== false;
+
+          rows.push({
+            merchant: m,
+            merchantId: String(m.merchantId || m.id || ""),
+            name: m.name || _T("Service Provider", "सर्विस प्रोवाइडर"),
+            verified: !!(m.verified || m.isVerified),
+            isAvail,
+            dist,
+            minPrice,
+            maxExp,
+            rating: Number(m.avgRating || m.rating || 0) || 0,
+            reviewCount: Number(m.reviewCount || 0) || 0,
+            photo: _merchantPhoto(m, primaryItem),
+            phone: _merchantPhone(m, primaryItem),
+            matchedItems: matched,
+            primaryItem
+          });
+        });
+
+        rows.sort((a, b) => {
+          if (a.isAvail !== b.isAvail) return a.isAvail ? -1 : 1;
+          const da = a.dist === null ? 9999 : a.dist;
+          const dbv = b.dist === null ? 9999 : b.dist;
+          if (Math.abs(da - dbv) > 0.05) return da - dbv;
+          if (b.rating !== a.rating) return b.rating - a.rating;
+          const pa = a.minPrice || 999999;
+          const pb = b.minPrice || 999999;
+          return pa - pb;
+        });
+        return rows;
+      }
+
+      // === Render 2-column Services Catalog inside #shopsFeed ===
+      window.scRenderCustomerServicesV52 = () => {
+        if (_s52Busy) return;
+        const feed = document.getElementById("shopsFeed");
+        if (!feed) return;
+
+        if (!_isServicesCatSelected()) {
+          if (feed.dataset.scSvcCustSig) delete feed.dataset.scSvcCustSig;
+          return;
+        }
+
+        _s52Busy = true;
+        try {
+          const q = (document.getElementById("shopSearchInput")?.value || "").trim().toLowerCase();
+          const hi = _isHi();
+          const cats = CUST_SERVICE_CATS.filter((c) => {
+            if (!q) return true;
+            const hay = (c.k + " " + c.en + " " + c.hi + " " + c.kw).toLowerCase();
+            return hay.includes(q);
+          });
+
+          const counts = {};
+          let totalProviders = 0;
+          cats.forEach((c) => {
+            const cnt = _getWorkersForCategory(c.k, 10).filter((w) => w.isAvail).length;
+            counts[c.k] = cnt;
+            totalProviders += cnt;
+          });
+
+          const sig = "v52|" + (hi ? "hi" : "en") + "|" + q + "|" + totalProviders + "|" + cats.map((c) => c.k + ":" + counts[c.k]).join(",");
+          if (feed.dataset.scSvcCustSig === sig) return;
+          feed.dataset.scSvcCustSig = sig;
+
+          const topHtml =
+            '<div class="sc-cs-top-row">' +
+              '<div>' +
+                '<div class="sc-cs-heading">' + _esc(_T("Available Services", "उपलब्ध सेवाएँ")) + '</div>' +
+                '<div class="sc-cs-sub">' + _esc(_T("Tap a service to view nearby workers & book", "कामगार देखने और बुक करने के लिए सर्विस चुनें")) + '</div>' +
+              '</div>' +
+              '<button type="button" class="sc-cs-mybook-btn" onclick="scOpenMyServiceBookings()">📋 ' + _esc(_T("My Bookings", "मेरी बुकिंग")) + '</button>' +
+            '</div>';
+
+          if (!cats.length) {
+            feed.innerHTML = topHtml +
+              '<div class="sc-cs-empty-box">' +
+                '<div style="font-size:28px;margin-bottom:6px;">🔍</div>' +
+                '<div style="font-size:13px;opacity:0.8;">' + _esc(_T("No matching service found.", "कोई मिलती-जुलती सर्विस नहीं मिली।")) + '</div>' +
+              '</div>';
+            return;
+          }
+
+          const cardsHtml = cats.map((c) => {
+            const cnt = counts[c.k] || 0;
+            const label = hi ? c.hi : c.en;
+            const statusHtml = cnt > 0
+              ? '<div class="sc-cs-status avail">● ' + cnt + ' ' + _esc(_T("available", "उपलब्ध")) + '</div>'
+              : '<div class="sc-cs-status soon">' + _esc(_T("Coming soon", "जल्द उपलब्ध")) + '</div>';
+            return (
+              '<div class="sc-cs-card" onclick="scOpenServiceCategory(\'' + _esc(c.k) + '\')">' +
+                '<div class="sc-cs-img-wrap" style="background:' + c.bg + ';">' +
+                  '<span class="sc-cs-fallback-ico">' + c.ico + '</span>' +
+                  '<img src="images/services/' + _esc(c.img) + '" alt="' + _esc(label) + '" loading="lazy" decoding="async" onload="this.style.opacity=\'1\';" onerror="this.style.display=\'none\';">' +
+                '</div>' +
+                '<div class="sc-cs-body">' +
+                  '<div class="sc-cs-name">' + _esc(label) + '</div>' +
+                  statusHtml +
+                '</div>' +
+              '</div>'
+            );
+          }).join("");
+
+          feed.innerHTML = topHtml + '<div class="sc-cs-grid">' + cardsHtml + '</div>';
+        } finally {
+          _s52Busy = false;
+        }
+      };
+
+      function _scheduleRender() {
+        if (_s52Timer) clearTimeout(_s52Timer);
+        _s52Timer = setTimeout(window.scRenderCustomerServicesV52, 35);
+      }
+
+      // === Full-screen Modal Helpers ===
+      function _ensureModal() {
+        let m = document.getElementById("scCustSvcModal");
+        if (!m) {
+          m = document.createElement("div");
+          m.id = "scCustSvcModal";
+          m.innerHTML =
+            '<div class="sc-csm-head">' +
+              '<button type="button" class="sc-csm-back" onclick="scBackCustSvcModal()">⬅ Back</button>' +
+              '<div class="sc-csm-title-wrap">' +
+                '<div class="sc-csm-title" id="scCsmTitle"></div>' +
+                '<div class="sc-csm-sub" id="scCsmSub"></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="sc-csm-content" id="scCsmBody"></div>';
+          document.body.appendChild(m);
+        }
+        return m;
+      }
+
+      window.scBackCustSvcModal = () => {
+        if (_modalState && _modalState.backState) {
+          _modalState = _modalState.backState;
+          _renderModal();
+          return;
+        }
+        const m = document.getElementById("scCustSvcModal");
+        if (m) m.style.display = "none";
+        _modalState = null;
+      };
+
+      window.scOpenServiceCategory = (catKey, radiusKm) => {
+        const wasOpen = !!_modalState;
+        _modalState = { mode: "cat", catKey: catKey || "Other", radiusKm: radiusKm || 3, backState: null };
+        _renderModal();
+        if (!wasOpen) {
+          try { history.pushState({ scOverlay: "cust_svc" }, ""); } catch (e) {}
+        }
+      };
+
+      window.scExpandServiceRadius = (catKey, nextKm) => {
+        if (_modalState && _modalState.mode === "cat") {
+          _modalState.radiusKm = nextKm || 10;
+          _renderModal();
+        }
+      };
+
+      window.scOpenWorkerProfile = (merchantId, catKey) => {
+        const prev = _modalState ? Object.assign({}, _modalState) : null;
+        _modalState = { mode: "profile", merchantId: String(merchantId || ""), catKey: catKey || "", backState: prev };
+        _renderModal();
+        if (!prev) {
+          try { history.pushState({ scOverlay: "cust_svc" }, ""); } catch (e) {}
+        }
+      };
+
+      window.scChatWithWorker = (merchantId, workerName) => {
+        const bm = document.getElementById("scSvcBookModal");
+        if (bm) bm.style.display = "none";
+        const cm = document.getElementById("scCustSvcModal");
+        if (cm) cm.style.display = "none";
+        _modalState = null;
+        if (typeof window.openChatWith === "function") {
+          window.openChatWith(String(merchantId || ""), workerName || "Service Provider", "business");
+        } else if (typeof swiftToast === "function") {
+          swiftToast(_T("Chat is not available right now.", "चैट अभी उपलब्ध नहीं है।"));
+        }
+      };
+
+      function _renderModal() {
+        const m = _ensureModal();
+        const titleEl = document.getElementById("scCsmTitle");
+        const subEl = document.getElementById("scCsmSub");
+        const bodyEl = document.getElementById("scCsmBody");
+        if (!_modalState || !bodyEl) return;
+
+        const hi = _isHi();
+        if (_modalState.mode === "cat") {
+          const cat = _getCatObj(_modalState.catKey);
+          const rad = _modalState.radiusKm || 3;
+          titleEl.textContent = cat.ico + " " + (hi ? cat.hi : cat.en);
+          subEl.textContent = _T("Within " + rad + " KM", rad + " KM के अंदर");
+
+          const workers = _getWorkersForCategory(cat.k, rad);
+          if (!workers.length) {
+            const widerBtn = rad < 10
+              ? '<button type="button" class="sc-cs-radius-btn" onclick="scExpandServiceRadius(\'' + _esc(cat.k) + '\',10)">' + _esc(_T("Search up to 10 KM", "10 KM तक खोजें")) + '</button>'
+              : (rad < 25
+                ? '<button type="button" class="sc-cs-radius-btn" onclick="scExpandServiceRadius(\'' + _esc(cat.k) + '\',25)">' + _esc(_T("Search up to 25 KM", "25 KM तक खोजें")) + '</button>'
+                : '');
+            bodyEl.innerHTML =
+              '<div class="sc-cs-empty-box">' +
+                '<div style="font-size:38px;margin-bottom:8px;">' + cat.ico + '</div>' +
+                '<div style="font-size:15px;font-weight:800;margin-bottom:4px;">' + _esc(_T("No worker available yet", "अभी कोई कामगार उपलब्ध नहीं है")) + '</div>' +
+                '<div style="font-size:12.5px;opacity:0.78;line-height:1.45;">' + _esc(_T("No " + cat.en + " found within " + rad + " KM right now.", "अभी " + rad + " KM में कोई " + cat.hi + " नहीं मिला।")) + '</div>' +
+                widerBtn +
+              '</div>';
+          } else {
+            const moreBtn = rad < 10
+              ? '<div style="text-align:center;margin-top:6px;"><button type="button" class="sc-cs-radius-btn" style="background:#334155 !important;" onclick="scExpandServiceRadius(\'' + _esc(cat.k) + '\',10)">' + _esc(_T("Also show up to 10 KM", "10 KM तक और देखें")) + '</button></div>'
+              : '';
+            bodyEl.innerHTML = workers.map((w) => {
+              const avHtml = w.photo ? ('<img src="' + _esc(w.photo) + '" alt="' + _esc(w.name) + '">') : cat.ico;
+              const metaParts = [];
+              if (w.rating > 0) metaParts.push("⭐ " + w.rating.toFixed(1) + (w.reviewCount ? (" (" + w.reviewCount + ")") : ""));
+              if (w.dist !== null) metaParts.push("📍 " + w.dist.toFixed(1) + " KM");
+              if (w.maxExp > 0) metaParts.push(w.maxExp + " " + _T("yrs exp", "साल अनुभव"));
+              const priceTxt = w.minPrice > 0 ? (_T("Starts at ₹" + w.minPrice, "₹" + w.minPrice + " से शुरू")) : _T("Contact for rate", "रेट के लिए पूछें");
+              const callBtn = w.phone
+                ? '<a class="sc-wk-btn call" href="tel:' + _esc(w.phone) + '">📞 ' + _esc(_T("Call", "कॉल")) + '</a>'
+                : '';
+              const svcName = (w.primaryItem && w.primaryItem.name) ? w.primaryItem.name : cat.k;
+              const distArg = w.dist !== null ? w.dist.toFixed(2) : "";
+              return (
+                '<div class="sc-wk-card' + (w.isAvail ? '' : ' offline') + '">' +
+                  '<div class="sc-wk-top">' +
+                    '<div class="sc-wk-av">' + avHtml + '</div>' +
+                    '<div class="sc-wk-info">' +
+                      '<div class="sc-wk-name-row">' +
+                        '<span class="sc-wk-name">' + _esc(w.name) + '</span>' +
+                        (w.verified ? '<span class="sc-wk-badge">✓ Verified</span>' : '') +
+                        (!w.isAvail ? '<span class="sc-wk-badge off">' + _esc(_T("Unavailable", "अभी उपलब्ध नहीं")) + '</span>' : '') +
+                      '</div>' +
+                      (metaParts.length ? '<div class="sc-wk-meta">' + _esc(metaParts.join(" • ")) + '</div>' : '') +
+                      '<div class="sc-wk-price">' + _esc(priceTxt) + '</div>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="sc-wk-actions">' +
+                    '<button type="button" class="sc-wk-btn" onclick="scOpenWorkerProfile(\'' + _esc(w.merchantId) + '\',\'' + _esc(cat.k) + '\')">👤 ' + _esc(_T("Profile", "प्रोफ़ाइल")) + '</button>' +
+                    callBtn +
+                    '<button type="button" class="sc-wk-btn" onclick="scChatWithWorker(\'' + _esc(w.merchantId) + '\',\'' + _esc(w.name) + '\')">💬 ' + _esc(_T("Chat", "चैट")) + '</button>' +
+                    '<button type="button" class="sc-wk-btn primary" ' + (w.isAvail ? '' : 'disabled ') + 'onclick="scOpenServiceBookModal(\'' + _esc(w.merchantId) + '\',\'' + _esc(cat.k) + '\',\'' + _esc(svcName) + '\',' + Number(w.minPrice || 0) + ',\'' + _esc(distArg) + '\')">📅 ' + _esc(_T("Book", "बुक करें")) + '</button>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join("") + moreBtn;
+          }
+        } else if (_modalState.mode === "profile") {
+          const merch = _getAllServiceMerchants().find((x) => String(x.merchantId || x.id || "") === _modalState.merchantId);
+          if (!merch) {
+            titleEl.textContent = _T("Profile", "प्रोफ़ाइल");
+            subEl.textContent = "";
+            bodyEl.innerHTML = '<div class="sc-cs-empty-box">' + _esc(_T("Profile not found.", "प्रोफ़ाइल नहीं मिला।")) + '</div>';
+          } else {
+            const { allSvcItems } = _matchServiceItemsForCat(merch, _modalState.catKey || "Other");
+            const isAvail = merch.isShopOpen !== false;
+            const dist = _distKmForMerchant(merch);
+            const photo = _merchantPhoto(merch, allSvcItems[0]);
+            const phone = _merchantPhone(merch, allSvcItems[0]);
+            const addr = merch.address || merch.addr || "";
+            const name = merch.name || _T("Service Provider", "सर्विस प्रोवाइडर");
+            titleEl.textContent = name;
+            subEl.textContent = isAvail ? _T("Available now", "अभी उपलब्ध") : _T("Currently unavailable", "अभी उपलब्ध नहीं");
+
+            const svcsHtml = allSvcItems.length ? allSvcItems.map((it) => {
+              const sType = it.serviceType || _modalState.catKey || "Other";
+              const sCat = _getCatObj(sType);
+              const sName = it.name || (hi ? sCat.hi : sCat.en);
+              const pr = Number(it.price || 0);
+              const exp = Number(it.experienceYears || 0);
+              const distArg = dist !== null ? dist.toFixed(2) : "";
+              return (
+                '<div class="sc-wp-svc-row">' +
+                  '<div style="min-width:0;">' +
+                    '<div style="font-size:13.5px;font-weight:800;">' + sCat.ico + ' ' + _esc(sName) + '</div>' +
+                    '<div style="font-size:11.5px;opacity:0.78;">' +
+                      (pr > 0 ? ("₹" + pr) : _T("Ask rate", "रेट पूछें")) +
+                      (exp > 0 ? (" • " + exp + " " + _T("yrs exp", "साल अनुभव")) : "") +
+                    '</div>' +
+                  '</div>' +
+                  '<button type="button" class="sc-wk-btn primary" style="flex:0 0 auto !important;padding:7px 14px !important;" ' + (isAvail ? '' : 'disabled ') + 'onclick="scOpenServiceBookModal(\'' + _esc(_modalState.merchantId) + '\',\'' + _esc(sType) + '\',\'' + _esc(sName) + '\',' + pr + ',\'' + _esc(distArg) + '\')">' + _esc(_T("Book", "बुक करें")) + '</button>' +
+                '</div>'
+              );
+            }).join("") : '<div style="font-size:13px;opacity:0.75;padding:8px 0;">' + _esc(_T("No services listed yet.", "अभी कोई सर्विस नहीं जोड़ी गई।")) + '</div>';
+
+            bodyEl.innerHTML =
+              '<div class="sc-wk-card">' +
+                '<div class="sc-wk-top">' +
+                  '<div class="sc-wk-av" style="width:74px;height:74px;">' + (photo ? '<img src="' + _esc(photo) + '" alt="' + _esc(name) + '">' : '🛠️') + '</div>' +
+                  '<div class="sc-wk-info">' +
+                    '<div class="sc-wk-name-row">' +
+                      '<span class="sc-wk-name" style="font-size:17px;">' + _esc(name) + '</span>' +
+                      ((merch.verified || merch.isVerified) ? '<span class="sc-wk-badge">✓ Verified</span>' : '') +
+                    '</div>' +
+                    (dist !== null ? '<div class="sc-wk-meta">📍 ' + dist.toFixed(1) + ' KM ' + _esc(_T("away", "दूर")) + '</div>' : '') +
+                    (addr ? '<div class="sc-wk-meta">' + _esc(addr) + '</div>' : '') +
+                  '</div>' +
+                '</div>' +
+                '<div class="sc-wk-actions">' +
+                  (phone ? '<a class="sc-wk-btn call" href="tel:' + _esc(phone) + '">📞 ' + _esc(_T("Call", "कॉल")) + '</a>' : '') +
+                  '<button type="button" class="sc-wk-btn" onclick="scChatWithWorker(\'' + _esc(_modalState.merchantId) + '\',\'' + _esc(name) + '\')">💬 ' + _esc(_T("Chat", "चैट")) + '</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="sc-wk-card">' +
+                '<div style="font-size:14px;font-weight:800;margin-bottom:4px;">' + _esc(_T("Services Offered", "दी जाने वाली सेवाएँ")) + '</div>' +
+                svcsHtml +
+              '</div>';
+          }
+        } else if (_modalState.mode === "bookings") {
+          titleEl.textContent = "📋 " + _T("My Service Bookings", "मेरी सर्विस बुकिंग");
+          subEl.textContent = _T("Track your requests", "अपनी बुकिंग की स्थिति देखें");
+          const myId = _getMyCustomerId();
+          const all = Array.isArray(window.scServiceRequests) ? window.scServiceRequests : [];
+          const mine = all.filter((r) => r && String(r.customerId || "") === myId)
+            .sort((a, b) => Number(b.updatedAt || b.createdAt || 0) - Number(a.updatedAt || a.createdAt || 0));
+
+          if (!mine.length) {
+            bodyEl.innerHTML =
+              '<div class="sc-cs-empty-box">' +
+                '<div style="font-size:34px;margin-bottom:6px;">📋</div>' +
+                '<div style="font-size:14px;font-weight:700;">' + _esc(_T("No bookings yet.", "अभी तक कोई बुकिंग नहीं की गई।")) + '</div>' +
+              '</div>';
+          } else {
+            bodyEl.innerHTML = mine.map((r) => {
+              const st = String(r.status || "new").toLowerCase();
+              const badgeTxt = st === "active" ? _T("Accepted / Active", "स्वीकार / चालू")
+                : st === "completed" ? _T("Completed", "पूरा हुआ")
+                : st === "cancelled" ? _T("Cancelled", "कैंसिल")
+                : _T("Pending", "प्रतीक्षा में");
+              const badgeCls = st === "cancelled" ? "off" : "";
+              const canCancel = (st === "new" || st === "pending");
+              return (
+                '<div class="sc-wk-card">' +
+                  '<div class="sc-wk-name-row" style="justify-content:space-between;">' +
+                    '<span class="sc-wk-name">' + _esc(r.serviceName || r.serviceType || "Service") + '</span>' +
+                    '<span class="sc-wk-badge ' + badgeCls + '">' + _esc(badgeTxt) + '</span>' +
+                  '</div>' +
+                  '<div class="sc-wk-meta">🛠️ ' + _esc(r.providerName || "") + (r.whenText ? (" • " + _esc(r.whenText)) : "") + (r.budget ? (" • ₹" + _esc(r.budget)) : "") + '</div>' +
+                  (r.description ? '<div style="font-size:12.5px;margin-top:6px;">' + _esc(r.description) + '</div>' : '') +
+                  (canCancel ? '<div class="sc-wk-actions" style="margin-top:8px;"><button type="button" class="sc-wk-btn" onclick="scCancelMyServiceBooking(\'' + _esc(r.id) + '\')">✕ ' + _esc(_T("Cancel Request", "बुकिंग कैंसिल करें")) + '</button></div>' : '') +
+                '</div>'
+              );
+            }).join("");
+          }
+        }
+
+        m.style.display = "flex";
+        m.scrollTop = 0;
+      }
+
+      window.scOpenMyServiceBookings = () => {
+        if (!_custUnsub && typeof onSnapshot === "function" && typeof collection === "function" && typeof db !== "undefined") {
+          try {
+            _custUnsub = onSnapshot(collection(db, "service_requests"), (snap) => {
+              const rows = [];
+              snap.forEach((d) => rows.push(Object.assign({ id: d.id }, d.data() || {})));
+              window.scServiceRequests = rows;
+              if (_modalState && _modalState.mode === "bookings") _renderModal();
+            }, (err) => {
+              console.warn("customer bookings listener:", err && (err.code || err.message));
+            });
+          } catch (e) {}
+        }
+        const wasOpen = !!_modalState;
+        _modalState = { mode: "bookings", backState: null };
+        _renderModal();
+        if (!wasOpen) {
+          try { history.pushState({ scOverlay: "cust_svc" }, ""); } catch (e) {}
+        }
+      };
+
+      window.scCancelMyServiceBooking = async (reqId) => {
+        if (!reqId || !confirm(_T("Cancel this booking?", "क्या आप यह बुकिंग कैंसिल करना चाहते हैं?"))) return;
+        try {
+          if (typeof setDoc === "function" && typeof doc === "function" && typeof db !== "undefined") {
+            await setDoc(doc(db, "service_requests", String(reqId)), {
+              status: "cancelled",
+              cancelledAt: Date.now(),
+              updatedAt: Date.now()
+            }, { merge: true });
+          }
+          if (typeof swiftToast === "function") swiftToast(_T("Booking cancelled", "बुकिंग कैंसिल हो गई"));
+          _renderModal();
+        } catch (e) {
+          alert(_T("Could not cancel. Please try again.", "कैंसिल नहीं हो सका। दोबारा कोशिश करें।"));
+        }
+      };
+
+      // === Quick Booking Modal (No OTP) ===
+      window.scSelectBookWhen = (val, btn) => {
+        _bookWhen = val;
+        document.querySelectorAll("#scSvcBookModal .sc-sb-pill").forEach((b) => b.classList.remove("active"));
+        if (btn) btn.classList.add("active");
+      };
+
+      window.scCloseServiceBookModal = () => {
+        const bm = document.getElementById("scSvcBookModal");
+        if (bm) bm.style.display = "none";
+        _bookDraft = null;
+      };
+
+      window.scOpenServiceBookModal = (merchantId, serviceType, serviceName, price, distStr) => {
+        const merch = _getAllServiceMerchants().find((x) => String(x.merchantId || x.id || "") === String(merchantId));
+        _bookDraft = {
+          providerId: String(merchantId || ""),
+          providerName: (merch && merch.name) ? merch.name : _T("Service Provider", "सर्विस प्रोवाइडर"),
+          serviceType: serviceType || "Other",
+          serviceName: serviceName || serviceType || "Service",
+          price: Number(price || 0) || 0,
+          distanceKm: distStr !== "" ? Number(distStr) : null
+        };
+        _bookWhen = _T("Today", "आज");
+
+        let bm = document.getElementById("scSvcBookModal");
+        if (!bm) {
+          bm = document.createElement("div");
+          bm.id = "scSvcBookModal";
+          bm.innerHTML =
+            '<div class="sc-sb-sheet">' +
+              '<div style="font-size:16px;font-weight:800;" id="scSbTitle"></div>' +
+              '<div style="font-size:12px;opacity:0.75;margin-top:2px;" id="scSbSub"></div>' +
+              '<label class="sc-sb-lbl" id="scSbWhenLbl"></label>' +
+              '<div class="sc-sb-pills" id="scSbPills"></div>' +
+              '<label class="sc-sb-lbl" id="scSbDescLbl" for="scSbDesc"></label>' +
+              '<textarea id="scSbDesc" rows="2"></textarea>' +
+              '<label class="sc-sb-lbl" id="scSbNameLbl" for="scSbName"></label>' +
+              '<input type="text" id="scSbName">' +
+              '<label class="sc-sb-lbl" id="scSbPhoneLbl" for="scSbPhone"></label>' +
+              '<input type="tel" id="scSbPhone" inputmode="tel">' +
+              '<label class="sc-sb-lbl" id="scSbAddrLbl" for="scSbAddr"></label>' +
+              '<input type="text" id="scSbAddr">' +
+              '<div class="sc-sb-note" id="scSbNote"></div>' +
+              '<div class="sc-sb-err" id="scSbErr"></div>' +
+              '<div class="sc-sb-btns">' +
+                '<button type="button" class="sc-sb-cancel" id="scSbCancel" onclick="scCloseServiceBookModal()"></button>' +
+                '<button type="button" class="sc-sb-submit" id="scSbSubmit" onclick="scSubmitServiceBooking()"></button>' +
+              '</div>' +
+            '</div>';
+          bm.addEventListener("click", (ev) => {
+            if (ev.target === bm) window.scCloseServiceBookModal();
+          });
+          document.body.appendChild(bm);
+        }
+
+        const up = (typeof userProfile === "object" && userProfile) ? userProfile : {};
+        const fbUser = (typeof fbAuthInstance !== "undefined" && fbAuthInstance) ? fbAuthInstance.currentUser : null;
+        document.getElementById("scSbTitle").textContent = "📅 " + _T("Book Service", "सर्विस बुक करें");
+        document.getElementById("scSbSub").textContent = _bookDraft.providerName + " • " + _bookDraft.serviceName + (_bookDraft.price > 0 ? (" (₹" + _bookDraft.price + ")") : "");
+        document.getElementById("scSbWhenLbl").textContent = _T("When do you need it?", "काम कब करवाना है?");
+
+        const opts = [
+          { v: _T("Today", "आज"), lbl: _T("Today", "आज") },
+          { v: _T("Tomorrow", "कल"), lbl: _T("Tomorrow", "कल") },
+          { v: _T("Anytime", "कभी भी"), lbl: _T("Anytime", "कभी भी") }
+        ];
+        document.getElementById("scSbPills").innerHTML = opts.map((o, idx) =>
+          '<button type="button" class="sc-sb-pill' + (idx === 0 ? ' active' : '') + '" onclick="scSelectBookWhen(\'' + _esc(o.v) + '\', this)">' + _esc(o.lbl) + '</button>'
+        ).join("");
+
+        document.getElementById("scSbDescLbl").textContent = _T("What work is needed? (Optional)", "क्या काम करवाना है? (वैकल्पिक)");
+        document.getElementById("scSbDesc").placeholder = _T("e.g. Fan not working / pipe leak", "जैसे पंखा खराब है / पाइप लीक हो रहा है");
+        document.getElementById("scSbDesc").value = "";
+
+        document.getElementById("scSbNameLbl").textContent = _T("Your Name *", "आपका नाम *");
+        document.getElementById("scSbName").value = up.name || (fbUser && fbUser.displayName) || "";
+
+        document.getElementById("scSbPhoneLbl").textContent = _T("Mobile Number (Optional)", "मोबाइल नंबर (वैकल्पिक)");
+        document.getElementById("scSbPhone").value = up.phone || "";
+        document.getElementById("scSbPhone").placeholder = _T("Optional", "वैकल्पिक");
+
+        document.getElementById("scSbAddrLbl").textContent = _T("Address / Landmark (Optional)", "पता / पहचान (वैकल्पिक)");
+        document.getElementById("scSbAddr").value = "";
+        document.getElementById("scSbAddr").placeholder = _T("House no., street or nearby shop", "घर नंबर, गली या पास की पहचान");
+
+        document.getElementById("scSbNote").textContent = "🔒 " + _T(
+          "Your address & mobile number are shared with the worker only after they accept.",
+          "आपका पता और मोबाइल नंबर कामगार को तभी दिखेगा जब वह काम स्वीकार करेगा।"
+        );
+        document.getElementById("scSbErr").textContent = "";
+        document.getElementById("scSbCancel").textContent = _T("Cancel", "रद्द करें");
+        const subBtn = document.getElementById("scSbSubmit");
+        subBtn.disabled = false;
+        subBtn.textContent = "✓ " + _T("Confirm Booking", "बुकिंग पक्की करें");
+
+        bm.style.display = "flex";
+        try { history.pushState({ scOverlay: "svc_book" }, ""); } catch (e) {}
+      };
+
+      window.scSubmitServiceBooking = async () => {
+        if (!_bookDraft) return;
+        const errEl = document.getElementById("scSbErr");
+        const subBtn = document.getElementById("scSbSubmit");
+        errEl.textContent = "";
+
+        const custName = (document.getElementById("scSbName").value || "").trim();
+        const custPhone = (document.getElementById("scSbPhone").value || "").replace(/[^\d+\s-]/g, "").trim();
+        const addr = (document.getElementById("scSbAddr").value || "").trim();
+        const desc = (document.getElementById("scSbDesc").value || "").trim();
+
+        if (!custName) {
+          errEl.textContent = _T("Please enter your name.", "कृपया अपना नाम लिखें।");
+          return;
+        }
+        if (typeof setDoc !== "function" || typeof doc !== "function" || typeof db === "undefined") {
+          errEl.textContent = _T("Network not ready. Please try again.", "नेटवर्क तैयार नहीं है। कृपया दोबारा कोशिश करें।");
+          return;
+        }
+
+        subBtn.disabled = true;
+        subBtn.textContent = _T("Sending...", "भेजा जा रहा है...");
+
+        try {
+          const now = Date.now();
+          const custId = _getMyCustomerId() || ("guest_" + now);
+          const reqId = "sr_" + now + "_" + Math.random().toString(36).slice(2, 7);
+          const payload = {
+            id: reqId,
+            providerId: _bookDraft.providerId,
+            providerName: _bookDraft.providerName,
+            serviceType: _bookDraft.serviceType,
+            serviceName: _bookDraft.serviceName,
+            budget: _bookDraft.price > 0 ? String(_bookDraft.price) : "",
+            customerId: custId,
+            customerName: custName,
+            customerPhone: custPhone,
+            address: addr,
+            description: desc,
+            whenText: _bookWhen || "Today",
+            distanceKm: _bookDraft.distanceKm,
+            status: "new",
+            createdAt: now,
+            updatedAt: now
+          };
+
+          await setDoc(doc(db, "service_requests", reqId), payload);
+          window.scCloseServiceBookModal();
+          if (typeof swiftToast === "function") {
+            swiftToast(_T("✅ Booking sent! Check My Bookings for updates.", "✅ बुकिंग भेज दी गई! अपडेट के लिए मेरी बुकिंग देखें।"));
+          }
+        } catch (err) {
+          console.error("Service booking error:", err);
+          const code = String((err && (err.code || err.message)) || "error").slice(0, 60);
+          errEl.textContent = _T("Could not send booking (" + code + ").", "बुकिंग नहीं भेजी जा सकी (" + code + ")।");
+          subBtn.disabled = false;
+          subBtn.textContent = "✓ " + _T("Confirm Booking", "बुकिंग पक्की करें");
+        }
+      };
+
+      // === Small v51 Merchant improvement: when a Services provider has 0 services, open My Services directly ===
+      const _origSetSvcTab = window.scSetServiceMerchantTab;
+      if (typeof _origSetSvcTab === "function") {
+        window.scSetServiceMerchantTab = function (tab) {
+          window.__scSvcManualTab = true;
+          return _origSetSvcTab.apply(this, arguments);
+        };
+      }
+      const _origApplyV51 = window.scApplyServicesMerchantV51;
+      if (typeof _origApplyV51 === "function") {
+        window.scApplyServicesMerchantV51 = function () {
+          try {
+            const sp = (typeof shopProfile === "object" && shopProfile) ? shopProfile : {};
+            const cat = String(sp.category || sp.cat || "").trim().toLowerCase();
+            const isSvc = (cat === "services" || cat === "service") && !window.__tempExitedShopScreen;
+            const count = Array.isArray(sp.menuItems) ? sp.menuItems.length : 0;
+            if (isSvc && count === 0 && !window.__scSvcManualTab && window.__scSvcViewTab === "new") {
+              window.__scSvcViewTab = "catalog";
+              if (typeof window.switchMerchantSubTab === "function") {
+                setTimeout(() => {
+                  if (!window.__scSvcManualTab && window.__scSvcViewTab === "catalog") {
+                    window.switchMerchantSubTab("catalog");
+                  }
+                }, 0);
+              }
+            }
+          } catch (e) {}
+          return _origApplyV51.apply(this, arguments);
+        };
+      }
+
+      // === Hook Shops marketplace render, category filter & search ===
+      const _origRenderShops = window.renderCustomerShopsMarketplace;
+      if (typeof _origRenderShops === "function") {
+        window.renderCustomerShopsMarketplace = function () {
+          const r = _origRenderShops.apply(this, arguments);
+          window.scRenderCustomerServicesV52();
+          setTimeout(window.scRenderCustomerServicesV52, 45);
+          setTimeout(window.scRenderCustomerServicesV52, 160);
+          return r;
+        };
+      }
+
+      const _origFilterCat = window.filterShopCat;
+      if (typeof _origFilterCat === "function") {
+        window.filterShopCat = function (cat) {
+          const feed = document.getElementById("shopsFeed");
+          if (feed && feed.dataset.scSvcCustSig) delete feed.dataset.scSvcCustSig;
+          const r = _origFilterCat.apply(this, arguments);
+          setTimeout(window.scRenderCustomerServicesV52, 20);
+          setTimeout(window.scRenderCustomerServicesV52, 120);
+          return r;
+        };
+      }
+
+      // Hardware / browser back button handling
+      function _handleBack() {
+        const bm = document.getElementById("scSvcBookModal");
+        if (bm && bm.style.display === "flex") {
+          window.scCloseServiceBookModal();
+          return true;
+        }
+        const cm = document.getElementById("scCustSvcModal");
+        if (cm && cm.style.display === "flex") {
+          window.scBackCustSvcModal();
+          return true;
+        }
+        return false;
+      }
+
+      window.addEventListener("popstate", () => { _handleBack(); });
+
+      const _origTrigBack = window.triggerAppBack;
+      if (typeof _origTrigBack === "function") {
+        window.triggerAppBack = function () {
+          if (_handleBack()) return;
+          return _origTrigBack.apply(this, arguments);
+        };
+      }
+
+      function _initCustSvc() {
+        const feed = document.getElementById("shopsFeed");
+        if (feed && !feed.dataset.scV52Obs) {
+          feed.dataset.scV52Obs = "1";
+          new MutationObserver(() => {
+            if (!_s52Busy && _isServicesCatSelected()) _scheduleRender();
+          }).observe(feed, { childList: true });
+        }
+        const sInp = document.getElementById("shopSearchInput");
+        if (sInp && !sInp.dataset.scV52Bind) {
+          sInp.dataset.scV52Bind = "1";
+          sInp.addEventListener("input", () => {
+            if (_isServicesCatSelected()) _scheduleRender();
+          });
+        }
+        if (_isServicesCatSelected()) window.scRenderCustomerServicesV52();
+      }
+
+      _initCustSvc();
+      setTimeout(_initCustSvc, 500);
+      setTimeout(_initCustSvc, 1500);
     })();
 
   </script>
