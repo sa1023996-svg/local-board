@@ -7984,10 +7984,10 @@
       fbWrap.innerHTML = `
         <div class="fb-prof-wrap">
           <div class="fb-top-icons">
-            <button type="button" class="fb-ico-circle" data-sc-prof-act="settings" onclick="openThreeLinesSettings()" title="Settings & Privacy">≡</button>
+            <button type="button" class="fb-ico-circle" data-sc-prof-act="more" onclick="openSwiftProfileMore()" title="More">≡</button>
             <div style="display:flex;gap:8px;">
               <button type="button" class="fb-ico-circle" data-sc-prof-act="search" onclick="openSwiftProfileSearch()" title="Search">🔍</button>
-              <button type="button" class="fb-ico-circle" data-sc-prof-act="more" onclick="openSwiftProfileMore()" title="More">•••</button>
+              <button type="button" class="fb-ico-circle" data-sc-prof-act="settings" onclick="openThreeLinesSettings()" title="Settings & Privacy">•••</button>
             </div>
           </div>
 
@@ -21749,10 +21749,10 @@
           { act: "friends", ico: "👥", lbl: _T("Friends & Requests", "दोस्त और रिक्वेस्ट"), sub: _T("Manage your connections", "अपने दोस्त देखें") },
           { act: "copy", ico: "🔗", lbl: _T("Copy Profile Info", "प्रोफ़ाइल जानकारी कॉपी करें"), sub: _T("Name, bio & social links", "नाम, बायो और सोशल लिंक") },
           { act: "merchant", ico: "🏪", lbl: _T("Merchant Dashboard", "मर्चेंट डैशबोर्ड"), sub: _T("Manage shop & orders", "दुकान और ऑर्डर मैनेज करें") },
-          { act: "settings", ico: "≡", lbl: _T("Settings & Privacy", "सेटिंग्स व प्राइवेसी"), sub: _T("Language, backup, theme & logout", "भाषा, बैकअप, थीम और लॉगआउट") }
+          { act: "settings", ico: "•••", lbl: _T("Settings & Privacy", "सेटिंग्स व प्राइवेसी"), sub: _T("Language, backup, theme & logout", "भाषा, बैकअप, थीम और लॉगआउट") }
         ];
         m.innerHTML =
-          `<div class="sc-subpage-head"><div class="sc-subpage-title">••• ${_T("More Options", "और विकल्प")}</div></div>` +
+          `<div class="sc-subpage-head"><div class="sc-subpage-title">≡ ${_T("More Options", "और विकल्प")}</div></div>` +
           items.map(it =>
             `<button type="button" class="sc-more-item" data-sc-more-act="${it.act}">` +
               `<span class="sc-more-ico">${it.ico}</span>` +
@@ -22883,6 +22883,40 @@
       }
     })();
 
+  
+
+    // === SWAP PROFILE TOP ICONS CONTENT (LEFT=MORE, RIGHT=SETTINGS) ===
+    (function () {
+      window.scNormalizeProfileTopIcons = () => {
+        document.querySelectorAll(".fb-top-icons .fb-ico-circle").forEach((btn) => {
+          const title = (btn.getAttribute("title") || "").toLowerCase();
+          const txt = (btn.textContent || "").trim();
+          const oc = (btn.getAttribute("onclick") || "");
+          if (title.includes("edit profile") || oc.includes("toggleFbProfileEdit") || txt.includes("✏")) {
+            btn.style.display = "none";
+            return;
+          }
+          if (txt === "≡" || txt === "☰") {
+            btn.dataset.scProfAct = "more";
+            btn.setAttribute("title", "More");
+            btn.setAttribute("onclick", "openSwiftProfileMore()");
+          } else if (txt.includes("🔍")) {
+            btn.dataset.scProfAct = "search";
+            btn.setAttribute("title", "Search");
+            btn.setAttribute("onclick", "openSwiftProfileSearch()");
+          } else if (txt === "•••" || txt === "⋯" || txt === "...") {
+            btn.dataset.scProfAct = "settings";
+            btn.setAttribute("title", "Settings & Privacy");
+            btn.setAttribute("onclick", "openThreeLinesSettings()");
+          }
+        });
+      };
+
+      window.scNormalizeProfileTopIcons();
+      setTimeout(window.scNormalizeProfileTopIcons, 300);
+      setTimeout(window.scNormalizeProfileTopIcons, 1000);
+    })();
+
   </script>
   <!-- PRODUCT DETAIL MODAL -->
   <div id="prodDetailModal" class="prod-modal" onclick="if(event.target===this) closeProductDetail()">
@@ -23108,7 +23142,7 @@
   <div id="threeLinesSettingsModal" class="full-page-modal" style="z-index:9940;">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
       <button type="button" onclick="triggerAppBack()" style="width:auto;margin:0;padding:6px 12px;background:#334155;color:#fff;border-radius:8px;">⬅ Back</button>
-      <strong style="font-size:16px;">≡ Settings & Privacy</strong>
+      <strong style="font-size:16px;">••• Settings & Privacy</strong>
     </div>
     <div id="settingsModalSlot"></div>
     <div class="box" style="display:flex;justify-content:space-between;align-items:center;">
