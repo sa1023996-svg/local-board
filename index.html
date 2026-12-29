@@ -10883,7 +10883,7 @@
         shopProfile.shopLat = myLat;
         shopProfile.shopLng = myLng;
       }
-      localStorage.setItem("shopProfile", JSON.stringify(shopProfile));
+      try { localStorage.setItem("shopProfile", JSON.stringify(shopProfile)); } catch (eLs) { console.warn("shopProfile localStorage warning:", eLs); }
 
       await setDoc(doc(db, "merchants", deviceId), {
         merchantId: deviceId,
@@ -27243,12 +27243,12 @@
           }
         } catch (e) {}
         try {
+          if (typeof deviceId !== "undefined" && deviceId) return String(deviceId);
+        } catch (e) {}
+        try {
           if (typeof fbAuthInstance !== "undefined" && fbAuthInstance && fbAuthInstance.currentUser) {
             return String(fbAuthInstance.currentUser.uid);
           }
-        } catch (e) {}
-        try {
-          if (typeof deviceId !== "undefined" && deviceId) return String(deviceId);
         } catch (e) {}
         return "";
       }
@@ -27424,6 +27424,246 @@
           window.scSyncOwnMerchantToShops(vis);
         }
       }, 1200);
+    })();
+
+  
+
+    // === MERCHANT SAFE SAVE, ROLLBACK & PHOTO FIX V55 ===
+    (function () {
+      let _cardPhotoBusy = false;
+
+      function _T(en, hi) {
+        return (typeof T === "function") ? T(en, hi) : en;
+      }
+
+      function _isSandbox() {
+        try {
+          if (window.__activeTestCategory) return true;
+          if (typeof shopProfile === "object" && shopProfile && shopProfile.__isSandbox) return true;
+        } catch (e) {}
+        return false;
+      }
+
+      function _isSignedIn() {
+        try {
+          return !!(typeof fbAuthInstance !== "undefined" && fbAuthInstance && fbAuthInstance.currentUser);
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function _cloneItems() {
+        try {
+          if (typeof shopProfile === "object" && shopProfile && Array.isArray(shopProfile.menuItems)) {
+            return JSON.parse(JSON.stringify(shopProfile.menuItems));
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function _restoreItems(snapshot) {
+        if (!snapshot || typeof shopProfile !== "object" || !shopProfile) return;
+        shopProfile.menuItems = snapshot;
+        if (_isSandbox()) {
+          if (typeof window.scSaveActiveSandboxProfile === "function") {
+            try { window.scSaveActiveSandboxProfile(); } catch (e) {}
+          }
+        } else {
+          try { localStorage.setItem("shopProfile", JSON.stringify(shopProfile)); } catch (e) {}
+          if (typeof window.scSyncOwnMerchantToShops === "function") {
+            try { window.scSyncOwnMerchantToShops(false); } catch (e) {}
+          }
+        }
+        if (typeof window.renderMerchantDashboard === "function") {
+          try { window.renderMerchantDashboard(); } catch (e) {}
+        }
+      }
+
+      function _formatMerchantErr(err, fallbackEn, fallbackHi) {
+        const code = String((err && err.code) || "").toLowerCase();
+        const msg = String((err && err.message) || window.__scLastUploadError || "").trim();
+        const low = (code + " " + msg).toLowerCase();
+
+        if (code === "sc/doc-too-large" || low.includes("maximum allowed size") || low.includes("exceeds the maximum") || low.includes("resource-exhausted")) {
+          return _T(
+            "Shop data is too large for Firestore (1 MB limit). Please re-upload a smaller photo or remove old local-only photos.",
+            "दुकान का डेटा 1 MB सीमा से बड़ा हो गया है। कृपया छोटी फ़ोटो चुनें या पुरानी लोकल सेव फ़ोटो बदलें।"
+          );
+        }
+        if (low.includes("quotaexceeded")) {
+          return _T(
+            "Phone browser storage is full. Please clear old cache or use smaller photos.",
+            "फ़ोन का ब्राउज़र स्टोरेज भर गया है। कृपया छोटी फ़ोटो चुनें या पुराना कैश साफ़ करें।"
+          );
+        }
+        if (code === "permission-denied" || low.includes("insufficient permissions") || low.includes("permission_denied")) {
+          if (!_isSignedIn()) {
+            return _T(
+              "You are not signed in. Please open the Profile tab and log in with your account first, then try saving again.",
+              "आप लॉगिन नहीं हैं। कृपया पहले Profile टैब में जाकर अपने अकाउंट से लॉगिन करें, फिर दोबारा सेव करें।"
+            );
+          }
+          return _T(
+            "Permission denied by Firestore (" + (code || "rules") + "). Please check Firebase Console Rules.",
+            "Firestore ने सेव करने की अनुमति नहीं दी (" + (code || "rules") + ")। कृपया Firebase Console के Rules चेक करें।"
+          );
+        }
+        if (low.includes("abort") || low.includes("timeout")) {
+          return _T(
+            "Request timed out. Please check your internet connection and try again.",
+            "नेटवर्क धीमा होने से समय पूरा हो गया। इंटरनेट चेक करके दोबारा कोशिश करें।"
+          );
+        }
+        if (low.includes("failed to fetch") || low.includes("networkerror") || low.includes("unavailable") || low.includes("offline")) {
+          return _T(
+            "Network error. Please check your internet connection and try again.",
+            "इंटरनेट कनेक्शन में दिक्कत है। नेटवर्क चेक करके दोबारा कोशिश करें।"
+          );
+        }
+        if (msg) {
+          return _T(fallbackEn + ": ", fallbackHi + ": ") + msg.slice(0, 140);
+        }
+        return _T(fallbackEn + ". Please try again.", fallbackHi + "। कृपया दोबारा कोशिश करें।");
+      }
+
+      function _showOnce(err, fallbackEn, fallbackHi) {
+        if (err && typeof err === "object" && err.__scAlerted) return;
+        const text = _formatMerchantErr(err, fallbackEn, fallbackHi);
+        if (err && typeof err === "object") {
+          try { err.__scAlerted = true; } catch (e) {}
+        }
+        if (typeof swiftAlert === "function") swiftAlert(text);
+        else alert(text);
+      }
+
+      function _approxShopBytes() {
+        try {
+          if (typeof shopProfile !== "object" || !shopProfile) return 0;
+          const str = JSON.stringify(shopProfile);
+          if (typeof Blob !== "undefined") return new Blob([str]).size;
+          return str.length;
+        } catch (e) {
+          return 0;
+        }
+      }
+
+      // 1) Wrap saveMerchantConfiguration: size check + error surfacing (no double alerts)
+      const _prevSaveMCfg55 = window.saveMerchantConfiguration;
+      if (typeof _prevSaveMCfg55 === "function") {
+        window.saveMerchantConfiguration = async function (silent) {
+          if (!_isSandbox()) {
+            const bytes = _approxShopBytes();
+            if (bytes > 900000) {
+              const szErr = new Error("Shop data is " + Math.round(bytes / 1024) + " KB");
+              szErr.code = "sc/doc-too-large";
+              if (!silent) _showOnce(szErr, "Save failed", "सेव नहीं हो सका");
+              throw szErr;
+            }
+          }
+          try {
+            return await _prevSaveMCfg55.apply(this, arguments);
+          } catch (err) {
+            console.error("saveMerchantConfiguration failed:", err);
+            if (!silent) _showOnce(err, "Save failed", "सेव नहीं हो सका");
+            throw err;
+          }
+        };
+      }
+
+      // 2) Wrap saveMerchantNoonItem: rollback on failure (prevents duplicate items) + show real error
+      const _prevSaveItem55 = window.saveMerchantNoonItem;
+      if (typeof _prevSaveItem55 === "function") {
+        window.saveMerchantNoonItem = async function () {
+          const snap = _cloneItems();
+          try {
+            return await _prevSaveItem55.apply(this, arguments);
+          } catch (err) {
+            console.error("saveMerchantNoonItem failed:", err);
+            _restoreItems(snap);
+            _showOnce(err, "Could not save item", "आइटम सेव नहीं हो सका");
+            return false;
+          }
+        };
+      }
+
+      // 3) Wrap deleteMerchantNoonItem: rollback on failure + show real error
+      const _prevDelItem55 = window.deleteMerchantNoonItem;
+      if (typeof _prevDelItem55 === "function") {
+        window.deleteMerchantNoonItem = async function () {
+          const snap = _cloneItems();
+          try {
+            return await _prevDelItem55.apply(this, arguments);
+          } catch (err) {
+            console.error("deleteMerchantNoonItem failed:", err);
+            _restoreItems(snap);
+            _showOnce(err, "Could not delete item", "आइटम हट नहीं सका");
+            return false;
+          }
+        };
+      }
+
+      // 4) Wrap handleMerchantItemPhoto: show exact Cloudinary reason in badge/toast if upload failed
+      const _prevItemPhoto55 = window.handleMerchantItemPhoto;
+      if (typeof _prevItemPhoto55 === "function") {
+        window.handleMerchantItemPhoto = async function (inp) {
+          window.__scLastUploadError = "";
+          const beforeUrl = (typeof tempNoonPhotoUrl === "string") ? tempNoonPhotoUrl : "";
+          try {
+            const res = await _prevItemPhoto55.apply(this, arguments);
+            const afterUrl = (typeof tempNoonPhotoUrl === "string") ? tempNoonPhotoUrl : "";
+            const upErr = String(window.__scLastUploadError || "").trim();
+            if (upErr && afterUrl === beforeUrl && !afterUrl.startsWith("data:")) {
+              const box = document.getElementById("mItemPhotoPreview");
+              if (box) {
+                let badge = box.querySelector(".sc-photo-badge");
+                if (!badge) {
+                  badge = document.createElement("div");
+                  badge.className = "sc-photo-badge warn";
+                  box.appendChild(badge);
+                }
+                badge.textContent = "⚠️ " + upErr.slice(0, 42);
+              }
+              if (typeof swiftToast === "function") {
+                swiftToast("❌ " + _T("Upload reason: ", "एरर: ") + upErr.slice(0, 90));
+              }
+            }
+            return res;
+          } catch (err) {
+            console.error("handleMerchantItemPhoto failed:", err);
+            _showOnce(err, "Photo upload failed", "फ़ोटो अपलोड नहीं हो सकी");
+          }
+        };
+      }
+
+      // 5) Wrap uploadMerchantCardPhoto (round shop DP): status toast + error alert + reset file input
+      const _prevCardPhoto55 = window.uploadMerchantCardPhoto;
+      if (typeof _prevCardPhoto55 === "function") {
+        window.uploadMerchantCardPhoto = async function (inp) {
+          if (_cardPhotoBusy) return;
+          if (!inp || !inp.files || !inp.files[0]) return;
+          _cardPhotoBusy = true;
+          window.__scLastUploadError = "";
+          if (typeof swiftToast === "function") {
+            swiftToast(_T("⏳ Uploading shop photo...", "⏳ दुकान की फ़ोटो अपलोड हो रही है..."));
+          }
+          try {
+            const res = await _prevCardPhoto55.apply(this, arguments);
+            const upErr = String(window.__scLastUploadError || "").trim();
+            if (upErr) {
+              _showOnce(new Error(upErr), "Shop photo upload failed", "दुकान की फ़ोटो अपलोड नहीं हो सकी");
+            } else if (!_isSandbox() && typeof window.scSyncOwnMerchantToShops === "function") {
+              window.scSyncOwnMerchantToShops(false);
+            }
+            return res;
+          } catch (err) {
+            console.error("uploadMerchantCardPhoto failed:", err);
+            _showOnce(err, "Shop photo could not be saved", "दुकान की फ़ोटो सेव नहीं हो सकी");
+          } finally {
+            _cardPhotoBusy = false;
+            try { inp.value = ""; } catch (e) {}
+          }
+        };
+      }
     })();
 
   </script>
