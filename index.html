@@ -11164,7 +11164,8 @@
     try {
       onSnapshot(collection(db, "merchants"), (snap) => {
         allMerchantsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        if (document.getElementById("shopsView")?.style.display !== "none") renderCustomerShopsMarketplace();
+        try { const _sf54 = document.getElementById("shopsFeed"); if (_sf54 && _sf54.dataset.scSvcCustSig) delete _sf54.dataset.scSvcCustSig; } catch (e) {}
+        if (typeof renderCustomerShopsMarketplace === "function") renderCustomerShopsMarketplace();
 
         // If customer arrived by scanning a Shop QR Poster, open that Shop Menu directly!
         if (!deepLinkHandled) {
@@ -11219,7 +11220,7 @@
         renderPosts();
         renderMyPosts();
         renderShops();
-        if (document.getElementById("shopsView")?.style.display !== "none") renderCustomerShopsMarketplace();
+        if (typeof renderCustomerShopsMarketplace === "function") renderCustomerShopsMarketplace();
         if (document.getElementById("buySellView")?.style.display !== "none" && typeof renderBuySell === "function") renderBuySell();
       });
     }
@@ -27206,6 +27207,223 @@
           }
         };
       }
+    })();
+
+  
+
+    // === LIVE SHOPS SYNC & INSTANT PHOTO REFRESH V54 ===
+    (function () {
+      let _sync54Timer = null;
+
+      function _isSandboxShop() {
+        try {
+          if (window.__activeTestCategory) return true;
+          if (typeof shopProfile === "object" && shopProfile && shopProfile.__isSandbox) return true;
+        } catch (e) {}
+        return false;
+      }
+
+      function _isStaffSession() {
+        try {
+          if (typeof isCounterStaffMode !== "undefined" && isCounterStaffMode) return true;
+        } catch (e) {}
+        return false;
+      }
+
+      function _getOwnMerchantId() {
+        try {
+          if (typeof shopProfile === "object" && shopProfile && shopProfile.merchantId) {
+            return String(shopProfile.merchantId);
+          }
+        } catch (e) {}
+        try {
+          if (typeof getActiveOwnerMerchantId === "function") {
+            const oid = getActiveOwnerMerchantId();
+            if (oid) return String(oid);
+          }
+        } catch (e) {}
+        try {
+          if (typeof fbAuthInstance !== "undefined" && fbAuthInstance && fbAuthInstance.currentUser) {
+            return String(fbAuthInstance.currentUser.uid);
+          }
+        } catch (e) {}
+        try {
+          if (typeof deviceId !== "undefined" && deviceId) return String(deviceId);
+        } catch (e) {}
+        return "";
+      }
+
+      function _cloneShop(sp) {
+        try {
+          return JSON.parse(JSON.stringify(sp));
+        } catch (e) {
+          const out = Object.assign({}, sp);
+          if (Array.isArray(sp.menuItems)) out.menuItems = sp.menuItems.slice();
+          return out;
+        }
+      }
+
+      function _clearShopsCaches() {
+        const feed = document.getElementById("shopsFeed");
+        if (feed && feed.dataset.scSvcCustSig) {
+          delete feed.dataset.scSvcCustSig;
+        }
+      }
+
+      function _paintShopsNow(forceDirect) {
+        _clearShopsCaches();
+        const sv = document.getElementById("shopsView");
+        const isVisible = !!(sv && sv.style.display !== "none" && window.getComputedStyle(sv).display !== "none");
+
+        if (typeof window.renderShops === "function") {
+          try { window.renderShops(); } catch (e) {}
+        }
+
+        if (forceDirect && isVisible && typeof rawRenderFns !== "undefined" && rawRenderFns.renderCustomerShopsMarketplace && typeof rawRenderFns.renderCustomerShopsMarketplace.origFn === "function") {
+          try { rawRenderFns.renderCustomerShopsMarketplace.origFn(); } catch (e) {}
+          if (typeof window.applyClosedBadgesToShopsView === "function") {
+            try { window.applyClosedBadgesToShopsView(); } catch (e) {}
+          }
+          if (typeof window.scRenderCustomerServicesV52 === "function") {
+            try { window.scRenderCustomerServicesV52(); } catch (e) {}
+          }
+          if (typeof dirtyRenderMap !== "undefined" && dirtyRenderMap.has("shopsView")) {
+            dirtyRenderMap.get("shopsView").delete("renderCustomerShopsMarketplace");
+          }
+          return;
+        }
+
+        if (typeof window.renderCustomerShopsMarketplace === "function") {
+          try { window.renderCustomerShopsMarketplace(); } catch (e) {}
+        }
+        if (isVisible && typeof window.scRenderCustomerServicesV52 === "function") {
+          try { window.scRenderCustomerServicesV52(); } catch (e) {}
+        }
+      }
+
+      // Immediately reflect the logged-in real merchant's shopProfile inside allMerchantsList + queue/repaint Shops
+      window.scSyncOwnMerchantToShops = (forcePaint) => {
+        if (_isSandboxShop() || _isStaffSession()) return false;
+        try {
+          if (typeof shopProfile !== "object" || !shopProfile) return false;
+          if (typeof allMerchantsList === "undefined" || !Array.isArray(allMerchantsList)) return false;
+
+          const myId = _getOwnMerchantId();
+          const hasProfile = !!(shopProfile.name || shopProfile.shopName || (Array.isArray(shopProfile.menuItems) && shopProfile.menuItems.length > 0));
+          if (!myId || !hasProfile) return false;
+
+          const idx = allMerchantsList.findIndex((m) =>
+            m && (String(m.merchantId || "") === myId || String(m.id || "") === myId)
+          );
+          const snapCopy = _cloneShop(shopProfile);
+          const merged = Object.assign(
+            {},
+            idx >= 0 ? allMerchantsList[idx] : {},
+            snapCopy,
+            {
+              id: (idx >= 0 && allMerchantsList[idx].id) ? allMerchantsList[idx].id : myId,
+              merchantId: myId,
+              updatedAt: Date.now()
+            }
+          );
+
+          if (idx >= 0) allMerchantsList[idx] = merged;
+          else allMerchantsList.unshift(merged);
+
+          if (typeof dirtyRenderMap !== "undefined") {
+            if (!dirtyRenderMap.has("shopsView")) dirtyRenderMap.set("shopsView", new Set());
+            dirtyRenderMap.get("shopsView").add("renderCustomerShopsMarketplace");
+          }
+          _paintShopsNow(!!forcePaint);
+          return true;
+        } catch (e) {
+          console.warn("scSyncOwnMerchantToShops warning:", e);
+          return false;
+        }
+      };
+
+      function _scheduleShopsRefresh() {
+        if (_sync54Timer) clearTimeout(_sync54Timer);
+        _sync54Timer = setTimeout(() => {
+          _paintShopsNow(true);
+        }, 60);
+      }
+
+      // 1) Wrap saveMerchantConfiguration (runs after sandbox guard) for instant optimistic & post-save sync
+      const _prevSaveMCfg54 = window.saveMerchantConfiguration;
+      if (typeof _prevSaveMCfg54 === "function") {
+        window.saveMerchantConfiguration = async function () {
+          if (!_isSandboxShop() && !_isStaffSession()) {
+            window.scSyncOwnMerchantToShops(false);
+          }
+          const res = await _prevSaveMCfg54.apply(this, arguments);
+          if (!_isSandboxShop() && !_isStaffSession()) {
+            window.scSyncOwnMerchantToShops(false);
+          }
+          return res;
+        };
+      }
+
+      // 2) Wrap saveMerchantNoonItem & uploadMerchantCardPhoto so new item/shop photos propagate immediately
+      const _prevSaveItem54 = window.saveMerchantNoonItem;
+      if (typeof _prevSaveItem54 === "function") {
+        window.saveMerchantNoonItem = async function () {
+          const res = await _prevSaveItem54.apply(this, arguments);
+          if (!_isSandboxShop() && !_isStaffSession()) {
+            window.scSyncOwnMerchantToShops(false);
+          }
+          return res;
+        };
+      }
+
+      const _prevUpCardPhoto54 = window.uploadMerchantCardPhoto;
+      if (typeof _prevUpCardPhoto54 === "function") {
+        window.uploadMerchantCardPhoto = async function () {
+          const res = await _prevUpCardPhoto54.apply(this, arguments);
+          if (!_isSandboxShop() && !_isStaffSession()) {
+            window.scSyncOwnMerchantToShops(false);
+          }
+          return res;
+        };
+      }
+
+      // 3) Whenever user taps back to Shops, force one crisp repaint with latest allMerchantsList
+      const _prevSwitchTab54 = window.switchToMainTab;
+      if (typeof _prevSwitchTab54 === "function") {
+        window.switchToMainTab = function (tab) {
+          const res = _prevSwitchTab54.apply(this, arguments);
+          if (tab === "shops") {
+            _clearShopsCaches();
+            setTimeout(() => { _paintShopsNow(true); }, 35);
+            setTimeout(() => {
+              const sv = document.getElementById("shopsView");
+              if (sv && sv.style.display !== "none" && typeof window.applyClosedBadgesToShopsView === "function") {
+                try { window.applyClosedBadgesToShopsView(); } catch (e) {}
+              }
+            }, 220);
+          }
+          return res;
+        };
+      }
+
+      // 4) Refresh Shops cleanly when returning from background (without forcing app restart)
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          const sv = document.getElementById("shopsView");
+          if (sv && sv.style.display !== "none") {
+            _scheduleShopsRefresh();
+          }
+        }
+      });
+
+      // 5) Initial sync on load if real merchant shop already loaded in localStorage
+      setTimeout(() => {
+        if (!_isSandboxShop() && !_isStaffSession()) {
+          const sv = document.getElementById("shopsView");
+          const vis = !!(sv && sv.style.display !== "none");
+          window.scSyncOwnMerchantToShops(vis);
+        }
+      }, 1200);
     })();
 
   </script>
