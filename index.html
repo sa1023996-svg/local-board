@@ -5717,6 +5717,104 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://sa1023996-svg.github.io/local-board/">
   <meta property="og:image" content="https://sa1023996-svg.github.io/local-board/icon-512.png">
+
+  <style id="scProfileV58Style">
+    /* === PROFILE CLEAN LAYOUT & SLIM TABS V58 === */
+    #profileView .fb-glance-row {
+      border-top: none !important;
+      border-bottom: none !important;
+      box-shadow: none !important;
+      padding-top: 3px !important;
+      padding-bottom: 3px !important;
+    }
+    #profileView .fb-prof-wrap hr,
+    #profileView .sc-v58-no-border {
+      border: none !important;
+      box-shadow: none !important;
+    }
+    #profileView .sc-v58-tabbar {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 4px !important;
+      padding: 3px 4px !important;
+      margin: 6px 0 6px 0 !important;
+      border: none !important;
+      box-shadow: none !important;
+      border-radius: 10px !important;
+      background: rgba(15, 23, 42, 0.05) !important;
+      min-height: 0 !important;
+    }
+    body.dark-mode #profileView .sc-v58-tabbar {
+      background: rgba(255, 255, 255, 0.08) !important;
+    }
+    #profileView .sc-v58-tab {
+      flex: 1 1 0 !important;
+      min-width: 0 !important;
+      width: auto !important;
+      display: inline-flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 3px !important;
+      padding: 5px 3px !important;
+      margin: 0 !important;
+      min-height: 28px !important;
+      height: auto !important;
+      line-height: 1.1 !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      border: none !important;
+      box-shadow: none !important;
+      border-radius: 7px !important;
+    }
+    #profileView .sc-v58-tab br {
+      display: none !important;
+    }
+    #profileView .sc-v58-tab > * {
+      display: inline !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      line-height: 1.1 !important;
+      font-size: inherit !important;
+      vertical-align: middle !important;
+    }
+    #profileView .sc-v58-tab .sc-v58-cnt {
+      opacity: 0.85;
+      font-weight: 700;
+    }
+    #scCreatePostBarV58 {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      box-sizing: border-box;
+      margin: 4px 0 8px 0;
+      padding: 7px 14px;
+      border: none;
+      border-radius: 9px;
+      background: #1e293b;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    body.dark-mode #scCreatePostBarV58 {
+      background: #334155;
+      color: #f8fafc;
+    }
+    #scProfRankBtnV58 {
+      background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+      color: #ffffff !important;
+      border: none !important;
+    }
+  </style>
 </head>
 <body>
   <!-- MANDATORY 3 KM GPS LOCATION GATE (PHASE 1) -->
@@ -9466,7 +9564,7 @@
 
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
               <button type="button" onclick="openMyShopProfile()" style="margin:0;padding:9px;background:#2563eb;color:#fff;font-weight:bold;border-radius:8px;font-size:13px;">🏪 My Shop</button>
-              <button type="button" onclick="toggleCreatePost();document.getElementById('createPostBox')?.scrollIntoView({behavior:'smooth'});" style="margin:0;padding:9px;background:#334155;color:#fff;font-weight:bold;border-radius:8px;font-size:13px;">➕ Create Post</button>
+              <button type="button" id="scProfRankBtnV58" onclick="if(typeof window.openSwiftRankPreviewV58==='function')window.openSwiftRankPreviewV58();" style="margin:0;padding:9px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-weight:bold;border-radius:8px;font-size:13px;">🏆 Rank</button>
             </div>
 
             <!-- EDIT DETAILS & PUBLIC/HIDE TOGGLES -->
@@ -27675,6 +27773,239 @@
           }
         };
       }
+    })();
+
+  
+
+    // === PROFILE CLEAN LAYOUT & SLIM TABS V58 ===
+    (function () {
+      let _busy = false;
+      let _timer = null;
+
+      function _T(en, hi) {
+        return (typeof T === "function") ? T(en, hi) : en;
+      }
+
+      window.openSwiftRankPreviewV58 = function () {
+        const msg = _T(
+          "🏆 Rank & Challenges coming soon! Your 3 KM area rank, points, and challenges will appear here in the next update.",
+          "🏆 रैंक और चैलेंज जल्द आ रहा है! अगले अपडेट में आपके 3 KM एरिया की रैंक, पॉइंट्स और चैलेंज यहीं दिखेंगे।"
+        );
+        if (typeof swiftAlert === "function") swiftAlert(msg);
+        else alert(msg);
+      };
+
+      function _schedulePolish(delay) {
+        clearTimeout(_timer);
+        _timer = setTimeout(_polishProfileV58, delay || 35);
+      }
+
+      function _findTabBar(pv) {
+        const tabRe = /(posts|photos|videos|friends|पोस्ट|फोटो|फ़ोटो|वीडियो|दोस्त)/i;
+        const btns = Array.from(pv.querySelectorAll("button")).filter(b => {
+          if (b.closest("#threeLinesSettingsModal, #fbEditDetailsBox")) return false;
+          const t = (b.innerText || b.textContent || "").trim();
+          return tabRe.test(t);
+        });
+        if (btns.length < 4) return null;
+        const groups = new Map();
+        for (const b of btns) {
+          const par = b.parentElement;
+          if (!par || par === pv) continue;
+          if (!groups.has(par)) groups.set(par, []);
+          groups.get(par).push(b);
+        }
+        for (const [par, list] of groups.entries()) {
+          if (list.length >= 4 && list.length <= 6) {
+            const joined = list.map(x => (x.innerText || x.textContent || "")).join(" ");
+            if (
+              /posts|पोस्ट/i.test(joined) &&
+              /photos|फोटो|फ़ोटो/i.test(joined) &&
+              /videos|वीडियो/i.test(joined) &&
+              /friends|दोस्त/i.test(joined)
+            ) {
+              return { bar: par, btns: list };
+            }
+          }
+        }
+        return null;
+      }
+
+      function _isPostsTabActive(tabBtns) {
+        const postsBtn = tabBtns.find(b => /posts|पोस्ट/i.test(b.innerText || b.textContent || ""));
+        if (!postsBtn) return true;
+        const isAct = (b) => {
+          if (b.classList.contains("active") || b.classList.contains("is-active") || b.getAttribute("aria-selected") === "true") return true;
+          try {
+            const bg = window.getComputedStyle(b).backgroundColor || "";
+            const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+            if (m) {
+              const r = +m[1], bl = +m[3];
+              if (bl > 140 && bl > r + 40) return true;
+            }
+          } catch (e) {}
+          return false;
+        };
+        if (isAct(postsBtn)) return true;
+        for (const b of tabBtns) {
+          if (b !== postsBtn && isAct(b)) return false;
+        }
+        return true;
+      }
+
+      function _hideDuplicateBioCard(pv) {
+        if (!document.getElementById("fbProfileContainer")) return;
+        const skipSel = "#fbProfileContainer, #threeLinesSettingsModal, #fbEditDetailsBox";
+        const targets = pv.querySelectorAll(".sc-bio-details-list, [class*='sc-bio-text'], [class*='sc-bio-txt']");
+        targets.forEach(el => {
+          if (el.closest(skipSel)) return;
+          if (el.style.display !== "none") el.style.display = "none";
+
+          // Hide duplicate bio text sitting right above .sc-bio-details-list
+          if (el.classList.contains("sc-bio-details-list")) {
+            const prev = el.previousElementSibling;
+            if (prev && !prev.closest(skipSel) && !prev.querySelector(".sc-social-sq, a[href], button")) {
+              if (prev.style.display !== "none") prev.style.display = "none";
+            }
+          }
+
+          const card = el.parentElement;
+          if (!card || card === pv || card.closest(skipSel)) return;
+
+          const hasSocial = !!card.querySelector(".sc-social-sq, a[href]");
+          if (!hasSocial) {
+            if (card.style.display !== "none") card.style.display = "none";
+          } else {
+            const sr = card.querySelector(".sc-social-row");
+            if (sr && !sr.classList.contains("no-top-border")) sr.classList.add("no-top-border");
+          }
+        });
+      }
+
+      function _ensureRankBtnInHeader() {
+        const fbWrap = document.getElementById("fbProfileContainer");
+        if (!fbWrap) return;
+        fbWrap.querySelectorAll("button").forEach(b => {
+          if (b.id === "scProfRankBtnV58" || b.closest("#fbEditDetailsBox")) return;
+          const t = (b.innerText || b.textContent || "").trim();
+          const oc = String(b.getAttribute("onclick") || "");
+          if (oc.includes("toggleCreatePost") || /^[➕+]\s*Create Post$/i.test(t)) {
+            b.id = "scProfRankBtnV58";
+            b.setAttribute("onclick", "if(typeof window.openSwiftRankPreviewV58==='function')window.openSwiftRankPreviewV58();");
+            b.textContent = "🏆 Rank";
+          }
+        });
+      }
+
+      function _polishProfileV58() {
+        if (_busy) return;
+        const pv = document.getElementById("profileView");
+        if (!pv) return;
+        _busy = true;
+        try {
+          _ensureRankBtnInHeader();
+          _hideDuplicateBioCard(pv);
+
+          const glanceRow = pv.querySelector("#fbProfileContainer .fb-glance-row");
+          if (glanceRow && glanceRow.parentElement && !glanceRow.parentElement.classList.contains("sc-v58-no-border")) {
+            glanceRow.parentElement.classList.add("sc-v58-no-border");
+          }
+
+          const found = _findTabBar(pv);
+          if (found) {
+            const { bar, btns } = found;
+            if (!bar.classList.contains("sc-v58-tabbar")) bar.classList.add("sc-v58-tabbar");
+            if (bar.parentElement && bar.parentElement !== pv && bar.parentElement.children.length <= 2) {
+              if (!bar.parentElement.classList.contains("sc-v58-no-border")) {
+                bar.parentElement.classList.add("sc-v58-no-border");
+              }
+            }
+            btns.forEach(b => {
+              if (!b.classList.contains("sc-v58-tab")) b.classList.add("sc-v58-tab");
+              if (!b.dataset.scV58Bound) {
+                b.dataset.scV58Bound = "1";
+                b.addEventListener("click", () => {
+                  _schedulePolish(35);
+                  setTimeout(_polishProfileV58, 160);
+                });
+              }
+              b.querySelectorAll("span, div, small, b").forEach(sp => {
+                const txt = (sp.textContent || "").trim();
+                if (/^\d+$/.test(txt) && !sp.classList.contains("sc-v58-cnt")) {
+                  sp.classList.add("sc-v58-cnt");
+                }
+              });
+            });
+
+            let cpBar = document.getElementById("scCreatePostBarV58");
+            if (!cpBar) {
+              cpBar = document.createElement("button");
+              cpBar.type = "button";
+              cpBar.id = "scCreatePostBarV58";
+              cpBar.textContent = _T("➕ Create Post", "➕ नई पोस्ट बनाएँ");
+              cpBar.addEventListener("click", () => {
+                if (typeof toggleCreatePost === "function") toggleCreatePost();
+                const box = document.getElementById("createPostBox");
+                if (box && typeof box.scrollIntoView === "function") {
+                  box.scrollIntoView({ behavior: "smooth" });
+                }
+              });
+            }
+            if (cpBar.previousElementSibling !== bar) {
+              bar.insertAdjacentElement("afterend", cpBar);
+            }
+            const wantDisp = _isPostsTabActive(btns) ? "flex" : "none";
+            if (cpBar.style.display !== wantDisp) cpBar.style.display = wantDisp;
+          }
+        } catch (e) {
+          console.warn("profile v58 polish warning:", e);
+        } finally {
+          _busy = false;
+        }
+      }
+
+      const _prevRfb58 = window.renderFacebookUserProfile;
+      if (typeof _prevRfb58 === "function") {
+        window.renderFacebookUserProfile = function () {
+          const r = _prevRfb58.apply(this, arguments);
+          _polishProfileV58();
+          setTimeout(_polishProfileV58, 150);
+          return r;
+        };
+      }
+      const _prevSw58 = window.switchToMainTab;
+      if (typeof _prevSw58 === "function") {
+        window.switchToMainTab = function (tab) {
+          const r = _prevSw58.apply(this, arguments);
+          if (tab === "profile") {
+            _schedulePolish(30);
+            setTimeout(_polishProfileV58, 180);
+          }
+          return r;
+        };
+      }
+
+      function _attachObs() {
+        const pv = document.getElementById("profileView");
+        if (!pv || pv.dataset.scV58Obs) return;
+        pv.dataset.scV58Obs = "1";
+        if (typeof MutationObserver !== "undefined") {
+          const obs = new MutationObserver(() => {
+            if (_busy || pv.style.display === "none") return;
+            _schedulePolish(35);
+          });
+          obs.observe(pv, { childList: true, subtree: true });
+        }
+        _schedulePolish(50);
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", _attachObs);
+      } else {
+        _attachObs();
+      }
+      setTimeout(_attachObs, 500);
+      setTimeout(_polishProfileV58, 1200);
     })();
 
   </script>
