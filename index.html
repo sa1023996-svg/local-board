@@ -6160,12 +6160,44 @@
     };
 
     async function uploadToCloudinary(fileOrBlob, resourceType) {
+      // === SAFE MEDIA UPLOAD FIX V53 ===
+      window.__scLastUploadError = "";
+      if (!fileOrBlob) {
+        window.__scLastUploadError = "No file selected";
+        return "";
+      }
+      const rType = resourceType || "auto";
+      const timeoutMs = (rType === "video") ? 60000 : 25000;
       const fd = new FormData();
       fd.append("file", fileOrBlob);
       fd.append("upload_preset", UPLOAD_PRESET);
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resourceType}/upload`, { method: "POST", body: fd });
-      const data = await res.json();
-      return data.secure_url || "";
+      const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+      try {
+        const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${rType}/upload`, {
+          method: "POST",
+          body: fd,
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        let data = null;
+        try { data = await res.json(); } catch (e) {}
+        if (!res.ok || !data || !data.secure_url) {
+          const msg = (data && data.error && data.error.message) ? data.error.message : (`HTTP ${res.status}`);
+          window.__scLastUploadError = msg;
+          console.error("Cloudinary upload error:", res.status, msg);
+          return "";
+        }
+        return data.secure_url;
+      } catch (err) {
+        const msg = (err && err.name === "AbortError")
+          ? `Timeout (${Math.round(timeoutMs / 1000)}s)`
+          : ((err && err.message) ? err.message : "Network error");
+        window.__scLastUploadError = msg;
+        console.error("Cloudinary fetch failed:", msg);
+        return "";
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
     }
 
     window.uploadProfilePic = async (kind) => {
@@ -6240,14 +6272,44 @@
     };
 
     async function uploadEnhancedPhoto(kind, rawFile) {
-      const st = photoState[kind];
+      window.__scLastUploadError = "";
+      const st = (typeof photoState === "object" && photoState && photoState[kind]) ? photoState[kind] : { img: null, mode: "orig" };
       let fileToUpload = rawFile;
-      if (st.img && st.mode !== 'orig') {
-        const canvas = document.getElementById(kind + "Canvas");
-        fileToUpload = await new Promise(res => canvas.toBlob(b => res(b), "image/jpeg", 0.9));
+      try {
+        if (st.img && st.mode !== "orig") {
+          const canvas = document.getElementById(kind + "Canvas");
+          if (canvas && canvas.width > 0 && canvas.height > 0) {
+            const blob = await new Promise((res) => {
+              try { canvas.toBlob((b) => res(b || null), "image/jpeg", 0.85); } catch (e) { res(null); }
+            });
+            if (blob) fileToUpload = blob;
+          }
+        } else if (rawFile && rawFile.size && rawFile.size > 900000 && st.img) {
+          const maxW = 1280;
+          const sc = Math.min(1, maxW / Math.max(st.img.width || 1, st.img.height || 1));
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round((st.img.width || 1) * sc));
+          c.height = Math.max(1, Math.round((st.img.height || 1) * sc));
+          const ctx = c.getContext("2d");
+          if (ctx) {
+            ctx.drawImage(st.img, 0, 0, c.width, c.height);
+            const blob = await new Promise((res) => {
+              try { c.toBlob((b) => res(b || null), "image/jpeg", 0.82); } catch (e) { res(null); }
+            });
+            if (blob) fileToUpload = blob;
+          }
+        }
+      } catch (e) {
+        console.warn("Photo prepare warning:", e);
+        fileToUpload = rawFile;
+      }
+
+      if (!fileToUpload) {
+        window.__scLastUploadError = "Could not read photo file";
+        return "";
       }
       let url = await uploadToCloudinary(fileToUpload, "image");
-      if (url && st.mode !== 'orig') url = url.replace("/upload/", "/upload/e_improve,q_auto/");
+      if (url && st.mode !== "orig") url = url.replace("/upload/", "/upload/e_improve,q_auto/");
       return url;
     }
 
@@ -12332,21 +12394,59 @@
 
     // 1) Smart Cloudinary Upload with Separate Folders (Daily vs Shop Permanent) + Safe Fallback
     async function uploadSwiftMedia(fileOrBlob, resourceType, folderName) {
+      window.__scLastUploadError = "";
+      if (!fileOrBlob) {
+        window.__scLastUploadError = "No file selected";
+        return "";
+      }
+      const rType = resourceType || "auto";
+      const sizeMb = fileOrBlob.size ? (fileOrBlob.size / (1024 * 1024)) : 0;
+      if (rType === "video" && sizeMb > 60) {
+        window.__scLastUploadError = `Video too large (${sizeMb.toFixed(1)} MB, max 60 MB)`;
+        return "";
+      }
+      const timeoutMs = (rType === "video") ? 65000 : 25000;
       const tryUpload = async (useFolder) => {
         const fd = new FormData();
         fd.append("file", fileOrBlob);
         fd.append("upload_preset", UPLOAD_PRESET);
         if (useFolder && folderName) fd.append("folder", folderName);
-        const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resourceType}/upload`, {
-          method: "POST",
-          body: fd
-        });
-        const data = await res.json();
-        return data.secure_url || "";
+        const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+        try {
+          const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${rType}/upload`, {
+            method: "POST",
+            body: fd,
+            signal: ctrl ? ctrl.signal : undefined
+          });
+          let data = null;
+          try { data = await res.json(); } catch (e) {}
+          if (!res.ok || !data || !data.secure_url) {
+            const msg = (data && data.error && data.error.message) ? data.error.message : (`HTTP ${res.status}`);
+            window.__scLastUploadError = msg;
+            console.error("uploadSwiftMedia error:", res.status, msg);
+            return { url: "", err: msg, status: res.status };
+          }
+          return { url: data.secure_url, err: "", status: res.status };
+        } catch (err) {
+          const msg = (err && err.name === "AbortError")
+            ? `Timeout (${Math.round(timeoutMs / 1000)}s)`
+            : ((err && err.message) ? err.message : "Network error");
+          window.__scLastUploadError = msg;
+          console.error("uploadSwiftMedia fetch failed:", msg);
+          return { url: "", err: msg, status: 0 };
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
       };
-      let url = await tryUpload(true);
-      if (!url) url = await tryUpload(false);
-      return url;
+
+      const first = await tryUpload(true);
+      if (first.url) return first.url;
+      if (folderName && first.status === 400 && !String(first.err).toLowerCase().includes("preset")) {
+        const second = await tryUpload(false);
+        if (second.url) return second.url;
+      }
+      return "";
     }
 
     function toCompressedVideoUrl(rawUrl) {
@@ -27039,6 +27139,73 @@
       _initCustSvc();
       setTimeout(_initCustSvc, 500);
       setTimeout(_initCustSvc, 1500);
+    })();
+
+  
+
+    // === SAFE POST BUTTON & STALE VIDEO GUARD V53 ===
+    (function () {
+      function _T(en, hi) {
+        return (typeof T === "function") ? T(en, hi) : en;
+      }
+
+      // Clear stale video selection whenever a user picks a new photo
+      const _origPreviewPhoto = window.previewPhoto;
+      if (typeof _origPreviewPhoto === "function") {
+        window.previewPhoto = function () {
+          try {
+            if (typeof selectedPostVideoFile !== "undefined") selectedPostVideoFile = null;
+          } catch (e) {}
+          const vi = document.getElementById("videoInput");
+          if (vi) vi.value = "";
+          return _origPreviewPhoto.apply(this, arguments);
+        };
+      }
+
+      // Clear stale photo selection when a user picks a video for a normal post
+      document.addEventListener("change", (e) => {
+        const el = e.target;
+        if (el && el.id === "videoInput" && el.files && el.files[0]) {
+          const pi = document.getElementById("photoInput");
+          if (pi) pi.value = "";
+          const pb = document.getElementById("profPreviewBox");
+          if (pb) pb.style.display = "none";
+          try {
+            if (typeof photoState === "object" && photoState && photoState.prof) {
+              photoState.prof.img = null;
+            }
+          } catch (err) {}
+        }
+      }, true);
+
+      // Wrap sendPost so Post button never stays stuck and real upload error is shown
+      const _origSendPost = window.sendPost;
+      if (typeof _origSendPost === "function") {
+        window.sendPost = async function () {
+          window.__scLastUploadError = "";
+          const postBtn = document.getElementById("uiPostBtn");
+          const statusEl = document.getElementById("mediaStatus");
+          try {
+            return await _origSendPost.apply(this, arguments);
+          } catch (err) {
+            const msg = window.__scLastUploadError || (err && err.message) || "Upload failed";
+            if (statusEl) statusEl.innerText = "❌ " + msg;
+            if (typeof swiftAlert === "function") {
+              swiftAlert(_T("Post failed: " + msg, "पोस्ट नहीं हो सकी: " + msg));
+            } else {
+              alert("Post failed: " + msg);
+            }
+          } finally {
+            if (postBtn) postBtn.disabled = false;
+            if (window.__scLastUploadError && statusEl) {
+              statusEl.innerText = "❌ " + _T("Upload failed: ", "अपलोड फेल: ") + window.__scLastUploadError;
+              if (typeof swiftToast === "function") {
+                swiftToast("❌ " + window.__scLastUploadError);
+              }
+            }
+          }
+        };
+      }
     })();
 
   </script>
