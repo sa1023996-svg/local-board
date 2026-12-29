@@ -5815,6 +5815,28 @@
       border: none !important;
     }
   </style>
+
+  <script id="scInitTabV59">
+    (function () {
+      try {
+        var h = String(location.hash || "").replace(/^#/, "").split("/")[0].toLowerCase().trim();
+        var s = "";
+        try { s = String(sessionStorage.getItem("swiftcart_active_tab") || "").toLowerCase().trim(); } catch (e) {}
+        var l = "";
+        try {
+          var nav = (typeof performance !== "undefined" && performance.getEntriesByType)
+            ? performance.getEntriesByType("navigation")[0]
+            : null;
+          if (nav && nav.type === "reload") {
+            l = String(localStorage.getItem("swiftcart_last_tab_v59") || "").toLowerCase().trim();
+          }
+        } catch (e) {}
+        window.__scInitTabV59 = h || s || l || "home";
+      } catch (e) {
+        window.__scInitTabV59 = "home";
+      }
+    })();
+  </script>
 </head>
 <body>
   <!-- MANDATORY 3 KM GPS LOCATION GATE (PHASE 1) -->
@@ -9363,18 +9385,7 @@
       } catch (err) {}
     }, true);
 
-    // Restore exact tab on page refresh instead of jumping back to Home
-    setTimeout(() => {
-      getBottomNavEl();
-      const hashTab = (location.hash || "").replace("#", "").split("/")[0];
-      const savedTab = hashTab || sessionStorage.getItem("swiftcart_active_tab") || "home";
-      if (savedTab && savedTab !== "home") {
-        try { history.replaceState({ tab: "home", sub: null }, "", "#home"); } catch (e) {}
-        switchToMainTab(savedTab, true);
-      } else {
-        try { history.replaceState({ tab: "home", sub: null }, "", "#home"); } catch (e) {}
-      }
-    }, 750);
+    // [V59] Old 750ms tab restore replaced by V59 restore below
 
     // --- FACEBOOK-STYLE USER & SHOP PROFILE, SETTINGS MENU & CLEAN CHAT ---
     let fbExtraDetails = JSON.parse(localStorage.getItem("swiftcart_fb_details") || '{"bio":"","livesIn":"","fromPlace":"","worksAt":"","studiedAt":"","showLives":true,"showFrom":true,"showWorks":true,"showStudied":true}');
@@ -28006,6 +28017,111 @@
       }
       setTimeout(_attachObs, 500);
       setTimeout(_polishProfileV58, 1200);
+    })();
+
+  
+
+    // === KEEP EXACT TAB ON REFRESH V59 ===
+    (function () {
+      const VALID_TABS = ["home", "shops", "buysell", "merchant", "friends", "profile"];
+      const VIEW_MAP = {
+        home: "homeView",
+        shops: "shopsView",
+        buysell: "buySellView",
+        merchant: "merchantView",
+        friends: "friendsView",
+        profile: "profileView"
+      };
+
+      let _userClickedTab = false;
+      const _rawInit = String(window.__scInitTabV59 || "").toLowerCase().trim();
+      const _targetTab = VALID_TABS.includes(_rawInit) ? _rawInit : "home";
+
+      function _saveTab(t) {
+        if (!VALID_TABS.includes(t)) return;
+        try { sessionStorage.setItem("swiftcart_active_tab", t); } catch (e) {}
+        try { localStorage.setItem("swiftcart_last_tab_v59", t); } catch (e) {}
+      }
+
+      function _syncHash(t) {
+        if (!VALID_TABS.includes(t)) return;
+        try {
+          const curHash = String(location.hash || "");
+          const curBase = curHash.replace(/^#/, "").split("/")[0].toLowerCase().trim();
+          if (curBase !== t) {
+            history.replaceState({ tab: t, sub: null }, "", "#" + t);
+          }
+        } catch (e) {}
+      }
+
+      function _isViewVisible(t) {
+        const id = VIEW_MAP[t];
+        if (!id) return false;
+        const el = document.getElementById(id);
+        if (!el) return false;
+        if (el.style.display === "none") return false;
+        try {
+          return window.getComputedStyle(el).display !== "none";
+        } catch (e) {
+          return true;
+        }
+      }
+
+      // Wrap window.switchToMainTab so every tab (including merchant) is saved and hash stays synced
+      const _prevSw59 = window.switchToMainTab;
+      if (typeof _prevSw59 === "function") {
+        window.switchToMainTab = function (tab) {
+          const t = String(tab || "home").toLowerCase().trim();
+          const res = _prevSw59.apply(this, arguments);
+          if (VALID_TABS.includes(t)) {
+            _saveTab(t);
+            _syncHash(t);
+          }
+          return res;
+        };
+      }
+
+      // Keep storage synced when user presses browser/phone Back button
+      window.addEventListener("popstate", () => {
+        const h = String(location.hash || "").replace(/^#/, "").split("/")[0].toLowerCase().trim();
+        if (VALID_TABS.includes(h)) _saveTab(h);
+      });
+
+      // Cancel auto-restore if user manually taps any bottom nav button
+      document.addEventListener("click", (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest("#swiftBottomNav button") : null;
+        if (btn) _userClickedTab = true;
+      }, true);
+
+      function _restoreTabV59() {
+        if (_userClickedTab) return;
+        if (!_targetTab || _targetTab === "home") {
+          _saveTab("home");
+          if (!location.hash) _syncHash("home");
+          return;
+        }
+        if (_isViewVisible(_targetTab)) {
+          _saveTab(_targetTab);
+          _syncHash(_targetTab);
+          return;
+        }
+        if (typeof window.switchToMainTab === "function") {
+          try {
+            window.switchToMainTab(_targetTab, false);
+          } catch (e) {
+            console.warn("V59 restore tab warning:", e);
+          }
+        }
+      }
+
+      // Restore fast and verify once after async scripts settle (only acts if target view isn't visible yet)
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => setTimeout(_restoreTabV59, 60));
+      } else {
+        setTimeout(_restoreTabV59, 60);
+      }
+      setTimeout(_restoreTabV59, 450);
+      setTimeout(_restoreTabV59, 1000);
     })();
 
   </script>
