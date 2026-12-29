@@ -5837,6 +5837,67 @@
       }
     })();
   </script>
+
+  <style id="scSettingsV60Style">
+    /* === HIDE STRAY PROFILE BUTTONS INSIDE SETTINGS V60 === */
+    #threeLinesSettingsModal #scProfRankBtnV58,
+    #threeLinesSettingsModal button[onclick*="openSwiftRankPreviewV58"],
+    #threeLinesSettingsModal #scCreatePostBarV58,
+    #settingsModalSlot #scProfRankBtnV58,
+    #settingsModalSlot button[onclick*="openSwiftRankPreviewV58"],
+    #settingsModalSlot #scCreatePostBarV58 {
+      display: none !important;
+    }
+  </style>
+  <script id="scInitSettingsLangV60">
+    (function () {
+      // Sync conflicting appLang and swiftcart_lang_short keys before app scripts run
+      try {
+        var a = String(localStorage.getItem("appLang") || "").toLowerCase().trim();
+        var sh = String(localStorage.getItem("swiftcart_lang_short") || "").trim();
+        var shLow = sh.toLowerCase();
+        var isHi = null;
+        if (shLow === "en" || shLow === "english") isHi = false;
+        else if (sh === "हिं" || shLow === "hi" || shLow === "hindi") isHi = true;
+        else if (a === "hi") isHi = true;
+        else if (a === "en") isHi = false;
+        if (isHi !== null) {
+          var wantA = isHi ? "hi" : "en";
+          var wantS = isHi ? "हिं" : "EN";
+          if (a !== wantA) localStorage.setItem("appLang", wantA);
+          if (sh !== wantS) localStorage.setItem("swiftcart_lang_short", wantS);
+        }
+      } catch (e) {}
+
+      // Detect if user reloaded while Settings & Privacy was open (skip on logout -> #home)
+      try {
+        var hBase = String(location.hash || "").replace(/^#/, "").split("/")[0].toLowerCase().trim();
+        var sTab = "";
+        try { sTab = String(sessionStorage.getItem("swiftcart_active_tab") || "").toLowerCase().trim(); } catch (e) {}
+        var sOpen = "";
+        try { sOpen = String(sessionStorage.getItem("swiftcart_settings_open_v60") || ""); } catch (e) {}
+        var isReload = false;
+        try {
+          var nav = (typeof performance !== "undefined" && performance.getEntriesByType)
+            ? performance.getEntriesByType("navigation")[0]
+            : null;
+          isReload = !!(nav && nav.type === "reload");
+        } catch (e) {}
+
+        if (hBase === "home" && !sTab) {
+          try { sessionStorage.removeItem("swiftcart_settings_open_v60"); } catch (e) {}
+          window.__scRestoreSettingsV60 = false;
+        } else if (isReload && sOpen === "1" && (hBase === "profile" || (!hBase && sTab === "profile"))) {
+          window.__scRestoreSettingsV60 = true;
+          window.__scInitTabV59 = "profile";
+        } else {
+          window.__scRestoreSettingsV60 = false;
+        }
+      } catch (e) {
+        window.__scRestoreSettingsV60 = false;
+      }
+    })();
+  </script>
 </head>
 <body>
   <!-- MANDATORY 3 KM GPS LOCATION GATE (PHASE 1) -->
@@ -28122,6 +28183,267 @@
       }
       setTimeout(_restoreTabV59, 450);
       setTimeout(_restoreTabV59, 1000);
+    })();
+
+  
+
+    // === SETTINGS PERSIST, LANG SYNC & RANK HIDE V60 ===
+    (function () {
+      const SETTINGS_KEY = "swiftcart_settings_open_v60";
+      let _userClosedSettings = false;
+      let _pushedBackState = false;
+      let _restoreWindowDone = false;
+      let _langTimer = null;
+
+      let _lastAppLang = "";
+      let _lastShortLang = "";
+      try {
+        _lastAppLang = String(localStorage.getItem("appLang") || "").toLowerCase().trim();
+        _lastShortLang = String(localStorage.getItem("swiftcart_lang_short") || "").trim();
+      } catch (e) {}
+
+      function _isSettingsOpen(sm) {
+        if (!sm) return false;
+        if (sm.classList.contains("sc-subpage-active")) return true;
+        if (sm.style.display === "none") return false;
+        try {
+          return window.getComputedStyle(sm).display !== "none";
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function _syncLangKeysV60() {
+        let a = "", sh = "";
+        try {
+          a = String(localStorage.getItem("appLang") || "").toLowerCase().trim();
+          sh = String(localStorage.getItem("swiftcart_lang_short") || "").trim();
+        } catch (e) {
+          return false;
+        }
+        const shLow = sh.toLowerCase();
+        const shIsHi = (sh === "हिं" || shLow === "hi" || shLow === "hindi");
+        const shIsEn = (shLow === "en" || shLow === "english");
+        let isHi;
+        if (a !== _lastAppLang && (a === "hi" || a === "en")) {
+          isHi = (a === "hi");
+        } else if (sh !== _lastShortLang && (shIsHi || shIsEn)) {
+          isHi = shIsHi;
+        } else if (shIsEn) {
+          isHi = false;
+        } else if (shIsHi) {
+          isHi = true;
+        } else {
+          isHi = (a === "hi");
+        }
+        const wantA = isHi ? "hi" : "en";
+        const wantS = isHi ? "हिं" : "EN";
+        try {
+          if (a !== wantA) localStorage.setItem("appLang", wantA);
+          if (sh !== wantS) localStorage.setItem("swiftcart_lang_short", wantS);
+        } catch (e) {}
+        _lastAppLang = wantA;
+        _lastShortLang = wantS;
+
+        const sel = document.getElementById("langSelect");
+        if (sel && sel.value !== wantA) {
+          try { sel.value = wantA; } catch (e) {}
+        }
+        return isHi;
+      }
+
+      function _replaceTextNodes(root, re, replacement) {
+        if (!root) return;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+        let node;
+        while ((node = walker.nextNode())) {
+          const val = node.nodeValue || "";
+          if (re.test(val)) {
+            const next = val.replace(re, replacement);
+            if (next !== val) node.nodeValue = next;
+          }
+        }
+      }
+
+      function _applySettingsLangV60(isHi) {
+        const sm = document.getElementById("threeLinesSettingsModal");
+        if (!sm) return;
+
+        // Exact legal IDs
+        const lp = sm.querySelector("#scLblPrivacyPolicy");
+        const lt = sm.querySelector("#scLblTerms");
+        const ld = sm.querySelector("#scLblDelAcc");
+        if (lp) lp.textContent = isHi ? "📄 प्राइवेसी पॉलिसी" : "📄 Privacy Policy";
+        if (lt) lt.textContent = isHi ? "📜 नियम व शर्तें" : "📜 Terms & Conditions";
+        if (ld) ld.textContent = isHi ? "🗑️ अकाउंट डिलीट करें" : "🗑️ Delete Account";
+
+        // Safe text-node replacements (keep "App Language:" & "Account Synced" intact so scCleanSettingsModalSlot still matches them)
+        const pairs = [
+          [/Settings\s*&\s*Privacy|सेटिंग्स\s*और\s*प्राइवेसी/g, isHi ? "सेटिंग्स और प्राइवेसी" : "Settings & Privacy"],
+          [/App\s*Language\s*:\s*(English|हिन्दी\s*\(Hindi\)|हिन्दी|Hindi)/gi, isHi ? "App Language: हिन्दी (Hindi)" : "App Language: English"],
+          [/^\s*(English|हिन्दी\s*\(Hindi\)|हिन्दी|Hindi)\s*$/i, isHi ? "हिन्दी (Hindi)" : "English"],
+          [/Dark\s*\/\s*Light\s*Theme|डार्क\s*\/\s*लाइट\s*थीम/g, isHi ? "डार्क / लाइट थीम" : "Dark / Light Theme"],
+          [/Switch\s*Theme|थीम\s*बदलें/g, isHi ? "थीम बदलें" : "Switch Theme"],
+          [/Lock\s*My\s*Profile|मेरी\s*प्रोफ़ाइल\s*लॉक\s*करें/g, isHi ? "मेरी प्रोफ़ाइल लॉक करें" : "Lock My Profile"],
+          [/All\s*Devices|सभी\s*डिवाइस/g, isHi ? "सभी डिवाइस" : "All Devices"],
+          [/^\s*(Change|बदलें)\s*$/i, isHi ? "बदलें" : "Change"],
+          [/^\s*(Logout|लॉगआउट)\s*$/i, isHi ? "लॉगआउट" : "Logout"],
+          [/⬅\s*(Back|वापस)/g, isHi ? "⬅ वापस" : "⬅ Back"]
+        ];
+        pairs.forEach(([re, rep]) => _replaceTextNodes(sm, re, rep));
+      }
+
+      function _syncAndApplyLangV60() {
+        const isHi = _syncLangKeysV60();
+        _applySettingsLangV60(isHi);
+      }
+
+      function _openSettingsV60() {
+        if (_userClosedSettings) return;
+        const sm = document.getElementById("threeLinesSettingsModal");
+        if (!sm) return;
+        if (_isSettingsOpen(sm)) {
+          _syncAndApplyLangV60();
+          return;
+        }
+        if (typeof window.switchToMainTab === "function") {
+          const pv = document.getElementById("profileView");
+          if (!pv || pv.style.display === "none") {
+            try { window.switchToMainTab("profile", false); } catch (e) {}
+          }
+        }
+        if (typeof window.scCleanSettingsModalSlot === "function") {
+          try { window.scCleanSettingsModalSlot(); } catch (e) {}
+        }
+        sm.classList.add("sc-subpage-active");
+        sm.style.display = "block";
+        if (typeof setBottomBarVisible === "function") {
+          try { setBottomBarVisible(false); } catch (e) {}
+        }
+        if (!_pushedBackState) {
+          _pushedBackState = true;
+          if (typeof pushSubScreenState === "function") {
+            try { pushSubScreenState("settings"); } catch (e) {}
+          } else {
+            try { history.pushState({ tab: "profile", sub: "settings", scV60: 1 }, "", "#profile"); } catch (e) {}
+          }
+        }
+        try { sessionStorage.setItem(SETTINGS_KEY, "1"); } catch (e) {}
+        clearTimeout(_langTimer);
+        _langTimer = setTimeout(_syncAndApplyLangV60, 50);
+        setTimeout(_syncAndApplyLangV60, 260);
+      }
+
+      // Close restored Settings modal cleanly on browser/phone Back button
+      window.addEventListener("popstate", (ev) => {
+        if (!_pushedBackState) return;
+        const sm = document.getElementById("threeLinesSettingsModal");
+        if (!sm || !_isSettingsOpen(sm)) return;
+        const st = (ev && ev.state) ? ev.state : {};
+        if (st.sub === "settings" || st.scOverlay === "legal") return;
+        _userClosedSettings = true;
+        _pushedBackState = false;
+        sm.classList.remove("sc-subpage-active");
+        sm.style.display = "none";
+        try { sessionStorage.removeItem(SETTINGS_KEY); } catch (e) {}
+        if (typeof setBottomBarVisible === "function") {
+          try { setBottomBarVisible(true); } catch (e) {}
+        }
+      });
+
+      function _bindLangAndClicks() {
+        const sel = document.getElementById("langSelect");
+        if (sel && !sel.dataset.scV60Bound) {
+          sel.dataset.scV60Bound = "1";
+          sel.addEventListener("change", () => {
+            const isHi = String(sel.value || "").toLowerCase() === "hi";
+            try {
+              localStorage.setItem("appLang", isHi ? "hi" : "en");
+              localStorage.setItem("swiftcart_lang_short", isHi ? "हिं" : "EN");
+            } catch (e) {}
+            _lastAppLang = isHi ? "hi" : "en";
+            _lastShortLang = isHi ? "हिं" : "EN";
+            setTimeout(_syncAndApplyLangV60, 50);
+            setTimeout(_syncAndApplyLangV60, 250);
+          });
+        }
+      }
+
+      document.addEventListener("click", (e) => {
+        const t = e.target;
+        if (!t || !t.closest) return;
+        const sm = t.closest("#threeLinesSettingsModal");
+        if (sm) {
+          const btn = t.closest("button");
+          if (btn) {
+            const oc = String(btn.getAttribute("onclick") || "");
+            const txt = (btn.textContent || "").trim();
+            if (/logout|लॉगआउट/i.test(txt)) {
+              _userClosedSettings = true;
+              _pushedBackState = false;
+              try { sessionStorage.removeItem(SETTINGS_KEY); } catch (err) {}
+            } else if (oc.includes("triggerAppBack")) {
+              _userClosedSettings = true;
+              try { sessionStorage.removeItem(SETTINGS_KEY); } catch (err) {}
+              setTimeout(() => {
+                if (sm.style.display === "none") sm.classList.remove("sc-subpage-active");
+              }, 120);
+            }
+            setTimeout(_syncAndApplyLangV60, 80);
+            setTimeout(_syncAndApplyLangV60, 320);
+          }
+          return;
+        }
+        if (t.closest("#swiftBottomNav button")) {
+          _userClosedSettings = true;
+          try { sessionStorage.removeItem(SETTINGS_KEY); } catch (err) {}
+        }
+      }, true);
+
+      function _attachSettingsObserver() {
+        const sm = document.getElementById("threeLinesSettingsModal");
+        if (!sm || sm.dataset.scV60Obs) return;
+        sm.dataset.scV60Obs = "1";
+        if (typeof MutationObserver !== "undefined") {
+          const obs = new MutationObserver(() => {
+            const open = _isSettingsOpen(sm);
+            if (!open && window.__scRestoreSettingsV60 && !_restoreWindowDone && !_userClosedSettings) {
+              return;
+            }
+            try {
+              if (open) sessionStorage.setItem(SETTINGS_KEY, "1");
+              else {
+                sessionStorage.removeItem(SETTINGS_KEY);
+                _pushedBackState = false;
+              }
+            } catch (e) {}
+            if (open) {
+              clearTimeout(_langTimer);
+              _langTimer = setTimeout(_syncAndApplyLangV60, 45);
+            }
+          });
+          obs.observe(sm, { attributes: true, attributeFilter: ["style", "class"] });
+        }
+      }
+
+      function _initV60() {
+        _bindLangAndClicks();
+        _attachSettingsObserver();
+        _syncAndApplyLangV60();
+        if (window.__scRestoreSettingsV60) {
+          setTimeout(_openSettingsV60, 180);
+          setTimeout(_openSettingsV60, 600);
+          setTimeout(_openSettingsV60, 1150);
+        }
+        setTimeout(() => { _restoreWindowDone = true; }, 1600);
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", _initV60);
+      } else {
+        _initV60();
+      }
+      setTimeout(_syncAndApplyLangV60, 900);
     })();
 
   </script>
