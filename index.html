@@ -7137,6 +7137,11 @@
     })();
 
     function renderShops() {
+      // === FIX SHOPS OVERWRITE V56 ===
+      if (typeof window.renderCustomerShopsMarketplace === "function") {
+        window.renderCustomerShopsMarketplace();
+        return;
+      }
       const box = document.getElementById("shopsFeed");
       if (!box || !myLat) return;
       let shopPosts = allPosts.filter(p => p.type === "Business" && getDistanceKM(myLat, myLng, p.lat, p.lng) <= 3);
