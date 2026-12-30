@@ -5898,6 +5898,109 @@
       }
     })();
   </script>
+
+  <style id="scUploadV61Style">
+    /* === UPLOAD PROGRESS & TOAST V61 === */
+    #scUploadBarWrapV61 {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 99999;
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+    }
+    #scUploadBarWrapV61.sc-v61-show {
+      display: flex;
+    }
+    #scUploadTrackV61 {
+      width: 100%;
+      height: 4px;
+      background: rgba(15, 23, 42, 0.16);
+      overflow: hidden;
+    }
+    body.dark-mode #scUploadTrackV61 {
+      background: rgba(255, 255, 255, 0.16);
+    }
+    #scUploadFillV61 {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2563eb, #38bdf8);
+      transition: width 0.18s ease-out, background 0.25s ease;
+    }
+    #scUploadFillV61.sc-v61-ok {
+      background: linear-gradient(90deg, #16a34a, #22c55e);
+    }
+    #scUploadFillV61.sc-v61-err {
+      background: linear-gradient(90deg, #dc2626, #ef4444);
+    }
+    #scUploadPillV61 {
+      margin-top: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+      max-width: calc(100vw - 24px);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    body.dark-mode #scUploadPillV61 {
+      background: rgba(30, 41, 59, 0.96);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+    #scToastWrapV61 {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      width: calc(100vw - 24px);
+      max-width: 380px;
+    }
+    .sc-toast-v61 {
+      pointer-events: auto;
+      cursor: pointer;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: #ffffff;
+      background: #0f172a;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      text-align: center;
+      max-width: 100%;
+      word-break: break-word;
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .sc-toast-v61.sc-v61-in {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .sc-toast-v61.sc-toast-success {
+      background: #15803d;
+    }
+    .sc-toast-v61.sc-toast-error {
+      background: #b91c1c;
+    }
+    .sc-toast-v61.sc-toast-info {
+      background: #1d4ed8;
+    }
+  </style>
 </head>
 <body>
   <!-- MANDATORY 3 KM GPS LOCATION GATE (PHASE 1) -->
@@ -7679,6 +7782,7 @@
       document.getElementById("olxPriceInp").value = "";
       document.getElementById("olxAgeInp").value = "";
       document.getElementById("olxPhotoInp").value = "";
+      if (typeof window.scShowToastV61 === "function") window.scShowToastV61((typeof window.scTV61 === "function" ? window.scTV61("✅ Listing posted & live!", "✅ सामान पोस्ट हो गया और लाइव है!") : "✅ Listing posted & live!"), "success");
       document.getElementById("sellItemFormBox").style.display = "none";
       alert("✅ Item listed in 3 KM Buy & Sell!");
       renderBuySell();
@@ -12801,8 +12905,8 @@
         selectedPostVideoFile = null;
         document.getElementById("mediaStatus").innerText = "";
         document.getElementById("createPostBox").style.display = "none";
-        alert("✅ पोस्ट हो गया! Home फीड में देखें।");
-      } finally {
+        if (typeof window.scShowToastV61 === "function") window.scShowToastV61((typeof window.scTV61 === "function" ? window.scTV61("✅ Post published & live!", "✅ पोस्ट पब्लिश हो गई और लाइव है!") : "✅ Post published & live!"), "success");
+        } finally {
         if (postBtn) postBtn.disabled = false;
       }
     };
@@ -28444,6 +28548,328 @@
         _initV60();
       }
       setTimeout(_syncAndApplyLangV60, 900);
+    })();
+
+  
+
+    // === UPLOAD PROGRESS & TOAST V61 ===
+    (function () {
+      if (window.__scUploadV61Loaded) return;
+      window.__scUploadV61Loaded = true;
+
+      const activeUploads = new Map();
+      let _nextUpId = 1;
+      let _hideBarTimer = null;
+      let _errToastTimer = null;
+
+      function _T(en, hi) {
+        if (typeof window.T === "function") {
+          try { return window.T(en, hi); } catch (e) {}
+        }
+        try {
+          if (String(localStorage.getItem("appLang") || "").toLowerCase() === "hi") return hi;
+        } catch (e) {}
+        return en;
+      }
+      window.scTV61 = _T;
+
+      function _isElVisible(el) {
+        if (!el) return false;
+        if (el.style.display === "none") return false;
+        try { return window.getComputedStyle(el).display !== "none"; } catch (e) { return true; }
+      }
+
+      function _ensureToastWrap() {
+        let wrap = document.getElementById("scToastWrapV61");
+        if (!wrap && document.body) {
+          wrap = document.createElement("div");
+          wrap.id = "scToastWrapV61";
+          wrap.setAttribute("aria-live", "polite");
+          document.body.appendChild(wrap);
+        }
+        return wrap;
+      }
+
+      window.scShowToastV61 = function (msg, type, durationMs) {
+        const text = String(msg || "").trim();
+        if (!text) return;
+
+        // Avoid overlapping a finished progress pill with a new toast
+        if (activeUploads.size === 0) {
+          const barWrap = document.getElementById("scUploadBarWrapV61");
+          if (barWrap) barWrap.classList.remove("sc-v61-show");
+        }
+
+        const wrap = _ensureToastWrap();
+        if (!wrap) return;
+
+        while (wrap.children.length >= 3) {
+          wrap.removeChild(wrap.firstChild);
+        }
+
+        const el = document.createElement("div");
+        const kind = (type === "success" || type === "error" || type === "info") ? type : "info";
+        el.className = "sc-toast-v61 sc-toast-" + kind;
+        el.textContent = text;
+        let removed = false;
+        const dismiss = () => {
+          if (removed) return;
+          removed = true;
+          el.classList.remove("sc-v61-in");
+          setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 220);
+        };
+        el.addEventListener("click", dismiss);
+        wrap.appendChild(el);
+
+        requestAnimationFrame(() => el.classList.add("sc-v61-in"));
+        setTimeout(dismiss, durationMs || (kind === "error" ? 4500 : 3200));
+      };
+
+      function _ensureBarUI() {
+        let wrap = document.getElementById("scUploadBarWrapV61");
+        if (!wrap && document.body) {
+          wrap = document.createElement("div");
+          wrap.id = "scUploadBarWrapV61";
+          wrap.innerHTML =
+            '<div id="scUploadTrackV61"><div id="scUploadFillV61"></div></div>' +
+            '<div id="scUploadPillV61"></div>';
+          document.body.appendChild(wrap);
+        }
+        if (!wrap) return null;
+        return {
+          wrap,
+          fill: document.getElementById("scUploadFillV61"),
+          pill: document.getElementById("scUploadPillV61")
+        };
+      }
+
+      function _kindLabel(rType) {
+        const k = String(rType || "").toLowerCase();
+        if (k === "video") return _T("video/audio", "वीडियो/ऑडियो");
+        if (k === "image") return _T("photo", "फ़ोटो");
+        return _T("file", "फ़ाइल");
+      }
+
+      function _renderProgress(stateMode, customText) {
+        const ui = _ensureBarUI();
+        if (!ui || !ui.fill || !ui.pill) return;
+
+        clearTimeout(_hideBarTimer);
+        ui.wrap.classList.add("sc-v61-show");
+        ui.fill.classList.remove("sc-v61-ok", "sc-v61-err");
+
+        if (stateMode === "ok") {
+          ui.fill.classList.add("sc-v61-ok");
+          ui.fill.style.width = "100%";
+          ui.pill.textContent = customText || _T("✅ Upload complete (100%)", "✅ अपलोड पूरा (100%)");
+          _hideBarTimer = setTimeout(() => ui.wrap.classList.remove("sc-v61-show"), 950);
+          return;
+        }
+        if (stateMode === "err") {
+          ui.fill.classList.add("sc-v61-err");
+          ui.fill.style.width = "100%";
+          ui.pill.textContent = customText || _T("❌ Upload failed", "❌ अपलोड नहीं हो सका");
+          _hideBarTimer = setTimeout(() => ui.wrap.classList.remove("sc-v61-show"), 1600);
+          return;
+        }
+
+        let totalBytes = 0;
+        let loadedBytes = 0;
+        let lastKind = "file";
+        let fallbackPct = 8;
+        activeUploads.forEach((u) => {
+          lastKind = u.rType;
+          if (u.total > 0) {
+            totalBytes += u.total;
+            loadedBytes += Math.min(u.loaded, u.total);
+          } else {
+            fallbackPct = Math.max(fallbackPct, u.pct || 8);
+          }
+        });
+
+        let pct = totalBytes > 0 ? Math.round((loadedBytes / totalBytes) * 100) : fallbackPct;
+        if (pct < 2) pct = 2;
+        if (pct > 99) pct = 99;
+
+        ui.fill.style.width = pct + "%";
+        const lbl = _kindLabel(lastKind);
+        ui.pill.textContent = (pct >= 99)
+          ? _T("⏳ Finishing " + lbl + " upload...", "⏳ " + lbl + " सेव हो रही है...")
+          : _T("⏳ Uploading " + lbl + "... " + pct + "%", "⏳ " + lbl + " अपलोड... " + pct + "%");
+      }
+
+      function _makeAbortErr() {
+        try {
+          return new DOMException("The operation was aborted.", "AbortError");
+        } catch (e) {
+          const err = new Error("The operation was aborted.");
+          err.name = "AbortError";
+          return err;
+        }
+      }
+
+      // Bridge Cloudinary POST FormData uploads from fetch -> XMLHttpRequest for 0-100% progress
+      const CLOUD_UPLOAD_RE = /^https:\/\/api\.cloudinary\.com\/v1_1\/[^/]+\/([^/]+)\/upload\b/i;
+      const _origFetch61 = window.fetch;
+
+      if (typeof _origFetch61 === "function" && typeof window.XMLHttpRequest === "function") {
+        window.fetch = function (input, init) {
+          const url = (typeof input === "string") ? input : "";
+          const match = url ? url.match(CLOUD_UPLOAD_RE) : null;
+          const method = init && init.method ? String(init.method).toUpperCase() : "GET";
+          const isFormData = !!(init && typeof FormData !== "undefined" && init.body instanceof FormData);
+
+          if (!match || method !== "POST" || !isFormData) {
+            return _origFetch61.apply(this, arguments);
+          }
+
+          const rType = match[1] || "auto";
+          const signal = init && init.signal ? init.signal : null;
+          if (signal && signal.aborted) {
+            return Promise.reject(_makeAbortErr());
+          }
+
+          clearTimeout(_errToastTimer);
+          const upId = _nextUpId++;
+          activeUploads.set(upId, { loaded: 0, total: 0, pct: 4, rType });
+          _renderProgress("progress");
+
+          return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            let settled = false;
+
+            const cleanup = () => {
+              if (signal) {
+                try { signal.removeEventListener("abort", onAbort); } catch (e) {}
+              }
+            };
+
+            const finishUpload = (ok, errMsg) => {
+              activeUploads.delete(upId);
+              if (activeUploads.size > 0) {
+                _renderProgress("progress");
+                return;
+              }
+              if (ok) {
+                _renderProgress("ok");
+              } else {
+                _renderProgress("err");
+                if (errMsg) {
+                  clearTimeout(_errToastTimer);
+                  _errToastTimer = setTimeout(() => {
+                    if (activeUploads.size === 0) {
+                      window.scShowToastV61("❌ " + errMsg, "error", 4500);
+                    }
+                  }, 450);
+                }
+              }
+            };
+
+            const onAbort = () => {
+              if (settled) return;
+              settled = true;
+              cleanup();
+              try { xhr.abort(); } catch (e) {}
+              finishUpload(false, _T("Upload timed out or cancelled", "अपलोड में ज़्यादा समय लगा या रद्द हो गया"));
+              reject(_makeAbortErr());
+            };
+
+            if (signal) {
+              signal.addEventListener("abort", onAbort, { once: true });
+            }
+
+            xhr.open("POST", url, true);
+
+            if (xhr.upload) {
+              xhr.upload.addEventListener("progress", (ev) => {
+                if (settled) return;
+                const entry = activeUploads.get(upId);
+                if (!entry) return;
+                if (ev.lengthComputable && ev.total > 0) {
+                  entry.loaded = ev.loaded;
+                  entry.total = ev.total;
+                } else {
+                  entry.pct = Math.min(85, (entry.pct || 8) + 6);
+                }
+                _renderProgress("progress");
+              });
+            }
+
+            xhr.onload = () => {
+              if (settled) return;
+              settled = true;
+              cleanup();
+              const status = xhr.status || 0;
+              const bodyText = xhr.responseText || "";
+              const ok = status >= 200 && status < 300;
+              let parsedErr = "";
+              if (!ok) {
+                try {
+                  const j = JSON.parse(bodyText);
+                  parsedErr = (j && j.error && j.error.message) ? j.error.message : ("HTTP " + status);
+                } catch (e) {
+                  parsedErr = "HTTP " + status;
+                }
+              }
+              finishUpload(ok, ok ? "" : parsedErr);
+              resolve({
+                ok: ok,
+                status: status,
+                statusText: xhr.statusText || "",
+                url: url,
+                text: () => Promise.resolve(bodyText),
+                json: () => {
+                  try { return Promise.resolve(JSON.parse(bodyText)); }
+                  catch (e) { return Promise.reject(e); }
+                }
+              });
+            };
+
+            xhr.onerror = () => {
+              if (settled) return;
+              settled = true;
+              cleanup();
+              finishUpload(false, _T("Network error while uploading", "अपलोड के समय इंटरनेट कनेक्शन टूट गया"));
+              reject(new TypeError("Network error"));
+            };
+
+            xhr.ontimeout = () => {
+              if (settled) return;
+              settled = true;
+              cleanup();
+              finishUpload(false, _T("Upload timed out", "अपलोड का समय समाप्त हो गया"));
+              reject(_makeAbortErr());
+            };
+
+            try {
+              xhr.send(init.body);
+            } catch (err) {
+              settled = true;
+              cleanup();
+              finishUpload(false, _T("Could not start upload", "अपलोड शुरू नहीं हो सका"));
+              reject(err);
+            }
+          });
+        };
+      }
+
+      // Wrap saveMerchantNoonItem to show success toast when item saves and modal closes
+      const _prevSaveItem61 = window.saveMerchantNoonItem;
+      if (typeof _prevSaveItem61 === "function") {
+        window.saveMerchantNoonItem = async function () {
+          const modal = document.getElementById("merchantItemModal");
+          const wasOpen = _isElVisible(modal);
+          const res = await _prevSaveItem61.apply(this, arguments);
+          const isClosed = !_isElVisible(modal);
+          if (res !== false && wasOpen && isClosed) {
+            window.scShowToastV61(
+              _T("✅ Item saved & live now!", "✅ आइटम सेव हो गया और लाइव है!"),
+              "success"
+            );
+          }
+          return res;
+        };
+      }
     })();
 
   </script>
